@@ -10913,8 +10913,8 @@ hash = "6df80014ec12832c5627e60f7c916e0cb8a9d8dbb3f7c4ff863de3a6e39957aa"
 metafile = true
 
 [[files]]
-file = "mods/nxeterna_fixes-1.1.1.jar"
-hash = "f32909c14f838a17da5204209358c42ef3fe47502c1fbf7201087f69b16252cd"
+file = "mods/nxeterna_fixes-1.1.2.jar"
+hash = "a8bc59c507f354740af8cea6ac5f827a5405e7ea798f20bd80a4c87d2fe8b5fb"
 
 [[files]]
 file = "mods/nxeterna_packs-1.2.1.jar"
