@@ -11040,6 +11040,26 @@ hash = "e3dc2d295b421fd9e51608c84c1172dd794c94fb03fdcc85aa173257e4535728"
 metafile = true
 
 [[files]]
+file = "mods/rechiseled-1.2.6-neoforge-mc1.21.pw.toml"
+hash = "c19bc394e8d763a738faf94780b49532ce3a83219c1f8a05b3ba9c22fe21e542"
+metafile = true
+
+[[files]]
+file = "mods/rechiseled_chipped-2.0-1.21.1.pw.toml"
+hash = "f43bd95eae3592a9b884975947dbbcaf1b19a7928c9470a3121036d972634202"
+metafile = true
+
+[[files]]
+file = "mods/rechiseledae-1.0.1-neoforge-mc1.21.1.pw.toml"
+hash = "6721bb7c5c039759b47b3dd22368b44984e5c8b39f8109af69db8ab52b0ceb77"
+metafile = true
+
+[[files]]
+file = "mods/rechiseledcreate-1.1.1-neoforge-mc1.21.pw.toml"
+hash = "0fb6b32d2e7cbcf07ab8f86cfdee819bc6d0a8c6698f2861033f2354809eb31e"
+metafile = true
+
+[[files]]
 file = "mods/refinedstorage-curios-integration-1.0.0.pw.toml"
 hash = "dd921ca691006e169455a925ed330319df5d19771863be0e9e80b5083d8f08d1"
 metafile = true
@@ -11187,6 +11207,16 @@ metafile = true
 [[files]]
 file = "mods/stylisheffects-v21.1.3-1.21.1-neoforge.pw.toml"
 hash = "3cccf89d9ffd836aab7097ffc475b0c8edef907e8bf3a96aee70a5509e565897"
+metafile = true
+
+[[files]]
+file = "mods/supermartijn642configlib-1.1.8-neoforge-mc1.21.pw.toml"
+hash = "233f8a32e0614109e7cd8ec0cec9605656a4b0c863dadb66a2c67b57f25f1644"
+metafile = true
+
+[[files]]
+file = "mods/supermartijn642corelib-1.1.26b-neoforge-mc1.21.pw.toml"
+hash = "e6f1bd242ceddc9b949fb7fc585bb0825ae52e9c3838144e52c92cd4d8c1fd96"
 metafile = true
 
 [[files]]
