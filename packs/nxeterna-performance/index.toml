@@ -3311,7 +3311,7 @@ hash = "cca432a261bebacbe40098a7c08597db7ece725b56cd5cc6ea3421f81116e3ea"
 
 [[files]]
 file = "config/xaero/minimap/default_radar_categories_client.json"
-hash = "f5de7176b65b11cbf9229842c290bb2829dd0600fb68276abb4aacd3ff48fa20"
+hash = "a4c13e76500473fe8d555225022542d0ef89708c3d885e233dca15f91e437774"
 
 [[files]]
 file = "config/xaero/minimap/profiles/default.cfg"
