@@ -2305,6 +2305,14 @@ file = "config/ftbteams-server.snbt"
 hash = "61b37c30c24d841f4d993e933df0d60f198fbcf06671a87a73b9a23f8434858d"
 
 [[files]]
+file = "config/ftbultimine-client.snbt"
+hash = "be7c33310e76343c99c9b43c2c092467c59b66b1bf269fd3b3ee3b8b563c790e"
+
+[[files]]
+file = "config/ftbultimine-server.snbt"
+hash = "3b0fbadde92bbf3bc95bf385825b0d7ab8df874312a4a849877ae0246f6f1afc"
+
+[[files]]
 file = "config/ftbxmodcompat.snbt"
 hash = "5bd7b51a19e26a0da910d2cd3908cda0f56cc42396db00fc6d9f242ee9aeca6e"
 
@@ -3188,14 +3196,6 @@ hash = "52908e6b607acb0132818d29fd7c2fcaf02dbc8b743c509400db8f65f1e00eb1"
 [[files]]
 file = "config/vanillabackport-common.toml"
 hash = "15c887868f49ecd06f43c62a6a98fcc1503908470f317f5a257cead14b1c4d38"
-
-[[files]]
-file = "config/veinmining-client.toml"
-hash = "50b993fef626c336c8b8b7f320da0c2df68c09d247d30939904ce13bd80ab6ed"
-
-[[files]]
-file = "config/veinmining-server.toml"
-hash = "1f09ddeb7043f4c0517dcb353ca4a808576c2cddde277c1bbbf9bf52235383bf"
 
 [[files]]
 file = "config/villagernames.json5"
@@ -10462,6 +10462,11 @@ hash = "c21c2308684a75cda7dd9d557d129c9f89f49be527da3d5aa675fff444c11f5e"
 metafile = true
 
 [[files]]
+file = "mods/ftb-ultimine-neoforge-2101.1.15.pw.toml"
+hash = "3529bc9c3a7b54933869be1d1d84a948d091c3d6064bbb6b17874d7c153b4dca"
+metafile = true
+
+[[files]]
 file = "mods/ftb-xmod-compat-neoforge-21.1.11.pw.toml"
 hash = "01290866d0c405f7b637961b71b13f36124c897e1f4fc748951a3eaa671dd082"
 metafile = true
@@ -11295,11 +11300,6 @@ metafile = true
 [[files]]
 file = "mods/vanillabackport-neoforge-1.21.1-1.1.7.10.pw.toml"
 hash = "0ed7d23f7f9bb186c0ff097fe015bf0988a456999f2cf6658705a6b4a17350e4"
-metafile = true
-
-[[files]]
-file = "mods/veinmining-neoforge-5.0.0-beta.2-1.21.pw.toml"
-hash = "c1680c09d90523b91f876be87944ce857da18ebe013c7e52fb76d5798763c929"
 metafile = true
 
 [[files]]
