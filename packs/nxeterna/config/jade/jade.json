@@ -29,11 +29,11 @@
     "flipMainHand": false,
     "autoScaleThreshold": 0.4,
     "overlayScale": 1.0,
-    "overlayAnchorX": 0.0,
+    "overlayAnchorX": 0.5,
     "overlayAnchorY": 0.0,
     "activeTheme": "jade:dark",
-    "overlayPosX": 0.02,
-    "overlayPosY": 0.98
+    "overlayPosX": 0.5,
+    "overlayPosY": 1.0
   },
   "formatting": {
     "itemModNameStyle": {
