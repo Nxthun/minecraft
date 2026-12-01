@@ -117,6 +117,10 @@ file = "config/advancednetherite-server.toml"
 hash = "69ad5463a614a5e6a400f938515ac04ada47b52c6795b82ca7f8aefd3765e44f"
 
 [[files]]
+file = "config/aether-client.toml"
+hash = "52036dd0649e4439f6c87cf8617b8f50fbd4739309edce03879843434abbba28"
+
+[[files]]
 file = "config/aether-common.toml"
 hash = "623f94b662f01a5d7bb9d97952480290dc2142164630a6c969a8f46c2805aa2d"
 
@@ -1662,7 +1666,7 @@ hash = "08bda8a4a20d302cb97d06bf11c4991e152a3a9e04c17302ea3b42aa77e6b028"
 
 [[files]]
 file = "config/curios-client.toml"
-hash = "8af475d222d452c40b548db89c8956f3e4d1e2aaf729464e3065f029936b3e0d"
+hash = "b3054e6545122927ec0caade058c0dfb97ad85ee40b9530ada2450551171a97b"
 
 [[files]]
 file = "config/curios-common.toml"
@@ -3003,7 +3007,7 @@ hash = "abcf31389f7519788030f1fb44f12b2c370c917b1a0e0f203a105a4ce1892530"
 
 [[files]]
 file = "config/stylisheffects-client.toml"
-hash = "3d74a10c1cc93109dedd1bf71bc7a9fd3562b04a1ae93d6f58c5160695729061"
+hash = "61ebb58fd816be98cbd748e1ae876f66ead3770fc3a7a7b5768fa44aeb6eb87d"
 
 [[files]]
 file = "config/subtle_effects/blocks.toml"
@@ -10903,6 +10907,10 @@ hash = "968c718c1f66b45976c069c17cb7f24493f91c2b5d7f065fdb24bfdefbed229f"
 [[files]]
 file = "mods/nxeterna_relics-1.5.4.jar"
 hash = "3b7f5df364fe757dbc9c33ee395cde958b407f6011137067784359f2f41f2611"
+
+[[files]]
+file = "mods/nxeterna_ui-1.0.0.jar"
+hash = "f9ae34e519567e5b299d6a0fc8190b83ab5d0433b0bdc1b576251f7e98cc2896"
 
 [[files]]
 file = "mods/observable-5.4.4.pw.toml"
