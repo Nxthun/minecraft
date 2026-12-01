@@ -1,0 +1,8 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:false"
+    }
+  ],
+  "nx_silenced": "an item of this recipe does not exist in this pack"
+}

@@ -154,7 +154,6 @@ key_key.clientsort.op.matchTransfer:key.keyboard.unknown:
 key_key.clientsort.op.transfer:key.keyboard.unknown:
 key_key.eternal_starlight.switch_crest:key.keyboard.h:
 key_key.curios.open.desc:key.keyboard.g:
-key_key.veinmining.activate.desc:key.keyboard.unknown:
 key_key.hazentouvelib.ability_1:key.keyboard.h:
 key_key.hazentouvelib.ability_2:key.keyboard.y:
 key_key.hazentouvelib.ability_3:key.keyboard.z:
