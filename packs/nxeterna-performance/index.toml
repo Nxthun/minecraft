@@ -1686,7 +1686,7 @@ hash = "f25b3e2073e499a0dc73bc6aace718788521f68d4614bf066d331f853ca38b9f"
 
 [[files]]
 file = "config/defaultoptions/keybindings.txt"
-hash = "6189c5130b8e3ac15b244545284dc14ab504af74ee453d933dc5fd493e07de7f"
+hash = "d317d088835ec2806d961b5847a1611f0db12bd6e0e69302cba3fa02cf28b06a"
 
 [[files]]
 file = "config/defaultoptions/options.txt"
@@ -6550,6 +6550,50 @@ file = "kubejs/data/cataclysm/worldgen/structure_set/frosted_prison.json"
 hash = "5537d039eb2381846b7265d03c207a73d8688df26340ea389e990c1004748a60"
 
 [[files]]
+file = "kubejs/data/cataclysm_spellbooks/recipe/engineers_power_glove.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
+file = "kubejs/data/cataclysm_spellbooks/recipe/excel_upgrade_cooldown.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
+file = "kubejs/data/cataclysm_spellbooks/recipe/excel_upgrade_mana.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
+file = "kubejs/data/cataclysm_spellbooks/recipe/excel_upgrade_resistence.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
+file = "kubejs/data/cataclysm_spellbooks/recipe/mechanical_brace.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
+file = "kubejs/data/cataclysm_spellbooks/recipe/murasama.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
+file = "kubejs/data/cataclysm_spellbooks/recipe/the_berserker_upgrade.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
+file = "kubejs/data/cataclysm_spellbooks/recipe/the_combuster_upgrade.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
+file = "kubejs/data/cataclysm_spellbooks/recipe/the_nightstalker_upgrade.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
+file = "kubejs/data/cataclysm_spellbooks/recipe/the_ordeal_upgrade.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
+file = "kubejs/data/cataclysm_spellbooks/recipe/the_subjugator_upgrade.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
 file = "kubejs/data/celestisynth/recipe/aquaflora.json"
 hash = "398af462107e5f968008847bc6a1c0370e4e0075983794aa2a7cde51a757f712"
 
@@ -6604,6 +6648,30 @@ hash = "ea7264356b67359e9f9951341e916a724554c903a6f36b06e7da9ce7b44bbebe"
 [[files]]
 file = "kubejs/data/create_confectionery/recipe/chocolate_glazed_marshmallow_recipe.json"
 hash = "3fb32c8cb6fd4fc91d7dafe1bf58f76648760420e3ab0d99c9b99ddcbde5279d"
+
+[[files]]
+file = "kubejs/data/create_things_and_misc/recipe/chorus_sail_craft.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
+file = "kubejs/data/create_things_and_misc/recipe/copper_scaffolding_craft.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
+file = "kubejs/data/create_things_and_misc/recipe/jaboticaba_sail_craft.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
+file = "kubejs/data/create_things_and_misc/recipe/mangrove_sail_craft_backport.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
+file = "kubejs/data/create_things_and_misc/recipe/raboutan_sail_c_raft.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
+file = "kubejs/data/create_things_and_misc/recipe/schematic_chair.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
 
 [[files]]
 file = "kubejs/data/ec_ad/tags/worldgen/biome/amber_fossil_valid.json"
@@ -8766,6 +8834,870 @@ file = "kubejs/data/nxeterna/worldgen/noise/wetland/edge.json"
 hash = "07d5d49eab2e2fc029f8f6ce47ea36e629256606a7d87b0bdfe651923be5bff9"
 
 [[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_dead.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_dead_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_dead_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_fir.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_fir_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_fir_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_hellbark.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_hellbark_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_hellbark_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_jacaranda.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_jacaranda_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_jacaranda_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_magic.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_magic_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_magic_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_mahogany.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_mahogany_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_mahogany_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_palm.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_palm_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_palm_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_redwood.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_redwood_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_redwood_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_umbran.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_umbran_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_umbran_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_willow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_willow_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_biomesoplenty_willow_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_bluebright.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_bluebright_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_bluebright_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_dusk.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_dusk_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_dusk_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_frostbright.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_frostbright_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_frostbright_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_lunar.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_lunar_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_lunar_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_maple.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_maple_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_maple_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_starlit.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_starlit_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_blue_skies_starlit_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_aspen.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_aspen_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_aspen_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_baobab.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_baobab_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_baobab_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_blue_enchanted.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_blue_enchanted_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_blue_enchanted_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_bulbis.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_bulbis_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_bulbis_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_cika.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_cika_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_cika_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_cypress.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_cypress_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_cypress_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_ebony.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_ebony_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_ebony_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_embur.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_embur_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_embur_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_ether.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_ether_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_ether_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_fir.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_fir_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_fir_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_green_enchanted.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_green_enchanted_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_green_enchanted_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_holly.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_holly_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_holly_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_imparius.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_imparius_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_imparius_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_jacaranda.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_jacaranda_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_jacaranda_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_lament.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_lament_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_lament_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_mahogany.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_mahogany_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_mahogany_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_maple.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_maple_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_maple_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_nightshade.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_nightshade_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_nightshade_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_palm.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_palm_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_palm_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_pine.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_pine_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_pine_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_rainbow_eucalyptus.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_rainbow_eucalyptus_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_rainbow_eucalyptus_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_redwood.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_redwood_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_redwood_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_skyris.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_skyris_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_skyris_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_sythian.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_sythian_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_sythian_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_white_mangrove.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_white_mangrove_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_white_mangrove_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_willow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_willow_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_willow_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_witch_hazel.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_witch_hazel_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_witch_hazel_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_zelkova.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_zelkova_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_byg_zelkova_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_create_dd_rose.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_create_dd_rose_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_create_dd_rose_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_create_dd_rubber.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_create_dd_rubber_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_create_dd_rubber_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_create_dd_smoked.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_create_dd_smoked_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_create_dd_smoked_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_create_dd_spirit.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_create_dd_spirit_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_create_dd_spirit_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_hexcasting_edified.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_hexcasting_edified_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_hexcasting_edified_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_quark_ancient.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_quark_ancient_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_quark_ancient_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_quark_azalea.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_quark_azalea_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_quark_azalea_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_quark_blossom.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_quark_blossom_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_quark_blossom_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_acacia.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_acacia_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_acacia_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_ash.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_ash_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_ash_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_aspen.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_aspen_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_aspen_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_birch.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_birch_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_birch_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_blackwood.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_blackwood_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_blackwood_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_chestnut.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_chestnut_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_chestnut_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_douglas_fir.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_douglas_fir_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_douglas_fir_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_hickory.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_hickory_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_hickory_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_kapok.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_kapok_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_kapok_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_mangrove.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_mangrove_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_mangrove_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_maple.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_maple_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_maple_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_oak.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_oak_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_oak_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_palm.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_palm_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_palm_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_pine.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_pine_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_pine_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_rosewood.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_rosewood_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_rosewood_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_sequoia.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_sequoia_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_sequoia_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_spruce.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_spruce_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_spruce_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_sycamore.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_sycamore_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_sycamore_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_white_cedar.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_white_cedar_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_white_cedar_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_willow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_willow_narrow.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
+file = "kubejs/data/railways/loot_table/blocks/track_tfc_willow_wide.json"
+hash = "937a228fc07a8e04b7526983c88b6df600fe96a56d43ce78dc3e588f825d1dfb"
+
+[[files]]
 file = "kubejs/data/repurposed_structures/tags/worldgen/biome/has_structure/bastions/underground.json"
 hash = "0003cc9b3c11849732c468ab07d75d2712ce2f07b4a9c0c24fa87b8d490481d7"
 
@@ -9262,6 +10194,10 @@ file = "kubejs/data/scguns/worldgen/structure_set/trench.json"
 hash = "4cc458709a22e7a55dbadf8211d85f26c0c2f7b71bcf833a122c45a4dd7cbf2e"
 
 [[files]]
+file = "kubejs/data/shieldexp/recipe/griefer_shield.json"
+hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
+
+[[files]]
 file = "kubejs/data/structory/tags/worldgen/biome/has_structure/chapel.json"
 hash = "60d61f9ec72a2053c281726c0f19fc3a02721b1ab04ce67a23e09f9cc5fe4e4d"
 
@@ -9584,6 +10520,10 @@ hash = "36658c3852f20db298d9014cb6913026e027431a782c38d1c6bab5f1414d05ef"
 [[files]]
 file = "kubejs/server_scripts/nx_danger_rings.js"
 hash = "c929bc4c1e4a772fa564befd935a6ae55adc2ceac12230747cc3eccecff463a9"
+
+[[files]]
+file = "kubejs/server_scripts/nx_dino_health.js"
+hash = "dd9d74115be15e3da6845035f970e57118e48559213a692af206bdb8cd8dd460"
 
 [[files]]
 file = "kubejs/server_scripts/nx_hearth_safety.js"
@@ -10624,6 +11564,11 @@ metafile = true
 [[files]]
 file = "mods/knightlib-neoforge-1.21.1-2.0.4.pw.toml"
 hash = "f21dceae1e16da5c7f9a9699cd93d0e97fcedcfe480b5f8d32a9bcb5b20328f0"
+metafile = true
+
+[[files]]
+file = "mods/konkrete_neoforge_1.9.9_mc_1.21.pw.toml"
+hash = "054a1887da4f14b791910660a2a7a2035ac1382461b881a65fe07b224c03735f"
 metafile = true
 
 [[files]]
