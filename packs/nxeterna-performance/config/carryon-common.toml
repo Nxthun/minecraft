@@ -1,0 +1,89 @@
+[settings]
+	#General Settings
+	#Maximum distance from where Blocks and Entities can be picked up
+	# Default: 2.5
+	# Range: 0.0 ~ 1.7976931348623157E308
+	maxDistance = 2.5
+	#Pickup distance scales with player reach
+	scaleDistance = true
+	#Max width of entities that can be picked up in survival mode
+	# Default: 1.5
+	# Range: 0.0 ~ 10.0
+	maxEntityWidth = 1.5
+	#Max height of entities that can be picked up in survival mode
+	# Default: 2.5
+	# Range: 0.0 ~ 10.0
+	maxEntityHeight = 2.5
+	#Size of entities is considered relative to player scale
+	relativePlayerScale = true
+	#Slowness multiplier for blocks
+	# Default: 1.0
+	# Range: 0.0 ~ 1.7976931348623157E308
+	blockSlownessMultiplier = 1.0
+	#Slowness multiplier for entities
+	# Default: 1.0
+	# Range: 0.0 ~ 1.7976931348623157E308
+	entitySlownessMultiplier = 1.0
+	#Maximum stack limit for entities
+	# Default: 10
+	# Range: > 1
+	maxEntityStackLimit = 10
+	#More complex Tile Entities slow down the player more
+	heavyTiles = true
+	#Allow all blocks to be picked up, not just Tile Entites. White/Blacklist will still be respected.
+	pickupAllBlocks = false
+	#Whether Blocks and Entities slow the creative player down when carried
+	slownessInCreative = true
+	#Whether hostile mobs should be able to picked up in survival mode
+	pickupHostileMobs = false
+	#Larger Entities slow down the player more
+	heavyEntities = true
+	#Allow babies to be carried even when adult mob is blacklisted (or not whitelisted)
+	allowBabies = false
+	#Use Whitelist instead of Blacklist for Blocks
+	useWhitelistBlocks = false
+	#Use Whitelist instead of Blacklist for Entities
+	useWhitelistEntities = false
+	#Use Whitelist instead of Blacklist for Stacking
+	useWhitelistStacking = false
+	#Whether the player can hit blocks and entities while carrying or not
+	hitWhileCarrying = false
+	#Whether the player drops the carried object when hit or not
+	dropCarriedWhenHit = false
+	#Use custom Pickup Scripts. Having this set to false, will not allow you to run scripts, but will increase your performance
+	useScripts = false
+	#Allows entities to be stacked on top of each other
+	stackableEntities = true
+	#Whether entities' size matters when stacking or not. This means that larger entities cannot be stacked on smaller ones
+	entitySizeMattersStacking = true
+	#Usually all the block state information is retained when placing a block that was picked up. But some information is changed to a modified property, like rotation or orientation. In this list, add additional properties that should NOT be saved and instead be updated when placed. Format: modid:block[propertyname]. Note: You don't need to add an entry for every subtype of a same block. For example, we only add an entry for one type of slab, but the change is applied to all slabs.
+	placementStateExceptions = ["minecraft:chest[type]", "minecraft:stone_button[face]", "minecraft:vine[north,east,south,west,up]", "minecraft:creeper_head[rotation]", "minecraft:glow_lichen[north,east,south,west,up,down]", "minecraft:oak_sign[rotation]", "minecraft:oak_trapdoor[half]"]
+	#Whether Players can be picked up. Creative players can't be picked up in Survival Mode
+	pickupPlayers = false
+	#Whether players in Survival Mode can pick up unbreakable blocks. Creative players always can.
+	pickupUnbreakableBlocks = false
+
+[whitelist]
+	#Whitelist. Read about the format here: https://github.com/Tschipp/CarryOn/wiki/Black---and-Whitelist-Config
+	#Entities that CAN be picked up (useWhitelistEntities must be true)
+	allowedEntities = []
+	#Blocks that CAN be picked up (useWhitelistBlocks must be true)
+	allowedBlocks = []
+	#Entities that CAN have other entities stacked on top of them (useWhitelistStacking must be true)
+	allowedStacking = []
+
+[blacklist]
+	#Blacklist. Read about the format here: https://github.com/Tschipp/CarryOn/wiki/Black---and-Whitelist-Config
+	#Blocks that cannot be picked up
+	forbiddenTiles = ["#neoforge:immovable", "#neoforge:relocation_not_supported", "#c:relocation_not_supported", "minecraft:end_portal", "minecraft:end_gateway", "minecraft:nether_portal", "minecraft:piston_head", "minecraft:tall_grass", "minecraft:large_fern", "minecraft:peony", "minecraft:rose_bush", "minecraft:lilac", "minecraft:sunflower", "minecraft:*_bed", "minecraft:*_door", "minecraft:big_dripleaf_stem", "minecraft:cake", "minecraft:tall_seagrass", "create:*", "create*:*", "iceandfire:*", "refinedstorage:*", "sophisticatedstorage:*", "farmersdelight:*", "copycats:*", "waystones:*", "ftbquests:*", "chipped:*", "irons_spellbooks:*", "framedblocks:*", "securitycraft:*", "lootr:*", "minecraft:spawner", "minecraft:trial_spawner", "minecraft:vault", "minecraft:beacon", "minecraft:conduit", "endrem:ancient_portal_frame", "cataclysm:altar_of_*", "cataclysm:boss_respawner", "cataclysm:cursed_tombstone", "cataclysm:door_of_seal", "cataclysm:door_of_seal_part", "cataclysm:abyssal_egg", "cataclysm:goddess_statue", "cataclysm:end_stone_teleport_trap_bricks", "cataclysm:obsidian_explosion_trap_bricks", "cataclysm:purpur_void_rune_trap_block", "cataclysm:sandstone_*_trap", "twilightforest:*_boss_spawner", "twilightforest:sinister_spawner", "twilightforest:*_trophy", "twilightforest:*_wall_trophy", "twilightforest:trophy_pedestal", "twilightforest:twilight_portal", "twilightforest:carminite_reactor", "twilightforest:carminite_builder", "twilightforest:antibuilder", "twilightforest:ghast_trap", "twilightforest:locked_vanishing_block", "twilightforest:vanishing_block", "twilightforest:reappearing_block", "twilightforest:*_miniature_structure", "twilightforest:stronghold_shield", "twilightforest:*_force_field", "twilightforest:cinder_furnace", "twilightforest:fire_jet", "twilightforest:encased_fire_jet", "mowziesmobs:gong", "mowziesmobs:gong_part", "block_factorys_bosses:boss_spawner", "block_factorys_bosses:kraken_spawner", "eternal_starlight:flare_spawner", "eternal_starlight:lunar_monstrosity_spawner", "eternal_starlight:mechanical_spawner", "eternal_starlight:permafrost_spawner", "eternal_starlight:starlight_golem_spawner", "eternal_starlight:the_gatekeeper_spawner", "eternal_starlight:starlight_portal", "eternal_starlight:eclipse_core", "eternal_starlight:solar_egg", "aether:aether_portal", "aether:altar", "aether:sun_altar", "aether:chest_mimic", "aether:treasure_chest", "aether:boss_doorway_*", "aether:treasure_doorway_*", "aether:locked_*", "aether:trapped_*", "mekanism:*", "mekanismgenerators:*", "ae2:*", "toms_storage:*", "railways:*", "sliceanddice:*", "clockwork:*", "bellsandwhistles:*", "witherreincarnated:*"]
+	#Entities that cannot be picked up
+	forbiddenEntities = ["#c:capturing_not_supported", "#c:teleporting_not_supported", "minecraft:end_crystal", "minecraft:ender_dragon", "minecraft:ghast", "minecraft:fireball", "minecraft:small_fireball", "minecraft:shulker", "minecraft:leash_knot", "minecraft:armor_stand", "minecraft:dragon_fireball", "minecraft:item_frame", "minecraft:glow_item_frame", "minecraft:painting", "minecraft:shulker_bullet", "minecraft:evoker_fangs", "minecraft:tnt", "minecraft:trident", "minecraft:arrow", "minecraft:spectral_arrow", "minecraft:interaction", "minecraft:marker", "minecraft:block_display", "minecraft:item_display", "minecraft:text_display", "simulated:*", "aeronautics:*", "offroad:*", "minecraft:wither", "minecraft:warden", "corpse:corpse", "create:*", "immersive_aircraft:*", "cataclysm:*", "cataclysm_spellbooks:*", "iceandfire:*", "twilightforest:naga", "twilightforest:lich", "twilightforest:minoshroom", "twilightforest:hydra", "twilightforest:knight_phantom", "twilightforest:ur_ghast", "twilightforest:alpha_yeti", "twilightforest:snow_queen", "twilightforest:upper_goblin_knight", "twilightforest:armored_giant", "twilightforest:giant_miner", "mowziesmobs:ferrous_wroughtnaut", "mowziesmobs:frostmaw", "mowziesmobs:umvuthi", "mowziesmobs:sculptor", "mowziesmobs:grottol", "block_factorys_bosses:*", "legendary_monsters:*", "eternal_starlight:the_gatekeeper", "eternal_starlight:starlight_golem", "eternal_starlight:lunar_monstrosity", "eternal_starlight:astral_golem", "eternal_starlight:aethersent_golem", "eternal_starlight:grimstone_golem", "aether:slider", "aether:valkyrie_queen", "aether:sun_spirit", "aether:valkyrie", "aether:moa", "wither_spawn_animation:*", "witherreincarnated:*", "irons_spellbooks:dead_king", "irons_spellbooks:fire_boss", "irons_spellbooks:citadel_keeper", "irons_spellbooks:necromancer"]
+	#Entities that cannot have other entities stacked on top of them
+	forbiddenStacking = ["minecraft:horse", "minecraft:ender_dragon"]
+
+[customPickupConditions]
+	#Custom Pickup Conditions. Read about the format here: https://github.com/Tschipp/CarryOn/wiki/Custom-Pickup-Condition-Config
+	#Custom Pickup Conditions for Blocks
+	customPickupConditionsBlocks = []
+	#Custom Pickup Conditions for Entities
+	customPickupConditionsEntities = []
