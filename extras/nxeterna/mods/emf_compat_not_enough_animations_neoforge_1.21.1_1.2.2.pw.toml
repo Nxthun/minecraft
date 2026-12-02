@@ -1,0 +1,13 @@
+name = "emf_compat_not_enough_animations_neoforge_1.21.1_1.2.2.jar"
+filename = "emf_compat_not_enough_animations_neoforge_1.21.1_1.2.2.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/IGCrWfL7/versions/5woW9GNz/emf_compat_not_enough_animations_neoforge_1.21.1_1.2.2.jar"
+hash-format = "sha512"
+hash = "7fd5a39b1a82b957fe52728f7df526a9e30171ce11087a30c69f63e0b17b381b30989ae8573a7894124e5a32a66b984cb60904d0cf022c81946745ed1bd31dbe"
+
+[update]
+[update.modrinth]
+mod-id = "IGCrWfL7"
+version = "5woW9GNz"

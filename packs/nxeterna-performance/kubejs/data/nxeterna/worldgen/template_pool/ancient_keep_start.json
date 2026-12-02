@@ -1,0 +1,15 @@
+{
+  "name": "nxeterna:ancient_keep_start",
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "archaion:ancient_keep/arena",
+        "processors": "minecraft:ancient_city_start_degradation",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

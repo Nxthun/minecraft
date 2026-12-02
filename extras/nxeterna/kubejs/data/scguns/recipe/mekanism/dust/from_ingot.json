@@ -1,0 +1,17 @@
+{
+  "type": "mekanism:crushing",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "input": {
+    "count": 1,
+    "item": "scguns:anthralite_ingot"
+  },
+  "output": {
+    "id": "scguns:anthralite_dust",
+    "count": 1
+  }
+}

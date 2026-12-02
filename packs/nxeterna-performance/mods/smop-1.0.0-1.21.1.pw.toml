@@ -1,0 +1,13 @@
+name = "smop-1.0.0-1.21.1.jar"
+filename = "smop-1.0.0-1.21.1.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "df8e71e4e2ead48559ab8694af3f71af2e5ee3d9"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 9926354
+project-id = 1671283

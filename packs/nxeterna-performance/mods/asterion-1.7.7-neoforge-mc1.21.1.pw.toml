@@ -1,0 +1,13 @@
+name = "Asterion-1.7.7-neoforge-mc1.21.1.jar"
+filename = "Asterion-1.7.7-neoforge-mc1.21.1.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "8f0ffbc68aeb5efed12b1b5db43302bf5a131dea"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 9928973
+project-id = 1671346

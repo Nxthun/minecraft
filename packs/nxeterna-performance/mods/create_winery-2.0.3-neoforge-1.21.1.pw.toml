@@ -1,0 +1,13 @@
+name = "create_winery-2.0.3-neoforge-1.21.1.jar"
+filename = "create_winery-2.0.3-neoforge-1.21.1.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/zBuk6egG/versions/mbnef0lU/create_winery-2.0.3-neoforge-1.21.1.jar"
+hash-format = "sha512"
+hash = "f27194287c41172e5f4f3c497c032537945f03e22b84993527b3efe3a6c60cf0371a7bc4121e0c7024ee0d3484d42e70996900d5d8b4b113135097120d4846ca"
+
+[update]
+[update.modrinth]
+mod-id = "zBuk6egG"
+version = "mbnef0lU"

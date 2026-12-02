@@ -1,0 +1,13 @@
+name = "emf_compat_create_neoforge_1.21.1_2.1.1.jar"
+filename = "emf_compat_create_neoforge_1.21.1_2.1.1.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/J9McOdzy/versions/w9CLlrNR/emf_compat_create_neoforge_1.21.1_2.1.1.jar"
+hash-format = "sha512"
+hash = "139a19b98d2330d3d96a5e346616d6f5f98f6ac8fba3a58de82d3f7a59729f42a03bfe93591ba31e632b7d064a8f82b3e982c717c3e1e790742c544c3f040da8"
+
+[update]
+[update.modrinth]
+mod-id = "J9McOdzy"
+version = "w9CLlrNR"

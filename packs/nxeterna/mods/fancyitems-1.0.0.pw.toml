@@ -1,0 +1,13 @@
+name = "fancyitems-1.0.0.jar"
+filename = "fancyitems-1.0.0.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/ZAOmQGkv/versions/rcyk6T3X/fancyitems-1.0.0.jar"
+hash-format = "sha512"
+hash = "99678817205644a9a456014a9c3173fce33986a23f694de7177fe0967d239221145e8377ee46445c2450a4926fb224f4cbbf093e2298760f66fafe6e95d871bc"
+
+[update]
+[update.modrinth]
+mod-id = "ZAOmQGkv"
+version = "rcyk6T3X"

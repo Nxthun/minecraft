@@ -11002,4 +11002,87 @@
 		""
 		"Right-click the controller to see the network's stored energy and usage, then click the checkmark once it runs on Mekanism power."
 	]
+	chapter.6974F6603DE3AE42.title: "&l&eThings"
+	chapter.6974F6603DE3AE42.chapter_subtitle: ["Odd little tools and trinkets, and the ore they start from"]
+	quest.66C23537B6AE1C02.title: "Gleaming Powder"
+	quest.66C23537B6AE1C02.quest_subtitle: "A new ore, deep underground"
+	quest.66C23537B6AE1C02.quest_desc: [
+		"&bGleaming Ore&r glows faintly and sits between y -15 and y 15, only in land that was first explored after this update. Any stone pickaxe or better breaks it, and Fortune gives more powder."
+		""
+		"No fresh land nearby? &bGleaming Powder&r also turns up in dungeon chests and in card packs."
+	]
+	quest.1D9585E7E0C1A251.title: "Gleaming Compound"
+	quest.1D9585E7E0C1A251.quest_subtitle: "Powder and a diamond"
+	quest.1D9585E7E0C1A251.quest_desc: ["Four Gleaming Powder around a diamond make one &bGleaming Compound&r. Most of the trinkets in this chapter need one."]
+	quest.72737A480C8C4CA6.title: "Container Key"
+	quest.72737A480C8C4CA6.quest_subtitle: "Lock your chests"
+	quest.72737A480C8C4CA6.quest_desc: [
+		"Sneak and use a &bContainer Key&r on a chest, barrel or other container to lock it to that key. After that it only opens for someone holding the same key; sneak and use again to unlock."
+		""
+		"Every key has its own number, shown in its tooltip, and only that key fits its locks, so keep it safe. A locked container can still be broken."
+	]
+	quest.5356C01124DEC7D7.title: "Bempty Ucket"
+	quest.5356C01124DEC7D7.quest_subtitle: "A bucket with no bottom"
+	quest.5356C01124DEC7D7.quest_desc: ["The &bBempty Ucket&r picks up any fluid source and the fluid is simply gone. Good for clearing lava and water without carrying it off. It also empties a full cauldron."]
+	quest.600ECE91BE4F5FE8.title: "Bater Wucket"
+	quest.600ECE91BE4F5FE8.quest_subtitle: "Water that never runs out"
+	quest.600ECE91BE4F5FE8.quest_desc: ["The &bBater Wucket&r places water as often as you like and stays full. It fills cauldrons too."]
+	quest.75347DF00903166A.title: "Displacement Page"
+	quest.75347DF00903166A.quest_subtitle: "One page for one place"
+	quest.75347DF00903166A.quest_desc: ["A &bDisplacement Page&r is what the Displacement Tome writes a place on. Each place you mark costs one page, so make a few."]
+	quest.42BBABBBA025EDD2.title: "Displacement Tome"
+	quest.42BBABBBA025EDD2.quest_subtitle: "Your own teleport book"
+	quest.42BBABBBA025EDD2.quest_desc: [
+		"Open the &bDisplacement Tome&r and press Mark here to save the spot you stand on, with a name. It holds up to 16 places, in any dimension, and each one costs a Displacement Page."
+		""
+		"Each teleport uses one charge. Load charges by picking the tome up in your inventory and right-clicking it onto ender pearls; it holds up to 128."
+	]
+	quest.5E481DB8A6163CE3.title: "Placebo"
+	quest.5E481DB8A6163CE3.quest_subtitle: "Was that potion even real?"
+	quest.5E481DB8A6163CE3.quest_desc: [
+		"Wear the &bPlacebo&r as a necklace: each time you drink a potion there is a 1 in 4 chance the bottle stays full."
+		""
+		"It works for any potion you drink, not for splash potions."
+	]
+	quest.1A2A5E8B94A3B934.title: "Mossy Necklace"
+	quest.1A2A5E8B94A3B934.quest_subtitle: "Heal in the light"
+	quest.1A2A5E8B94A3B934.quest_desc: ["The &bMossy Necklace&r gives Regeneration II while you stand in bright light, sunlight or torchlight. In the dark it fades after a little while."]
+	quest.40510C00A1DEF61F.title: "Enchanted Wax Gland"
+	quest.40510C00A1DEF61F.quest_subtitle: "Swim like a dolphin, only faster"
+	quest.40510C00A1DEF61F.quest_desc: [
+		"Worn on the feet, the &bEnchanted Wax Gland&r makes you swim many times faster and lifts you through water. With Fire Resistance it lifts you through lava too."
+		""
+		"It needs a Heart of the Sea, so this one starts with a buried treasure map."
+	]
+	quest.684A4784B2527FD9.title: "Luck of the Irish"
+	quest.684A4784B2527FD9.quest_subtitle: "A use for poisonous potatoes"
+	quest.684A4784B2527FD9.quest_desc: [
+		"With &bLuck of the Irish&r around your neck, a poisonous potato no longer poisons you: it fills you up and gives Regeneration and Luck for a short while."
+		""
+		"Poisonous potatoes come now and then from harvesting a potato field."
+	]
+	quest.5233A4489180E62E.title: "Arm Extender"
+	quest.5233A4489180E62E.quest_subtitle: "Two blocks further"
+	quest.5233A4489180E62E.quest_desc: [
+		"Worn on the hand, the &bArm Extender&r lets you reach two blocks further, for building, breaking and hitting."
+		""
+		"It takes two netherite ingots, so it is a late-game comfort."
+	]
+	quest.0C7ABD91F2FDFF5F.title: "Agglomeration"
+	quest.0C7ABD91F2FDFF5F.quest_subtitle: "Two trinkets in one slot"
+	quest.0C7ABD91F2FDFF5F.quest_desc: [
+		"Craft an &bEmpty Agglomeration&r, then put it in a crafting grid with two different accessories that go in the same slot. They fuse into one &bAgglomeration&r that wears both at once."
+		""
+		"This quest is done when you hold a filled one."
+	]
+	quest.4638568C1F4172AA.title: "Infernal Scepter"
+	quest.4638568C1F4172AA.quest_subtitle: "A ghast's fireball in your hand"
+	quest.4638568C1F4172AA.quest_desc: [
+		"Hold use for a second and let go: the &bInfernal Scepter&r throws a ghast fireball. Every shot takes one Fire Charge from your inventory, and the explosion breaks blocks, so mind your base."
+		""
+		"It does not burn in fire or lava."
+	]
+	quest.2E4F7BFEDB14B552.title: "Hardening Catalyst"
+	quest.2E4F7BFEDB14B552.quest_subtitle: "Never repair it again"
+	quest.2E4F7BFEDB14B552.quest_desc: ["Put any tool, weapon or armour piece in an anvil with a &bHardening Catalyst&r and it becomes unbreakable. It costs 30 levels and a nether star goes into every catalyst, so choose the item well."]
 }

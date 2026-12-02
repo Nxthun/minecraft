@@ -1,0 +1,13 @@
+name = "interactic-renewed-neoforge-0.2.3+1.21.1.jar"
+filename = "interactic-renewed-neoforge-0.2.3+1.21.1.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/BM12h14f/versions/b0a48VF8/interactic-renewed-neoforge-0.2.3%2B1.21.1.jar"
+hash-format = "sha512"
+hash = "b16231f41ffd8ca725ee5e24c0ee9bd7e349570c52434f1fd591d4c6af4049db194ca51eb87ba35c19cf9e95dfddaab86f586f1b5156712f846f4c342d61110d"
+
+[update]
+[update.modrinth]
+mod-id = "BM12h14f"
+version = "b0a48VF8"

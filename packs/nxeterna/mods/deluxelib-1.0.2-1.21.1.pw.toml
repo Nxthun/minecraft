@@ -1,0 +1,13 @@
+name = "deluxelib-1.0.2-1.21.1.jar"
+filename = "deluxelib-1.0.2-1.21.1.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "f91776ab00e75e1530cf903ee0106bb93fbe3893"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 9926139
+project-id = 1594910

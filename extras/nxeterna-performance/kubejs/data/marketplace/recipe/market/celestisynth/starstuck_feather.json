@@ -1,8 +1,8 @@
 {
-  "type": "farmingforblockheads:market",
-  "category": "marketplace:celestisynth",
-  "preset": "marketplace:celestisynth_materials",
-  "result": {
-    "item": "celestisynth:starstuck_feather"
-  }
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:false"
+    }
+  ],
+  "nx_silenced": "celestisynth:starstuck_feather does not exist in Celestisynth 1.3.9 (market offer from the base pack)"
 }

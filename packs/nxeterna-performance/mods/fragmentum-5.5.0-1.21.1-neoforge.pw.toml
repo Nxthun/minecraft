@@ -1,0 +1,13 @@
+name = "fragmentum-5.5.0+1.21.1-neoforge.jar"
+filename = "fragmentum-5.5.0+1.21.1-neoforge.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/49C5QgTK/versions/5uw5BcfT/fragmentum-5.5.0%2B1.21.1-neoforge.jar"
+hash-format = "sha512"
+hash = "6f6ccf3589e02e9897fe03a7cb6546258f31e497b4eea6096415d7f358d1af0e6da9a68d84eb51db39d908c93ee6dfab7070d51cae8917be49baa93277cf0fa8"
+
+[update]
+[update.modrinth]
+mod-id = "49C5QgTK"
+version = "5uw5BcfT"

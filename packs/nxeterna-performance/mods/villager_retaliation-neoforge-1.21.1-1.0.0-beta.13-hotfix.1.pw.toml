@@ -1,0 +1,13 @@
+name = "villager_retaliation-neoforge-1.21.1-1.0.0-beta.13-hotfix.1.jar"
+filename = "villager_retaliation-neoforge-1.21.1-1.0.0-beta.13-hotfix.1.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/2ArcBjmC/versions/YzZjCP1E/villager_retaliation-neoforge-1.21.1-1.0.0-beta.13-hotfix.1.jar"
+hash-format = "sha512"
+hash = "430572fc7db4da156096f784b3b5715552029938530319c27d6e42258a30e1215108f08290138d6ed0472ce7ef44d4ff68d6c72913f2a712a20e27b851fae754"
+
+[update]
+[update.modrinth]
+mod-id = "2ArcBjmC"
+version = "YzZjCP1E"

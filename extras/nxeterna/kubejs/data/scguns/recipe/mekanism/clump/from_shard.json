@@ -1,0 +1,22 @@
+{
+  "type": "mekanism:purifying",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "chemical_input": {
+    "amount": 1,
+    "chemical": "mekanism:oxygen"
+  },
+  "item_input": {
+    "count": 1,
+    "item": "scguns:shard_anthralite"
+  },
+  "output": {
+    "id": "scguns:clump_anthralite",
+    "count": 1
+  },
+  "per_tick_usage": true
+}

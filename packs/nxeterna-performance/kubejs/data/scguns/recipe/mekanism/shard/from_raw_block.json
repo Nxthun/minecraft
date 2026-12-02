@@ -1,0 +1,22 @@
+{
+  "type": "mekanism:injecting",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "chemical_input": {
+    "amount": 2,
+    "chemical": "mekanism:hydrogen_chloride"
+  },
+  "item_input": {
+    "count": 1,
+    "item": "scguns:raw_anthralite_block"
+  },
+  "output": {
+    "id": "scguns:shard_anthralite",
+    "count": 24
+  },
+  "per_tick_usage": true
+}

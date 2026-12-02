@@ -27,6 +27,9 @@ function nxBcIsBoss(entity) {
   const id = String(entity.type)   // in KubeJS `type` is the id string, not the EntityType
   if (NX_BOSS_CREDIT.extra.indexOf(id) >= 0) return true
   if (entity.getMaxHealth() >= NX_BOSS_CREDIT.minHealth) return true
+  // Some mods' entities carry a public field named `type` of their own (Creeper Overhaul: CreeperType[...]), which
+  // the script engine hands out instead of the id. Such a value cannot be looked up; the health rule above still counts.
+  if (!/^[a-z0-9_.-]+:[a-z0-9_.\/-]+$/.test(id)) return false
   const type = NxBcBuiltInRegistries.ENTITY_TYPE.get(NxBcResourceLocation.parse(id))
   return type != null && type.is(NX_BC_BOSS_TAG)
 }

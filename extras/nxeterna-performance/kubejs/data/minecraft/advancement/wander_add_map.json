@@ -1,0 +1,8 @@
+{
+  "nx_note": "NxEterna: Dungeons and Taverns ships this hidden advancement with a parent and a reward function (nova_structures:choose_wander) that do not exist in its NeoForge build. Kept as an advancement nobody can earn, so the start-up error is gone and nothing else changes.",
+  "criteria": {
+    "never": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

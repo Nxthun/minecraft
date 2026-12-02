@@ -1,0 +1,13 @@
+name = "emf_compat_better_combat_neoforge_1.21.1_2.1.2.jar"
+filename = "emf_compat_better_combat_neoforge_1.21.1_2.1.2.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/Smytm33T/versions/J3iuwAGp/emf_compat_better_combat_neoforge_1.21.1_2.1.2.jar"
+hash-format = "sha512"
+hash = "e44d7ae56a7412299cc0e0dcf85fe28c8a7140279a42b3ae7c3090dd83e2876a9b2ade8237db89dc633f4e5e21b83adfb1254f4e78380036000685c8cdfbd0e9"
+
+[update]
+[update.modrinth]
+mod-id = "Smytm33T"
+version = "J3iuwAGp"

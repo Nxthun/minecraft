@@ -1,0 +1,13 @@
+name = "clockwork-neoforge-1.21.1-1.1.7.jar"
+filename = "clockwork-neoforge-1.21.1-1.1.7.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/h3OPQqBm/versions/WjKTmKOZ/clockwork-neoforge-1.21.1-1.1.7.jar"
+hash-format = "sha512"
+hash = "07c1c801dd42f9ddee90726ec158f90e0f1840d325b21dd179da79e361573d4ab2a313ad91de2602d61955ec11aca9f15ab83e81844794f3eb301e3fc14b8279"
+
+[update]
+[update.modrinth]
+mod-id = "h3OPQqBm"
+version = "WjKTmKOZ"

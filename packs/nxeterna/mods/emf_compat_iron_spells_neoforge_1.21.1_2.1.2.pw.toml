@@ -1,0 +1,13 @@
+name = "emf_compat_iron_spells_neoforge_1.21.1_2.1.2.jar"
+filename = "emf_compat_iron_spells_neoforge_1.21.1_2.1.2.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/rk0DMjc3/versions/Dj9LUZwM/emf_compat_iron_spells_neoforge_1.21.1_2.1.2.jar"
+hash-format = "sha512"
+hash = "91cc8c88ffbb70128b2e1c23938c6755c0871ed37a1073046dd9a5fb3064e3d3e807f0ec0f52f5da12df52c936bab50f102463c18a30cfac3b67eb11d05e4887"
+
+[update]
+[update.modrinth]
+mod-id = "rk0DMjc3"
+version = "Dj9LUZwM"
