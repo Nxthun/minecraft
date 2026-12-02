@@ -3210,6 +3210,10 @@ file = "config/villagernames/customnames.txt"
 hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
 [[files]]
+file = "config/villagerretaliation_beta_13_warning.json"
+hash = "2a9fe0db98512f4571b732783f3a457f67c45a8e8a426b9aebafe40eb55b6e10"
+
+[[files]]
 file = "config/visualworkbench-client.toml"
 hash = "d4618e607b629668b7f10e8641667c2104799627546173a142f45317f773b7d3"
 
