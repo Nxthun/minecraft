@@ -1,0 +1,13 @@
+name = "arkane_domains-1.8.6-neoforge-1.21.1.jar"
+filename = "arkane_domains-1.8.6-neoforge-1.21.1.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "d163cad711dfa8b778b9b2f1bed59b8c25065582"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 8974734
+project-id = 1112669

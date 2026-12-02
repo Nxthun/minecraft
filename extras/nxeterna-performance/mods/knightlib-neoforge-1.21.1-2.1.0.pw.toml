@@ -1,0 +1,13 @@
+name = "knightlib-neoforge-1.21.1-2.1.0.jar"
+filename = "knightlib-neoforge-1.21.1-2.1.0.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/hAnl9nbm/versions/LAKm6ouZ/knightlib-neoforge-1.21.1-2.1.0.jar"
+hash-format = "sha512"
+hash = "88da1521eb1f0b3eb545071151d5a6ec4ab6676870906847bec218bb0fc48e4763752a66dfc98fcc6a120727458207a5eb5d780b21004017df51fcb99c514de3"
+
+[update]
+[update.modrinth]
+mod-id = "hAnl9nbm"
+version = "LAKm6ouZ"

@@ -1,0 +1,13 @@
+name = "emf_compat_supplementaries_neoforge_1.21.1_1.1.2.jar"
+filename = "emf_compat_supplementaries_neoforge_1.21.1_1.1.2.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/z4FSlBqI/versions/ify2HjAy/emf_compat_supplementaries_neoforge_1.21.1_1.1.2.jar"
+hash-format = "sha512"
+hash = "99e19475f7b4859823824a852057a889587742387cc6e59289b53a0b05359dc64b4462221c59e80c1c207711e373efbd316a9317a6abe934d1caf59640d64372"
+
+[update]
+[update.modrinth]
+mod-id = "z4FSlBqI"
+version = "ify2HjAy"

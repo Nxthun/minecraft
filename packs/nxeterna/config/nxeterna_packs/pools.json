@@ -115,6 +115,10 @@
   "toybox": {
    "name": "Toybox",
    "icon": "nxeterna_relics:pet_rock"
+  },
+  "things": {
+   "name": "Things",
+   "icon": "nxeterna_things:bater_wucket"
   }
  },
  "packs": {
@@ -2531,6 +2535,29 @@
       "pending": "nxeterna_relics"
      }
     ]
+   },
+   "things": {
+    "weight": 4,
+    "entries": [
+     {
+      "id": "nxeterna_things:container_key",
+      "count": 1,
+      "weight": 3,
+      "pending": "nxeterna_things"
+     },
+     {
+      "id": "nxeterna_things:bempty_ucket",
+      "count": 1,
+      "weight": 3,
+      "pending": "nxeterna_things"
+     },
+     {
+      "id": "nxeterna_things:displacement_page",
+      "count": 2,
+      "weight": 3,
+      "pending": "nxeterna_things"
+     }
+    ]
    }
   },
   "rare": {
@@ -4156,7 +4183,7 @@
     ]
    },
    "toybox": {
-    "weight": 11.11,
+    "weight": 11.67,
     "entries": [
      {
       "id": "nxeterna_relics:blabbershell",
@@ -4241,6 +4268,56 @@
       "count": 1,
       "weight": 1,
       "pending": "nxeterna_relics"
+     }
+    ]
+   },
+   "things": {
+    "weight": 5,
+    "entries": [
+     {
+      "id": "nxeterna_things:gleaming_powder",
+      "count": [
+       4,
+       8
+      ],
+      "weight": 2,
+      "pending": "nxeterna_things"
+     },
+     {
+      "id": "nxeterna_things:gleaming_compound",
+      "count": 2,
+      "weight": 2,
+      "pending": "nxeterna_things"
+     },
+     {
+      "id": "nxeterna_things:bater_wucket",
+      "count": 1,
+      "weight": 2,
+      "pending": "nxeterna_things"
+     },
+     {
+      "id": "nxeterna_things:moss_necklace",
+      "count": 1,
+      "weight": 2,
+      "pending": "nxeterna_things"
+     },
+     {
+      "id": "nxeterna_things:placebo",
+      "count": 1,
+      "weight": 2,
+      "pending": "nxeterna_things"
+     },
+     {
+      "id": "nxeterna_things:enchanted_wax_gland",
+      "count": 1,
+      "weight": 2,
+      "pending": "nxeterna_things"
+     },
+     {
+      "id": "nxeterna_things:luck_of_the_irish",
+      "count": 1,
+      "weight": 2,
+      "pending": "nxeterna_things"
      }
     ]
    }
@@ -5220,6 +5297,41 @@
       "pending": "nxeterna_relics",
       "label": "The Lick",
       "line": "A tongue in a jar. It reaches twelve blocks. It is always wet."
+     }
+    ]
+   },
+   "things": {
+    "weight": 6,
+    "entries": [
+     {
+      "id": "nxeterna_things:displacement_tome",
+      "count": 1,
+      "weight": 2,
+      "pending": "nxeterna_things"
+     },
+     {
+      "id": "nxeterna_things:infernal_scepter",
+      "count": 1,
+      "weight": 2,
+      "pending": "nxeterna_things"
+     },
+     {
+      "id": "nxeterna_things:hardening_catalyst",
+      "count": 1,
+      "weight": 2,
+      "pending": "nxeterna_things"
+     },
+     {
+      "id": "nxeterna_things:arm_extender",
+      "count": 1,
+      "weight": 2,
+      "pending": "nxeterna_things"
+     },
+     {
+      "id": "nxeterna_things:empty_agglomeration",
+      "count": 1,
+      "weight": 2,
+      "pending": "nxeterna_things"
      }
     ]
    }

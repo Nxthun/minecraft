@@ -1,0 +1,13 @@
+name = "loot_journal-7.0.0+1.21.1-neoforge.jar"
+filename = "loot_journal-7.0.0+1.21.1-neoforge.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/OJ6ZYz5L/versions/uA1XggqX/loot_journal-7.0.0%2B1.21.1-neoforge.jar"
+hash-format = "sha512"
+hash = "de7b9e6512fed3307cc7eaaf37e4b3991acccd3e7fee5497691f96b4b8859d29a2fe3d45fde4d69c067de5a227f818aa567dd2aec8864e4659c78da7dc1730f0"
+
+[update]
+[update.modrinth]
+mod-id = "OJ6ZYz5L"
+version = "uA1XggqX"

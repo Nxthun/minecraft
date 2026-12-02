@@ -1,0 +1,13 @@
+name = "hedges_bestiary-1.1.4-neo.jar"
+filename = "hedges_bestiary-1.1.4-neo.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/CnMFlEHI/versions/ReWdzuJK/hedges_bestiary-1.1.4-neo.jar"
+hash-format = "sha512"
+hash = "e011e72e084c8f65254bc742762445ec0db546cd213a1a6a723cb9dfdedc79abb4e25319fca26b6bb309e0b2fe7252458d2bb326acf8dc72911e31fe75f70da7"
+
+[update]
+[update.modrinth]
+mod-id = "CnMFlEHI"
+version = "ReWdzuJK"

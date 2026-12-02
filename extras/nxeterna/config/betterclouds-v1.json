@@ -35,7 +35,7 @@
 	"lastTelemetryVersion": 3,
 	"gpuIncompatibleMessageEnabled": true,
 	"issueReportEnabled": true,
-	"cloudsDisabledMessageEnabled": true,
+	"cloudsDisabledMessageEnabled": false,
 	"enabledDimensions": [
 		"minecraft:overworld",
 		"bigglobe:overworld",

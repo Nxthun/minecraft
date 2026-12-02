@@ -1,0 +1,22 @@
+{
+  "type": "createaddition:charging",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "createaddition"
+    }
+  ],
+  "energy": 4800,
+  "ingredients": [
+    {
+      "item": "scguns:depleted_energy_core"
+    }
+  ],
+  "max_charge_rate": 400,
+  "results": [
+    {
+      "id": "scguns:energy_core",
+      "count": 1
+    }
+  ]
+}

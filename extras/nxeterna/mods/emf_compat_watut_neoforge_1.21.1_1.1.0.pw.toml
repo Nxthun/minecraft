@@ -1,0 +1,13 @@
+name = "emf_compat_watut_neoforge_1.21.1_1.1.0.jar"
+filename = "emf_compat_watut_neoforge_1.21.1_1.1.0.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/PIxeWxJ0/versions/6nj11UwF/emf_compat_watut_neoforge_1.21.1_1.1.0.jar"
+hash-format = "sha512"
+hash = "8c4c2ea5392cdf66f5bc3fdbe829da66e34d174a01f9ac47f31775f176d459c2075339768f141409819cdfed8e78a0c143da98c64d5d5c5946f50e4b8d678de2"
+
+[update]
+[update.modrinth]
+mod-id = "PIxeWxJ0"
+version = "6nj11UwF"

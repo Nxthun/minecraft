@@ -1,0 +1,32 @@
+{
+  "type": "farmersdelight:cutting",
+  "neoforge:conditions": [
+    {
+      "type": "supplementaries:flag",
+      "flag": "lapis_bricks"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "farmersdelight"
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "supplementaries:lapis_bricks"
+    }
+  ],
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:lapis_lazuli",
+        "count": 4
+      }
+    }
+  ],
+  "tool": [
+    {
+      "type": "farmersdelight:item_ability",
+      "action": "pickaxe_dig"
+    }
+  ]
+}

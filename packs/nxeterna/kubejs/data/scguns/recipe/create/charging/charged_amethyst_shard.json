@@ -1,0 +1,22 @@
+{
+  "type": "createaddition:charging",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "createaddition"
+    }
+  ],
+  "energy": 3200,
+  "ingredients": [
+    {
+      "item": "minecraft:amethyst_shard"
+    }
+  ],
+  "max_charge_rate": 400,
+  "results": [
+    {
+      "id": "scguns:charged_amethyst_shard",
+      "count": 1
+    }
+  ]
+}

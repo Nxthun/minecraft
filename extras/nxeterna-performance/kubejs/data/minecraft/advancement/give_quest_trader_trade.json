@@ -1,0 +1,8 @@
+{
+  "nx_note": "NxEterna: Dungeons and Taverns ships this hidden advancement with the parent minecraft:root, which does not exist, so it never loaded and its quest trader never got the map trades. Kept as an advancement nobody can earn: the start-up error is gone and the game behaves as it always has here. Not switched on, because the reward makes two treasure-map structure searches on the server thread at the first trade (the kind of search that caused lag spikes before).",
+  "criteria": {
+    "never": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

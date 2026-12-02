@@ -1,0 +1,439 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "nx_things"
+	group: "6BAF16D8C4F76AA3"
+	icon: {
+		id: "nxeterna_things:bater_wucket"
+	}
+	id: "6974F6603DE3AE42"
+	images: [ ]
+	order_index: 7
+	quest_links: [ ]
+	quests: [
+		{
+			dependencies: ["7DB79FB152222C3D"]
+			icon: {
+				id: "nxeterna_things:gleaming_powder"
+			}
+			id: "66C23537B6AE1C02"
+			rewards: [
+				{
+					id: "324980DBB70D0237"
+					type: "xp"
+					xp: 20
+				}
+				{
+					id: "481CD5F738381E9C"
+					item: { count: 1, id: "nxeterna_packs:pack_common" }
+					type: "item"
+				}
+			]
+			shape: "rsquare"
+			size: 1.5d
+			tasks: [{
+				count: 4L
+				id: "209D3AF74DBCE524"
+				item: { count: 1, id: "nxeterna_things:gleaming_powder" }
+				type: "item"
+			}]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["66C23537B6AE1C02"]
+			icon: {
+				id: "nxeterna_things:gleaming_compound"
+			}
+			id: "1D9585E7E0C1A251"
+			rewards: [
+				{
+					id: "01FC29AC3D72BBD3"
+					type: "xp"
+					xp: 20
+				}
+				{
+					id: "518F4C89E4B56916"
+					item: { count: 1, id: "nxeterna_packs:pack_common" }
+					type: "item"
+				}
+			]
+			shape: "rsquare"
+			size: 1.5d
+			tasks: [{
+				id: "4FF2B13455DA18FA"
+				item: { count: 1, id: "nxeterna_things:gleaming_compound" }
+				type: "item"
+			}]
+			x: 4.5d
+			y: 0.0d
+		}
+		{
+			dependencies: ["7DB79FB152222C3D"]
+			icon: {
+				id: "nxeterna_things:container_key"
+			}
+			id: "72737A480C8C4CA6"
+			rewards: [
+				{
+					id: "4891D25F7D5E9059"
+					type: "xp"
+					xp: 10
+				}
+				{
+					id: "79B94C23B75E1608"
+					item: { count: 1, id: "nxeterna_packs:pack_common" }
+					type: "item"
+				}
+			]
+			shape: "rsquare"
+			size: 1.25d
+			tasks: [{
+				id: "0CA3D7F63FF7DD04"
+				item: { count: 1, id: "nxeterna_things:container_key" }
+				type: "item"
+			}]
+			x: -4.5d
+			y: -3.0d
+		}
+		{
+			dependencies: ["7DB79FB152222C3D"]
+			icon: {
+				id: "nxeterna_things:bempty_ucket"
+			}
+			id: "5356C01124DEC7D7"
+			rewards: [
+				{
+					id: "10DECA65CDF19ACA"
+					type: "xp"
+					xp: 10
+				}
+				{
+					id: "1CD9BC6FEA0A7A2A"
+					item: { count: 1, id: "nxeterna_packs:pack_common" }
+					type: "item"
+				}
+			]
+			shape: "rsquare"
+			size: 1.25d
+			tasks: [{
+				id: "05E8700F7C788387"
+				item: { count: 1, id: "nxeterna_things:bempty_ucket" }
+				type: "item"
+			}]
+			x: -4.5d
+			y: 0.0d
+		}
+		{
+			dependencies: ["7DB79FB152222C3D"]
+			icon: {
+				id: "nxeterna_things:bater_wucket"
+			}
+			id: "600ECE91BE4F5FE8"
+			rewards: [
+				{
+					id: "4ED5F54E98D529BF"
+					type: "xp"
+					xp: 20
+				}
+				{
+					id: "210E764008DED436"
+					item: { count: 1, id: "nxeterna_packs:pack_common" }
+					type: "item"
+				}
+			]
+			shape: "rsquare"
+			size: 1.25d
+			tasks: [{
+				id: "58CD7DEBD8F8C450"
+				item: { count: 1, id: "nxeterna_things:bater_wucket" }
+				type: "item"
+			}]
+			x: -4.5d
+			y: 3.0d
+		}
+		{
+			dependencies: ["66C23537B6AE1C02"]
+			icon: {
+				id: "nxeterna_things:displacement_page"
+			}
+			id: "75347DF00903166A"
+			rewards: [
+				{
+					id: "183BB0F3A2D92451"
+					type: "xp"
+					xp: 10
+				}
+				{
+					id: "1EACD39ACB4D8DA7"
+					item: { count: 1, id: "nxeterna_packs:pack_common" }
+					type: "item"
+				}
+			]
+			shape: "rsquare"
+			size: 1.25d
+			tasks: [{
+				id: "4FBBA2D3EF4A2693"
+				item: { count: 1, id: "nxeterna_things:displacement_page" }
+				type: "item"
+			}]
+			x: 0.0d
+			y: -3.0d
+		}
+		{
+			dependencies: [
+				"75347DF00903166A"
+				"1D9585E7E0C1A251"
+			]
+			icon: {
+				id: "nxeterna_things:displacement_tome"
+			}
+			id: "42BBABBBA025EDD2"
+			rewards: [
+				{
+					id: "7BBF799194B78003"
+					type: "xp"
+					xp: 40
+				}
+				{
+					id: "28B5EF9BD845913B"
+					item: { count: 1, id: "nxeterna_packs:pack_common" }
+					type: "item"
+				}
+			]
+			shape: "rsquare"
+			size: 1.5d
+			tasks: [{
+				id: "1D5240B773F10331"
+				item: { count: 1, id: "nxeterna_things:displacement_tome" }
+				type: "item"
+			}]
+			x: 4.5d
+			y: -3.0d
+		}
+		{
+			dependencies: ["66C23537B6AE1C02"]
+			icon: {
+				id: "nxeterna_things:placebo"
+			}
+			id: "5E481DB8A6163CE3"
+			rewards: [
+				{
+					id: "519D87B46E23D312"
+					type: "xp"
+					xp: 20
+				}
+				{
+					id: "08A6AAB09B6C7F8F"
+					item: { count: 1, id: "nxeterna_packs:pack_common" }
+					type: "item"
+				}
+			]
+			shape: "rsquare"
+			size: 1.25d
+			tasks: [{
+				id: "70A2155238C0C45B"
+				item: { count: 1, id: "nxeterna_things:placebo" }
+				type: "item"
+			}]
+			x: 0.0d
+			y: 3.0d
+		}
+		{
+			dependencies: ["1D9585E7E0C1A251"]
+			icon: {
+				id: "nxeterna_things:moss_necklace"
+			}
+			id: "1A2A5E8B94A3B934"
+			rewards: [
+				{
+					id: "37981335A79DC982"
+					type: "xp"
+					xp: 20
+				}
+				{
+					id: "0A5B59A7F69839AE"
+					item: { count: 1, id: "nxeterna_packs:pack_common" }
+					type: "item"
+				}
+			]
+			shape: "rsquare"
+			size: 1.25d
+			tasks: [{
+				id: "703D6656F398C043"
+				item: { count: 1, id: "nxeterna_things:moss_necklace" }
+				type: "item"
+			}]
+			x: 9.0d
+			y: -3.0d
+		}
+		{
+			dependencies: ["1D9585E7E0C1A251"]
+			icon: {
+				id: "nxeterna_things:enchanted_wax_gland"
+			}
+			id: "40510C00A1DEF61F"
+			rewards: [
+				{
+					id: "31340CA3F2167B7C"
+					type: "xp"
+					xp: 20
+				}
+				{
+					id: "47FCAA6A8DA27256"
+					item: { count: 1, id: "nxeterna_packs:pack_common" }
+					type: "item"
+				}
+			]
+			shape: "rsquare"
+			size: 1.25d
+			tasks: [{
+				id: "54673DD9DED9ED5F"
+				item: { count: 1, id: "nxeterna_things:enchanted_wax_gland" }
+				type: "item"
+			}]
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["1D9585E7E0C1A251"]
+			icon: {
+				id: "nxeterna_things:luck_of_the_irish"
+			}
+			id: "684A4784B2527FD9"
+			rewards: [
+				{
+					id: "0552ED0F5414CBDB"
+					type: "xp"
+					xp: 20
+				}
+				{
+					id: "1E881A8C2603AFDF"
+					item: { count: 1, id: "nxeterna_packs:pack_common" }
+					type: "item"
+				}
+			]
+			shape: "rsquare"
+			size: 1.25d
+			tasks: [{
+				id: "181C552D8E12BC78"
+				item: { count: 1, id: "nxeterna_things:luck_of_the_irish" }
+				type: "item"
+			}]
+			x: 9.0d
+			y: 3.0d
+		}
+		{
+			dependencies: ["1D9585E7E0C1A251"]
+			icon: {
+				id: "nxeterna_things:arm_extender"
+			}
+			id: "5233A4489180E62E"
+			rewards: [
+				{
+					id: "5D5DE0F167C724A7"
+					type: "xp"
+					xp: 40
+				}
+				{
+					id: "415DDFEC8AD8F1F1"
+					item: { count: 1, id: "nxeterna_packs:pack_common" }
+					type: "item"
+				}
+			]
+			shape: "rsquare"
+			size: 1.5d
+			tasks: [{
+				id: "51209D42FB1FF1F6"
+				item: { count: 1, id: "nxeterna_things:arm_extender" }
+				type: "item"
+			}]
+			x: 13.5d
+			y: -3.0d
+		}
+		{
+			dependencies: ["1D9585E7E0C1A251"]
+			icon: {
+				id: "nxeterna_things:empty_agglomeration"
+			}
+			id: "0C7ABD91F2FDFF5F"
+			rewards: [
+				{
+					id: "05B7C2F2E6907557"
+					type: "xp"
+					xp: 40
+				}
+				{
+					id: "1950729F16AC593E"
+					item: { count: 1, id: "nxeterna_packs:pack_rare" }
+					type: "item"
+				}
+			]
+			shape: "rsquare"
+			size: 1.5d
+			tasks: [{
+				id: "46959B6EBC17FFD5"
+				item: { count: 1, id: "nxeterna_things:agglomeration" }
+				type: "item"
+			}]
+			x: 13.5d
+			y: 0.0d
+		}
+		{
+			dependencies: ["7DB79FB152222C3D"]
+			icon: {
+				id: "nxeterna_things:infernal_scepter"
+			}
+			id: "4638568C1F4172AA"
+			rewards: [
+				{
+					id: "6EBB31391BC1AAB4"
+					type: "xp"
+					xp: 40
+				}
+				{
+					id: "6958A526F256956C"
+					item: { count: 1, id: "nxeterna_packs:pack_common" }
+					type: "item"
+				}
+			]
+			shape: "rsquare"
+			size: 1.5d
+			tasks: [{
+				id: "3600705E17AE9A0A"
+				item: { count: 1, id: "nxeterna_things:infernal_scepter" }
+				type: "item"
+			}]
+			x: 4.5d
+			y: 3.0d
+		}
+		{
+			dependencies: ["7DB79FB152222C3D"]
+			icon: {
+				id: "nxeterna_things:hardening_catalyst"
+			}
+			id: "2E4F7BFEDB14B552"
+			rewards: [
+				{
+					id: "527FF5576EC27178"
+					type: "xp"
+					xp: 40
+				}
+				{
+					id: "732CF190CF38B4D3"
+					item: { count: 1, id: "nxeterna_packs:pack_common" }
+					type: "item"
+				}
+			]
+			shape: "rsquare"
+			size: 1.5d
+			tasks: [{
+				id: "5ACBC8556231B8F6"
+				item: { count: 1, id: "nxeterna_things:hardening_catalyst" }
+				type: "item"
+			}]
+			x: 13.5d
+			y: 3.0d
+		}
+	]
+}

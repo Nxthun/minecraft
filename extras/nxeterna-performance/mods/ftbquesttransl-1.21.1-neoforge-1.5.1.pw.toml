@@ -1,0 +1,13 @@
+name = "ftbquesttransl-1.21.1-neoforge-1.5.1.jar"
+filename = "ftbquesttransl-1.21.1-neoforge-1.5.1.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/WGYAFr0C/versions/j1pC6Bxt/ftbquesttransl-1.21.1-neoforge-1.5.1.jar"
+hash-format = "sha512"
+hash = "e114694347c6b8c5b35506fa8422549ad0f23212b0b9b6c5216131fce9bcc55bd81195358853e396b20de5c5b631a5f8c2d1a89bd02303608d7eef5e5ea80712"
+
+[update]
+[update.modrinth]
+mod-id = "WGYAFr0C"
+version = "j1pC6Bxt"

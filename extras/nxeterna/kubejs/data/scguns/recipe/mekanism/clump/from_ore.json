@@ -1,0 +1,30 @@
+{
+  "type": "mekanism:purifying",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "chemical_input": {
+    "amount": 1,
+    "chemical": "mekanism:oxygen"
+  },
+  "item_input": {
+    "type": "neoforge:compound",
+    "children": [
+      {
+        "item": "scguns:anthralite_ore"
+      },
+      {
+        "item": "scguns:deepslate_anthralite_ore"
+      }
+    ],
+    "count": 1
+  },
+  "output": {
+    "id": "scguns:clump_anthralite",
+    "count": 3
+  },
+  "per_tick_usage": true
+}
