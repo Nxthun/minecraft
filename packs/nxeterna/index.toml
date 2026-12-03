@@ -3019,7 +3019,7 @@ hash = "abcf31389f7519788030f1fb44f12b2c370c917b1a0e0f203a105a4ce1892530"
 
 [[files]]
 file = "config/stylisheffects-client.toml"
-hash = "61ebb58fd816be98cbd748e1ae876f66ead3770fc3a7a7b5768fa44aeb6eb87d"
+hash = "98a1c42567d978b7c14a1bf10e96394da1dd64ad183eaa3d8c07e7ca572b7d1d"
 
 [[files]]
 file = "config/subtle_effects/blocks.toml"
@@ -6566,6 +6566,10 @@ file = "kubejs/data/c/tags/worldgen/biome/is_taiga.json"
 hash = "79be1abcb7021a4a87eaef1750d5fba30121c49ff6b50f0d8a16e4c5850bcfd7"
 
 [[files]]
+file = "kubejs/data/cataclysm/curios/slots/talisman.json"
+hash = "b78d34056b5ef43757444667f76c4900e166fa67c2d55647cba0e2ceae09828f"
+
+[[files]]
 file = "kubejs/data/cataclysm/tags/worldgen/biome/has_structure/acropolis_biomes.json"
 hash = "2f2301e649c3ac9b7ea9854c65aaeee4e0efd7c05ea83d69fa7fdb578154e901"
 
@@ -6720,6 +6724,14 @@ hash = "7cb7b22c60dc92255c3b59fcdfd78c8790df248eaf0ea2b1390448d3c98a517a"
 [[files]]
 file = "kubejs/data/createdeco/recipe/placard.json"
 hash = "a64534c67685daa2e14c06ad483d5fd8fa380b04d97fb557bd1fde7b4fc84702"
+
+[[files]]
+file = "kubejs/data/cyclic/advancement/automation/launch_hidden.json"
+hash = "9b9b208422c49f446dab8a1b590101e78d3531fb5efa343feb12eaff3c8bf870"
+
+[[files]]
+file = "kubejs/data/cyclic/advancement/enchanting/disenchanter_hidden.json"
+hash = "9da3a2bd34146fab01e11826f8e053e2bf7b52688ff0fcf188ead4ac984b7120"
 
 [[files]]
 file = "kubejs/data/cyclic/advancement/potions/triple_effects.json"
@@ -12284,8 +12296,8 @@ hash = "4c7b4e10ad79ad5b246b7460ea21948133c84f96e47fd518c436bda50fe4ec08"
 metafile = true
 
 [[files]]
-file = "mods/nxeterna_fixes-1.2.0.jar"
-hash = "24e0ef2add3313effd4faca4c0d998f4daf8a720da73e4135a8352231185c6a6"
+file = "mods/nxeterna_fixes-1.3.0.jar"
+hash = "f7bed8d796c7d27dfc01fd2c4358fb3a1a9502e7743631c22d133c0862c109aa"
 
 [[files]]
 file = "mods/nxeterna_packs-1.3.0.jar"
@@ -12300,8 +12312,8 @@ file = "mods/nxeterna_things-1.0.0.jar"
 hash = "bd51bf66797b020f1c9598c88b0ae1509f3f75c9762c2d6aa770df69462fb090"
 
 [[files]]
-file = "mods/nxeterna_ui-1.0.0.jar"
-hash = "f9ae34e519567e5b299d6a0fc8190b83ab5d0433b0bdc1b576251f7e98cc2896"
+file = "mods/nxeterna_ui-1.2.0.jar"
+hash = "3619c2842c11cddfc190305b2afb37f8624eda36383f87387bf90cebbc3a77ab"
 
 [[files]]
 file = "mods/observable-5.4.4.pw.toml"
@@ -12511,6 +12523,11 @@ metafile = true
 [[files]]
 file = "mods/searchables-neoforge-1.21.1-1.0.2.pw.toml"
 hash = "b62e1a32d2d6a18ea848f58d629f9caf5565a90495de33cdfbebd041c735c07b"
+metafile = true
+
+[[files]]
+file = "mods/servercore-neoforge-1.5.19-1.21.1.pw.toml"
+hash = "8c8fb704764bfb23b02a34af9bb3919a08bb03714bc137b16c35fafc1b9868e5"
 metafile = true
 
 [[files]]

@@ -1,12 +1,12 @@
 name = "NxEterna (Performance)"
 author = "Nxthun"
-version = "0.1.0-9654a19"
+version = "0.1.0-ace5882"
 pack-format = "packwiz:1.1.0"
 
 [index]
 file = "index.toml"
 hash-format = "sha256"
-hash = "9654a191a06808717e6900275ae38cba7625b531a02f2e63102c19ef96aa7ffc"
+hash = "ace5882c4347c6efdddd5f1057678c1a11d0a976b87e4f45601efe5f9b43fceb"
 
 [versions]
 minecraft = "1.21.1"
