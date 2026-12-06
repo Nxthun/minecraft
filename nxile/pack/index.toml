@@ -29,6 +29,10 @@ file = "config/ftbquests/quests/data.snbt"
 hash = "3ac0a12fa89c7dcedffcb90c644b555b555f1c513e906f182653b3f394d54fc9"
 
 [[files]]
+file = "config/openpartiesandclaims-server.toml"
+hash = "610233ba7bcd97f8e2766afde8bd5bc5c6d47ae7d361680267e5fb1757c270f0"
+
+[[files]]
 file = "config/puffish_skills/categories/hunter/category.json"
 hash = "c01bcc6144857d087b6dbfff374316626504fa992efa077d6c066957ad4a8a45"
 
