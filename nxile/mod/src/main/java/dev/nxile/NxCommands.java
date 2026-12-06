@@ -17,7 +17,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 
-/** /nxile profile | daily, and admin tools used by quest rewards: /nxile xp, /nxile pay, /nxile treasury. */
+/** /nxile profile | daily | wallet, and admin tools used by quest rewards: /nxile xp, /nxile pay, /nxile treasury. */
 @EventBusSubscriber(modid = Nxile.MODID)
 public final class NxCommands {
     /** Daily claim: base + streak bonus (streak capped at 10 for the bonus), in spurs, before the treasury factor. */
@@ -36,6 +36,19 @@ public final class NxCommands {
                     return 1;
                 }))
                 .then(Commands.literal("daily").executes(NxCommands::daily))
+                .then(Commands.literal("wallet").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    long b = Coins.balance(p);
+                    c.getSource().sendSuccess(() -> Component.literal("Wallet: " + Coins.format(b) + " (" + b + " spurs)")
+                            .withStyle(ChatFormatting.GOLD), false);
+                    return (int) Math.min(Integer.MAX_VALUE, b);
+                })
+                        .then(Commands.argument("player", EntityArgument.player()).requires(s -> s.hasPermission(2)).executes(c -> {
+                            ServerPlayer p = EntityArgument.getPlayer(c, "player");
+                            long b = Coins.balance(p);
+                            c.getSource().sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " wallet " + b + " spurs"), false);
+                            return (int) Math.min(Integer.MAX_VALUE, b);
+                        })))
                 .then(Commands.literal("xp").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .then(Commands.argument("amount", IntegerArgumentType.integer(1, 100000))

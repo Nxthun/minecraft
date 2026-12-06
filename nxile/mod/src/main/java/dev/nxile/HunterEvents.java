@@ -86,7 +86,7 @@ public final class HunterEvents {
             d.rested = Math.min(Hunter.RESTED_CAP, d.rested + gain);
         }
         d.lastSeen = now;
-        Nxile.LOG.info("[nxile-coins] {} login carrying {} spurs", p.getGameProfile().getName(), Coins.carried(p));
+        Nxile.LOG.info("[nxile-coins] {} login wallet {} spurs", p.getGameProfile().getName(), Coins.balance(p));
         Hunter.syncSkillPoints(p, d);
         p.setData(NxAttachments.HUNTER, d);
         if (d.rested > 0) p.sendSystemMessage(Component.literal("Rested: your next " + d.rested + " combat XP is doubled.").withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -99,7 +99,7 @@ public final class HunterEvents {
         HunterData d = Hunter.data(p);
         d.lastSeen = System.currentTimeMillis();
         p.setData(NxAttachments.HUNTER, d);
-        Nxile.LOG.info("[nxile-coins] {} logout carrying {} spurs", p.getGameProfile().getName(), Coins.carried(p));
+        Nxile.LOG.info("[nxile-coins] {} logout wallet {} spurs", p.getGameProfile().getName(), Coins.balance(p));
     }
 
     /** Mobs never break blocks (locked decision 5), without touching the mobGriefing gamerule (villagers, sheep keep working). */

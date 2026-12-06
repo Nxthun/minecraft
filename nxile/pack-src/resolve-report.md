@@ -1,6 +1,6 @@
-# Resolve report (2026-12-06 04:08), NeoForge 1.21.1
+# Resolve report (2026-12-06 11:54), NeoForge 1.21.1
 
-Listed: 207, added libraries: 61
+Listed: 206, added libraries: 61
 
 ## not-found (0)
 
@@ -32,7 +32,7 @@ Listed: 207, added libraries: 61
 - terrablender | TerraBlender | 4.1.0.8 2025-01-05 (library, needed by deep-aether)
 - the-undergarden | The Undergarden | 0.9.6 2026-04-02
 
-## ok (250)
+## ok (249)
 
 - accessories-compat-layer | Accessories Curios compatibility layer | 0.1.13 2026-10-16
 - ae2 | Applied Energistics 2 | 19.2.20 2026-11-18
@@ -112,7 +112,7 @@ Listed: 207, added libraries: 61
 - default-options | Default Options | 21.1.8+neoforge-1.21.1 2026-07-24
 - display-delight | Display Delight | 1.7.0 2026-06-13
 - distanthorizons | Distant Horizons | 3.4.0-1.21.1 2026-12-03
-- drippy-loading-screen | Drippy Loading Screen | 3.1.5-1.21.1-neoforge 2026-08-01
+- drippy-loading-screen | Drippy Loading Screen | 3.2.0-1.21.1-neoforge 2026-12-06
 - dungeons-and-taverns | Dungeons and Taverns | v4.4.4+mod 2024-09-29
 - dungeons_delight | Dungeon's Delight | 1.5.3 2026-11-14
 - emi | EMI | 1.1.24+1.21.1+neoforge 2026-05-13
@@ -126,7 +126,7 @@ Listed: 207, added libraries: 61
 - explorify | Explorify | v1.6.6 2026-11-08
 - exposure | Exposure | 1.9.21 2026-11-09
 - falling-leaves | Falling Leaves | 1.0 2025-10-05
-- fancymenu | FancyMenu | 3.11.0-1.21.1-neoforge 2026-11-23
+- fancymenu | FancyMenu | 3.11.1-1.21.1-neoforge 2026-12-06
 - fancytabsections | Fancy Tab Sections | 6.2.1-NEOFORGE-1.21.1 2026-09-03 (library, needed by starcatcher)
 - farmers-delight | Farmer's Delight | 1.21.1-1.3.4 2026-08-29
 - farmers-knives | Farmer's Knives | 1.21.1-4.2.0 2026-04-16
@@ -189,7 +189,7 @@ Listed: 207, added libraries: 61
 - modernfix | ModernFix | 5.28.0+mc1.21.1 2026-11-28
 - moogs-structure-lib | Moog's Structure Lib (moogs_structures) | 4.1.0-neoforge-1.21.1 2026-12-04 (library, needed by moogs-voyager-structures, mss-moogs-soaring-structures)
 - moogs-voyager-structures | MVS Moog's Voyager Structures | 5.2.0 2026-12-05
-- moonlight | Moonlight Lib | 1.21.1-3.9.2 2026-12-02 (library, needed by amendments, supplementaries)
+- moonlight | Moonlight Lib | 1.21.1-3.9.3 2026-12-06 (library, needed by amendments, supplementaries)
 - mouse-tweaks | Mouse Tweaks | 1.21-2.26.1-neoforge 2024-08-17
 - mowzies-mobs | Mowzie's Mobs | 1.8.2 2026-03-15
 - mss-moogs-soaring-structures | MSS Moog's Soaring Structures | 2.3.0 2026-12-05
@@ -268,7 +268,6 @@ Listed: 207, added libraries: 61
 - xaeros-minimap | Xaero's Minimap | neoforge-1.21.1-26.6.0 2026-10-05
 - xaeros-world-map | Xaero's World Map | neoforge-1.21.1-1.47.0 2026-10-05
 - yacl | YetAnotherConfigLib (YACL) | 3.8.2+1.21.1-neoforge 2026-01-09 (library, needed by asphodel-api, structurify)
-- yukamis-sophisticated-backpack-tab | Sophisticated Tab | 2.1.1 2026-09-13
 - yungs-api | YUNG's API | 1.21.1-NeoForge-5.1.9 2026-09-16 (library, needed by travelers-titles, yungs-better-caves, yungs-better-desert-temples, yungs-better-dungeons, yungs-better-end-island, yungs-better-jungle-temples, yungs-better-mineshafts, yungs-better-nether-fortresses, yungs-better-ocean-monuments, yungs-better-strongholds, yungs-better-witch-huts, yungs-bridges, yungs-extras, yungs-menu-tweaks)
 - yungs-better-caves | YUNG's Better Caves | 1.21.1-NeoForge-3.1.6 2026-09-04
 - yungs-better-desert-temples | YUNG's Better Desert Temples | 1.21.1-NeoForge-4.1.5 2025-03-07

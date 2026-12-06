@@ -53,3 +53,4 @@ key_keybinds.combat_roll.roll:key.keyboard.r
 key_supplementaries.keybind.quiver:key.keyboard.unknown
 key_key.punchy.inspect:key.keyboard.unknown
 key_key.immersiveengineering.magnetEquip:key.keyboard.unknown
+key_key.shouldersurfing.toggle_first_person:key.keyboard.f4

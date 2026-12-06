@@ -94,7 +94,7 @@ public final class Stations {
         switch (t) {
             case BANK -> {
                 NxCommands.claimDaily(p);
-                p.sendSystemMessage(Component.literal("You carry " + Coins.format(Coins.carried(p)) + ".").withStyle(ChatFormatting.GRAY));
+                p.sendSystemMessage(Component.literal("Wallet: " + Coins.format(Coins.balance(p)) + ".").withStyle(ChatFormatting.GRAY));
             }
             case RIFTS -> riftBoard(p);
             case WARDROBE -> {

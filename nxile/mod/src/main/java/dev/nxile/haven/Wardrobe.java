@@ -45,7 +45,7 @@ public final class Wardrobe {
 
     static void pull(ServerPlayer p) {
         if (!Coins.take(p, COST)) {
-            p.sendSystemMessage(Component.literal("A pull costs 1 cog (64 spurs). You carry " + Coins.format(Coins.carried(p)) + ".").withStyle(ChatFormatting.RED));
+            p.sendSystemMessage(Component.literal("A pull costs 1 cog (64 spurs). Your wallet holds " + Coins.format(Coins.balance(p)) + ".").withStyle(ChatFormatting.RED));
             return;
         }
         Treasury.get(p.getServer()).deposit(COST);
