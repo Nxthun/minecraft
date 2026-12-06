@@ -10343,7 +10343,9 @@
 	quest.4EB34135DA6EB240.title: "Find a Dragon Roost"
 	quest.4EB34135DA6EB240.quest_subtitle: "Look up before you look down"
 	quest.4EB34135DA6EB240.quest_desc: [
-		"&bLightning dragons&r nest in jungle, swamp, savanna and badlands. Their roosts sit on hilltops with a pile of treasure and an egg, and their caves are hidden below. Do not walk in without armor and a plan."
+		"&bFire dragons&r roost in warm and open lands, &bice dragons&r in snow and ice, and &blightning dragons&r in jungle, swamp, savanna and badlands. A roost sits in the open with a pile of treasure and an egg, and dragon caves are hidden below ground. Do not walk in without armor and a plan."
+		""
+		"Any of the three kinds of roost counts."
 		""
 		"Reaching the roost is the goal here; fighting its owner comes later."
 	]
@@ -10359,18 +10361,18 @@
 	quest.1F8AC1F8A239103C.quest_desc: [
 		"Build the walls of a &bdragonforge&r from stone bricks and blocks of scales, then add a core made with a dragon heart. The forge turns iron into dragonsteel when fed the matching blood."
 		""
-		"Pick one element and stay with it: a lightning forge needs lightning scales and a lightning heart."
+		"Pick one element and stay with it: a fire forge needs fire scales and a fire heart, and the same goes for ice and lightning. Bricks and a core of any element count here."
 	]
 	quest.00B7B5D412F798FA.title: "Dragonsteel"
 	quest.00B7B5D412F798FA.quest_subtitle: "Metal that never rusts"
 	quest.00B7B5D412F798FA.quest_desc: [
 		"Feed iron ingots and dragon blood into your forge and wait for the &bdragonsteel&r to cook. It makes tools and armor far tougher than diamond."
 		""
-		"Be patient: a batch takes a good while."
+		"Be patient: a batch takes a good while. Fire, ice or lightning dragonsteel all count."
 	]
 	quest.4FD61FB9B2FC402F.title: "Dragonsteel Sword"
 	quest.4FD61FB9B2FC402F.quest_subtitle: "A blade worth the wait"
-	quest.4FD61FB9B2FC402F.quest_desc: ["Two dragonsteel ingots and a stick make a sword that hits hard and carries a little lightning. A fine reward for a long project."]
+	quest.4FD61FB9B2FC402F.quest_desc: ["Two dragonsteel ingots and a stick make a sword that hits hard and carries the element of its dragon: fire, ice or lightning. A fine reward for a long project."]
 	quest.62448E18C184B7E5.title: "Dragon Slayer"
 	quest.62448E18C184B7E5.quest_subtitle: "One dragon, many friends"
 	quest.62448E18C184B7E5.quest_desc: [
