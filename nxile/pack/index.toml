@@ -1,6 +1,74 @@
 hash-format = "sha256"
 
 [[files]]
+file = "config/DistantHorizons.toml"
+hash = "86cd00133fc30b568781bfc7ae108a906bcab97312ce3547da650c902ed567bd"
+
+[[files]]
+file = "config/defaultoptions/keybindings.txt"
+hash = "6e6d55ca9ceca3dbe254f3bf0f30952e70310bfcc867c56fcc430bc058278a91"
+
+[[files]]
+file = "config/defaultoptions/options.txt"
+hash = "1cb6e40bf3c0091e21321ca44ac86b01a8574f44c86a99d8a4319291b9817401"
+
+[[files]]
+file = "config/enhancedai/server.toml"
+hash = "6172b3d8e025f7aef4813dcf75b2610ab3c5e8d15bb95e868012c08e7c7c1231"
+
+[[files]]
+file = "config/fancymenu/options.txt"
+hash = "01384dc21b2674b9da92596efdefb1da87e0edf160ce97e8e815f0e065f93acf"
+
+[[files]]
+file = "config/ftbquests/quests/chapters/welcome.snbt"
+hash = "3e0b9ae3e057fdaa03ea3f6d7c3c7e893fea5eed8375cc2292433016164cb1b1"
+
+[[files]]
+file = "config/ftbquests/quests/data.snbt"
+hash = "3ac0a12fa89c7dcedffcb90c644b555b555f1c513e906f182653b3f394d54fc9"
+
+[[files]]
+file = "config/puffish_skills/categories/hunter/category.json"
+hash = "c01bcc6144857d087b6dbfff374316626504fa992efa077d6c066957ad4a8a45"
+
+[[files]]
+file = "config/puffish_skills/categories/hunter/connections.json"
+hash = "b1dc55cf4cb8ad976715c2712ad9ca8b184534ba8c45d2e0d78d1188acbe8028"
+
+[[files]]
+file = "config/puffish_skills/categories/hunter/definitions.json"
+hash = "a7add5789a72a740995b9a23738ec0e92e3ad305a9ff7df156519913cc40a561"
+
+[[files]]
+file = "config/puffish_skills/categories/hunter/skills.json"
+hash = "b7c0be7e15093b874ea1429cf58b216a64733b65e6b58c366abbc11f6730602f"
+
+[[files]]
+file = "config/puffish_skills/config.json"
+hash = "863f44b9d6e9d0b9295aa1fba4c6b8eba89b48fae310fdb88b4c20351af39902"
+
+[[files]]
+file = "config/punchy/triggerable-keybindings.json"
+hash = "23595e92750122c5940e1e0915b65cb0e988f79cd94ee89326918dffec663e5c"
+
+[[files]]
+file = "config/punchy_moves/tutorial_seen_v1"
+hash = "47a8dea66db04a6f2a18b6e27ef53a56f2122c0733e67f3908f1485fe1d4547f"
+
+[[files]]
+file = "config/tectonic.json"
+hash = "4ca98e904c477be3b0ae8e11b6db11a0cf434405cc14fa2357e0a35fa76515a7"
+
+[[files]]
+file = "kubejs/server_scripts/nxile_coins.js"
+hash = "7f114e1deebdf31a4bfa774cea2557c6e930eb9bfa324607d2b0f661bddc2c19"
+
+[[files]]
+file = "kubejs/server_scripts/nxile_explosions.js"
+hash = "d260e718fcba73789c9b0261254cc53daa5fd16fb5d01318235dbce69713a377"
+
+[[files]]
 file = "mods/aaa-particles.pw.toml"
 hash = "b3a7da8112144219831ed136f71c5eccbbff42e41624ca74d983f1f8eb1b1eb4"
 metafile = true
@@ -866,6 +934,10 @@ hash = "840eb517a83c586b9f543ab9781d4c8529b6fedf2d679f411577c7a583e50fe5"
 metafile = true
 
 [[files]]
+file = "mods/nxile-0.1.0.jar"
+hash = "cf6c6ceabb8d2ba6cff92258cf18367cb40503987166978eccf16e6148237ffe"
+
+[[files]]
 file = "mods/oceans-delight.pw.toml"
 hash = "7bf7c8369bd28212a1e294c60310ccb72f1eb773630970e6ab106ae666766cd3"
 metafile = true
@@ -1339,3 +1411,128 @@ metafile = true
 file = "mods/yungs-menu-tweaks.pw.toml"
 hash = "a0d823abe0f59e943433820b7564d69cc453aa64b0ca472d242bd92dcb7cb215"
 metafile = true
+
+[[files]]
+file = "resourcepacks/fluid-foolish.pw.toml"
+hash = "3ca50f1340ebb25a7c123c8313fdde4c2b7eabe20042da429000f3c5cdcec42f"
+metafile = true
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/footer_separator.png"
+hash = "e17f5918012952acd3a70a234571972b285d682c74b6deb6cd4dfc5c1045f5cd"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/header_separator.png"
+hash = "35f244a9337f2bc0e6824d165d9653ef013dfd2ac4bb401acb77b4d4f464f5a1"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/inworld_footer_separator.png"
+hash = "e17f5918012952acd3a70a234571972b285d682c74b6deb6cd4dfc5c1045f5cd"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/inworld_header_separator.png"
+hash = "35f244a9337f2bc0e6824d165d9653ef013dfd2ac4bb401acb77b4d4f464f5a1"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/inworld_menu_background.png"
+hash = "369864e9f0586f3bd6dcf1d8e3e49e4c2767c6d71477b1db9669283b9c953868"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/inworld_menu_list_background.png"
+hash = "c6257d0f26af98b2255907c616cd1f2e0272dab710b04f02413324d2a1775471"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/menu_background.png"
+hash = "d14c40ecc58884be8d230969ca2cce3203391eb67e77db25b271e9c5ba128ede"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/menu_list_background.png"
+hash = "7610b0f54382c711652c21e6388b496c15b10159ba8e3e26a7b23200d4595099"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/hud/hotbar.png"
+hash = "06ed03baffe1fc7b777924ea42599fdb343bdea81f0cfd71a0632350d2c9a666"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/hud/hotbar_selection.png"
+hash = "b49a204557f4f2f2742d1043d891d0ecfb797cf5291408d2d25e1509b28d0992"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/button.png"
+hash = "57c7deed4fccb82a6350e9c71eac559170ac2b60fdd151cd6395803284335ab2"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/button.png.mcmeta"
+hash = "2b49e7de1a3005f0b82f0e6427c9f1e96294d3b47e5c6515cd3f05abd87790ec"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/button_disabled.png"
+hash = "26282a3f5b9cec10f2647aed96f3247966c9d37ad75c8ea7495420400e47b89a"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/button_disabled.png.mcmeta"
+hash = "2b49e7de1a3005f0b82f0e6427c9f1e96294d3b47e5c6515cd3f05abd87790ec"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/button_highlighted.png"
+hash = "b1ed20fa01f0c15d7976fbcab207b6ab8b857b0abfe5aeba135ee8313f48b08d"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/button_highlighted.png.mcmeta"
+hash = "2b49e7de1a3005f0b82f0e6427c9f1e96294d3b47e5c6515cd3f05abd87790ec"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/slider.png"
+hash = "789fff73cf967179eca6b4dea291b517181584e85d94627393ee3a9ee48b2a4f"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/slider.png.mcmeta"
+hash = "2b49e7de1a3005f0b82f0e6427c9f1e96294d3b47e5c6515cd3f05abd87790ec"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/slider_handle.png"
+hash = "be02fb9bd4f7c8826333b982638562f7d993dafa13514789e379aaa4db21a016"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/slider_handle.png.mcmeta"
+hash = "855ffe0b099030c3b2ddc82685afa74c270f08f3d95a88d814a83bb116d604ef"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/slider_handle_highlighted.png"
+hash = "7d3cee0e58e50ffa7687d5fc1e036b9cb62b4317e12b60e74b3a20a86e29be96"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/slider_handle_highlighted.png.mcmeta"
+hash = "855ffe0b099030c3b2ddc82685afa74c270f08f3d95a88d814a83bb116d604ef"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/slider_highlighted.png"
+hash = "5d6472b484799f7d6c7a9b5ea1cf81823179a4741c093005da906d35957283d3"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/slider_highlighted.png.mcmeta"
+hash = "2b49e7de1a3005f0b82f0e6427c9f1e96294d3b47e5c6515cd3f05abd87790ec"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/text_field.png"
+hash = "b748275e808544e3f5652989591318a16dc6a5ca38108704f573a4fe42a8a0ac"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/text_field.png.mcmeta"
+hash = "1fc04bdfd0105c7b1059c174bfe73cdaa34b628d4d0c907704e1076733653c4f"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/text_field_highlighted.png"
+hash = "02e9ae9175e73c3158f01465b252e1e1a1b8ee6ac888e62fc043629cae4e99ba"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/text_field_highlighted.png.mcmeta"
+hash = "1fc04bdfd0105c7b1059c174bfe73cdaa34b628d4d0c907704e1076733653c4f"
+
+[[files]]
+file = "resourcepacks/nxile-dark/pack.mcmeta"
+hash = "84edb565d588f48e165a8f87d970fbf1534cf5282f318ba3877600ee94fba3c7"
+
+[[files]]
+file = "resourcepacks/nxile-dark/pack.png"
+hash = "e986bdafb714fc61617169ad29e1f2cc1dc8cba1a7cd0dcdda08a38891fc0d74"

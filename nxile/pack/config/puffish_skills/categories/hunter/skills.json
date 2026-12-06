@@ -1,0 +1,168 @@
+{
+  "origin": {
+    "x": 0,
+    "y": 0,
+    "definition": "origin",
+    "root": true
+  },
+  "blade_1": {
+    "x": -8,
+    "y": -32,
+    "definition": "blade_1"
+  },
+  "blade_2": {
+    "x": 8,
+    "y": -64,
+    "definition": "blade_2"
+  },
+  "blade_3": {
+    "x": -8,
+    "y": -96,
+    "definition": "blade_3"
+  },
+  "blade_4": {
+    "x": 8,
+    "y": -128,
+    "definition": "blade_4"
+  },
+  "blade_5": {
+    "x": -8,
+    "y": -160,
+    "definition": "blade_5"
+  },
+  "blade_6": {
+    "x": 8,
+    "y": -192,
+    "definition": "blade_6"
+  },
+  "blade_7": {
+    "x": -8,
+    "y": -224,
+    "definition": "blade_7"
+  },
+  "blade_8": {
+    "x": 8,
+    "y": -256,
+    "definition": "blade_8"
+  },
+  "arcane_1": {
+    "x": 32,
+    "y": -8,
+    "definition": "arcane_1"
+  },
+  "arcane_2": {
+    "x": 64,
+    "y": 8,
+    "definition": "arcane_2"
+  },
+  "arcane_3": {
+    "x": 96,
+    "y": -8,
+    "definition": "arcane_3"
+  },
+  "arcane_4": {
+    "x": 128,
+    "y": 8,
+    "definition": "arcane_4"
+  },
+  "arcane_5": {
+    "x": 160,
+    "y": -8,
+    "definition": "arcane_5"
+  },
+  "arcane_6": {
+    "x": 192,
+    "y": 8,
+    "definition": "arcane_6"
+  },
+  "arcane_7": {
+    "x": 224,
+    "y": -8,
+    "definition": "arcane_7"
+  },
+  "arcane_8": {
+    "x": 256,
+    "y": 8,
+    "definition": "arcane_8"
+  },
+  "survival_1": {
+    "x": -8,
+    "y": 32,
+    "definition": "survival_1"
+  },
+  "survival_2": {
+    "x": 8,
+    "y": 64,
+    "definition": "survival_2"
+  },
+  "survival_3": {
+    "x": -8,
+    "y": 96,
+    "definition": "survival_3"
+  },
+  "survival_4": {
+    "x": 8,
+    "y": 128,
+    "definition": "survival_4"
+  },
+  "survival_5": {
+    "x": -8,
+    "y": 160,
+    "definition": "survival_5"
+  },
+  "survival_6": {
+    "x": 8,
+    "y": 192,
+    "definition": "survival_6"
+  },
+  "survival_7": {
+    "x": -8,
+    "y": 224,
+    "definition": "survival_7"
+  },
+  "survival_8": {
+    "x": 8,
+    "y": 256,
+    "definition": "survival_8"
+  },
+  "fortune_1": {
+    "x": -32,
+    "y": -8,
+    "definition": "fortune_1"
+  },
+  "fortune_2": {
+    "x": -64,
+    "y": 8,
+    "definition": "fortune_2"
+  },
+  "fortune_3": {
+    "x": -96,
+    "y": -8,
+    "definition": "fortune_3"
+  },
+  "fortune_4": {
+    "x": -128,
+    "y": 8,
+    "definition": "fortune_4"
+  },
+  "fortune_5": {
+    "x": -160,
+    "y": -8,
+    "definition": "fortune_5"
+  },
+  "fortune_6": {
+    "x": -192,
+    "y": 8,
+    "definition": "fortune_6"
+  },
+  "fortune_7": {
+    "x": -224,
+    "y": -8,
+    "definition": "fortune_7"
+  },
+  "fortune_8": {
+    "x": -256,
+    "y": 8,
+    "definition": "fortune_8"
+  }
+}
