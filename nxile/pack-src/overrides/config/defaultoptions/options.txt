@@ -1,0 +1,2 @@
+resourcePacks:["vanilla","mod_resources","file/fluid-foolish-1.0.1.zip","file/nxile-dark"]
+incompatibleResourcePacks:[]

@@ -1,0 +1,121 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "welcome"
+	group: ""
+	icon: { id: "minecraft:compass", count: 1 }
+	id: "18E5BB728A4AE308"
+	order_index: 0
+	quest_links: [ ]
+	quests: [
+		{
+			id: "952418CC0313A23C"
+			title: "Welcome, Hunter"
+			subtitle: "Read me first"
+			description: ["Nxile is a hunter RPG. You earn &6Hunter XP&r by hunting monsters, and a little from mining, farming and exploring." "Every level gives one &bskill point&r. Open the skill tree with &eK&r." "Coins are the money here. They only come from the server treasury: quests, bounties and your daily claim."]
+			icon: { id: "minecraft:compass", count: 1 }
+			x: 0.0d
+			y: 0.0d
+			dependencies: []
+			tasks: [{ id: "883A14C06399FEF6", type: "checkmark" }]
+			rewards: [{ id: "5FFF86AB6BD8A569", type: "command", command: "/nxile pay {p} 128", elevate_perms: true, silent: true, player_command: false } { id: "62FD05A8418BB8B6", type: "command", command: "/nxile xp {p} 50", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "1AEE649340AB422F"
+			title: "The Daily Claim"
+			subtitle: "Type /nxile daily"
+			description: ["Once a day (resets at midnight Eastern) type &e/nxile daily&r for coins." "Your streak never resets; missed days just pause it."]
+			icon: { id: "minecraft:clock", count: 1 }
+			x: 2.0d
+			y: -1.0d
+			dependencies: ["952418CC0313A23C"]
+			tasks: [{ id: "AFC289AFAFC82DE8", type: "checkmark" }]
+			rewards: [{ id: "F92FFEBF2E32DBE4", type: "command", command: "/nxile xp {p} 25", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "DB3C4806265636C5"
+			title: "Know Yourself"
+			subtitle: "Type /nxile profile"
+			description: ["&e/nxile profile&r shows your Hunter level, rank, XP and rested bonus." "Ranks go E, D, C, B, A, S: every ten levels."]
+			icon: { id: "minecraft:name_tag", count: 1 }
+			x: 2.0d
+			y: 1.0d
+			dependencies: ["952418CC0313A23C"]
+			tasks: [{ id: "14BAEF6A8DAEF4BB", type: "checkmark" }]
+			rewards: [{ id: "1D6A832762F124EA", type: "command", command: "/nxile xp {p} 25", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "D7C6227D731905BF"
+			title: "Stone Age"
+			subtitle: "Craft a stone pickaxe"
+			description: ["Every hunt starts with tools."]
+			icon: { id: "minecraft:stone_pickaxe", count: 1 }
+			x: 4.0d
+			y: 0.0d
+			dependencies: ["952418CC0313A23C"]
+			tasks: [{ id: "FEB46262F0602BA9", type: "item", item: { id: "minecraft:stone_pickaxe", count: 1 }, count: 1L }]
+			rewards: [{ id: "A0F45E73D0031C14", type: "command", command: "/nxile pay {p} 32", elevate_perms: true, silent: true, player_command: false } { id: "D69DE6363D1FA535", type: "command", command: "/nxile xp {p} 40", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "98A6F9AC8A5B316D"
+			title: "First Blood"
+			subtitle: "Hunt 5 zombies"
+			description: ["Combat is where Hunter XP really comes from." "Only kills you make yourself count." "Reward: the &bHunter's Blade&r, a weapon that evolves as you hunt."]
+			icon: { id: "minecraft:iron_sword", count: 1 }
+			x: 6.0d
+			y: -1.0d
+			dependencies: ["D7C6227D731905BF"]
+			tasks: [{ id: "6545AA5B0CD3E4C7", type: "kill", entity: "minecraft:zombie", value: 5L }]
+			rewards: [{ id: "26DF1B9701F1D66F", type: "command", command: "/nxile pay {p} 64", elevate_perms: true, silent: true, player_command: false } { id: "B5DE286C442B02A5", type: "command", command: "/nxile xp {p} 100", elevate_perms: true, silent: true, player_command: false } { id: "31D89C77588E152B", type: "command", command: "/nxile blade {p}", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "DF920F7EF3BC249E"
+			title: "Iron Will"
+			subtitle: "Smelt 8 iron ingots"
+			description: ["Iron gear is &aRank D&r. Every ranked item shows its rank in the tooltip."]
+			icon: { id: "minecraft:iron_ingot", count: 1 }
+			x: 6.0d
+			y: 1.0d
+			dependencies: ["D7C6227D731905BF"]
+			tasks: [{ id: "3E6988C0F8DDE15B", type: "item", item: { id: "minecraft:iron_ingot", count: 1 }, count: 8L }]
+			rewards: [{ id: "8BF5424F4DF9211E", type: "command", command: "/nxile pay {p} 64", elevate_perms: true, silent: true, player_command: false } { id: "6EED9BB95401C8C0", type: "command", command: "/nxile xp {p} 60", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "01A37122899A367C"
+			title: "Choose a Path"
+			subtitle: "Spend a skill point"
+			description: ["Open the skill tree (&eK&r) and spend your first point." "Four paths: Blade, Arcane, Survival, Fortune. You can't finish all four, so choose."]
+			icon: { id: "minecraft:crossbow", count: 1 }
+			x: 8.0d
+			y: 0.0d
+			dependencies: ["98A6F9AC8A5B316D" "DF920F7EF3BC249E"]
+			tasks: [{ id: "8820EA47A99E6697", type: "checkmark" }]
+			rewards: [{ id: "81CA0F847F81ACDD", type: "command", command: "/nxile pay {p} 64", elevate_perms: true, silent: true, player_command: false } { id: "2584002EDE37F2DA", type: "command", command: "/nxile xp {p} 50", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "286A53D5E0BB9CF0"
+			title: "Night Shift"
+			subtitle: "Hunt 10 skeletons"
+			description: ["Skeletons hit harder than they look. Bring a shield."]
+			icon: { id: "minecraft:bow", count: 1 }
+			x: 10.0d
+			y: -1.0d
+			dependencies: ["01A37122899A367C"]
+			tasks: [{ id: "70A62CCD3EF7E50D", type: "kill", entity: "minecraft:skeleton", value: 10L }]
+			rewards: [{ id: "055D80C499718565", type: "command", command: "/nxile pay {p} 128", elevate_perms: true, silent: true, player_command: false } { id: "2F97E2FFF02E4D93", type: "command", command: "/nxile xp {p} 200", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "12A7C7598F8DDF61"
+			title: "Rank C"
+			subtitle: "Find a diamond"
+			description: ["Diamond gear is &bRank C&r."]
+			icon: { id: "minecraft:diamond", count: 1 }
+			x: 10.0d
+			y: 1.0d
+			dependencies: ["01A37122899A367C"]
+			tasks: [{ id: "194BF6B625B9EC6A", type: "item", item: { id: "minecraft:diamond", count: 1 }, count: 1L }]
+			rewards: [{ id: "622EA116609869B4", type: "command", command: "/nxile pay {p} 256", elevate_perms: true, silent: true, player_command: false } { id: "53FB85FFB03FD6AF", type: "command", command: "/nxile xp {p} 150", elevate_perms: true, silent: true, player_command: false }]
+		}
+	]
+	title: "Welcome to Nxile"
+}
