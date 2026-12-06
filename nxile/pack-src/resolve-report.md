@@ -1,6 +1,6 @@
-# Resolve report (2026-12-06 03:51), NeoForge 1.21.1
+# Resolve report (2026-12-06 04:08), NeoForge 1.21.1
 
-Listed: 206, added libraries: 61
+Listed: 207, added libraries: 61
 
 ## not-found (0)
 
@@ -8,9 +8,10 @@ Listed: 206, added libraries: 61
 ## no-1.21.1-neoforge (0)
 
 
-## alpha (1)
+## alpha (2)
 
 - incendium | Incendium | 5.4.4 2024-12-04
+- waterframes | WATERFrAMES 3.0 alpha (owner Dec 6: 2.1.23 needs WATERMeDIA 2, FancyMenu needs 3) | NEOFORGE-mc1.21.1-v3.0.0-alpha.2 2026-12-03
 
 ## beta (16)
 
@@ -257,7 +258,7 @@ Listed: 206, added libraries: 61
 - trashslot | TrashSlot | 21.1.11+neoforge-1.21.1 2026-05-29
 - travelers-titles | Traveler's Titles | 1.21.1-NeoForge-5.1.3 2025-03-11
 - universal-bone-meal | Universal Bone Meal | v21.1.0-1.21.1-NeoForge 2024-09-17
-- watermedia | WATERMeDIA | 3.0.4 2026-12-03
+- watermedia | WATERMeDIA (WATERFrAMES 3 needs it on the server too) | 3.0.4 2026-12-03
 - watermedia-binaries | WATERMEDIA: Binaries | 3.0.4 2026-12-03 (library, needed by watermedia)
 - wavify | Wavify | 1.5.0 2026-11-15
 - waystones | Waystones | 21.1.48+neoforge-1.21.1 2026-12-04

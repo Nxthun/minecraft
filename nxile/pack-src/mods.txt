@@ -221,8 +221,8 @@ lambdynamiclights | LambDynamicLights (Sodium Dynamic Lights' libraries reject e
 emotecraft | Emotecraft
 fancymenu | FancyMenu
 drippy-loading-screen | Drippy Loading Screen
-# HELD: waterframes | WATERFrAMES | pin=2.1.23  (needs WATERMeDIA 2.1; FancyMenu 3.9.6+ needs WATERMeDIA 3; owner to decide)
-watermedia | WATERMeDIA
+waterframes | WATERFrAMES 3.0 alpha (owner Dec 6: 2.1.23 needs WATERMeDIA 2, FancyMenu needs 3) | pin=v3.0.0-alpha
+watermedia | WATERMeDIA (WATERFrAMES 3 needs it on the server too) | side=both
 phonon | Phonon
 exposure | Exposure
 sound-physics-remastered | Sound Physics Remastered
