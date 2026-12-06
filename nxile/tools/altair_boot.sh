@@ -20,6 +20,10 @@ sleep 1
 java -jar $T/packwiz-installer-bootstrap.jar --bootstrap-no-update -g -s server http://127.0.0.1:25943/pack.toml > packwiz.log 2>&1
 PW=$?; kill $HTTP
 [ $PW -ne 0 ] && { log "packwiz failed ($PW)"; tail -30 packwiz.log; exit 3; }
+# EXCLUDE="pattern1 pattern2": move matching jars out for this run (packwiz puts them back next sync)
+mkdir -p $T/held; mv $T/held/*.jar mods/ 2>/dev/null
+for pat in ${EXCLUDE:-}; do for j in mods/$pat*; do [ -f "$j" ] && mv "$j" $T/held/ && log "excluded $(basename "$j")"; done; done
+[ "${FRESH:-0}" = 1 ] && rm -rf world && log "fresh world"
 log "mods on disk: $(ls mods | wc -l)"
 
 echo "eula=true" > eula.txt   # local test server only
@@ -40,6 +44,7 @@ EOF
 echo "-Xms4G -Xmx10G" > user_jvm_args.txt
 
 log "starting server"
+if ss -ltn 2>/dev/null | grep -q ':25941 '; then log "port 25941 busy (an earlier KEEP=1 server?): run ingame_check.sh down first"; exit 3; fi
 rm -f logs/latest.log
 START=$(date +%s)
 nohup java @user_jvm_args.txt @libraries/net/neoforged/neoforge/$NEO/unix_args.txt nogui > console.log 2>&1 < /dev/null & PID=$!
