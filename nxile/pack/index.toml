@@ -6,7 +6,7 @@ hash = "86cd00133fc30b568781bfc7ae108a906bcab97312ce3547da650c902ed567bd"
 
 [[files]]
 file = "config/defaultoptions/keybindings.txt"
-hash = "6e6d55ca9ceca3dbe254f3bf0f30952e70310bfcc867c56fcc430bc058278a91"
+hash = "78c1d20718ade50d80941419a3aeb1637c2dcbc1bc3938709554ccdde4a7206d"
 
 [[files]]
 file = "config/defaultoptions/options.txt"
@@ -59,6 +59,10 @@ hash = "47a8dea66db04a6f2a18b6e27ef53a56f2122c0733e67f3908f1485fe1d4547f"
 [[files]]
 file = "config/tectonic.json"
 hash = "4ca98e904c477be3b0ae8e11b6db11a0cf434405cc14fa2357e0a35fa76515a7"
+
+[[files]]
+file = "config/travelerstitles-neoforge-1_21.toml"
+hash = "a1c5d2dc608258d29706f184dd4bb329e7abd152fa76d66d334b0786c5e38f8c"
 
 [[files]]
 file = "kubejs/server_scripts/nxile_coins.js"
@@ -445,7 +449,7 @@ metafile = true
 
 [[files]]
 file = "mods/drippy-loading-screen.pw.toml"
-hash = "d89b50af502aab4416e07fa8f92433a18fac11285fe1c39ebccea610dbfdd1e7"
+hash = "5b0e9216eec9e85d82fdf796629c41f74596ddd6ab94bf0296c7a53a73d761da"
 metafile = true
 
 [[files]]
@@ -525,7 +529,7 @@ metafile = true
 
 [[files]]
 file = "mods/fancymenu.pw.toml"
-hash = "72f26d326ead793f8728f957a7b9976e59a66c4feb26feb6367d822ac50b3670"
+hash = "5b33f133558b601c773c701ee1d2f8b085ddfa63a95a6cb9f272cdf03956e1ac"
 metafile = true
 
 [[files]]
@@ -880,7 +884,7 @@ metafile = true
 
 [[files]]
 file = "mods/moonlight.pw.toml"
-hash = "4023d2b03e2aa543ea666bfdb12fbaa81d921ce1098f12313fcb7a0b15362acd"
+hash = "bb5f6ca342d78b5ca5a1c1fd0d31f0be6af40c0a9355fd5a75ee275c4b93e1c8"
 metafile = true
 
 [[files]]
@@ -935,7 +939,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "cf6c6ceabb8d2ba6cff92258cf18367cb40503987166978eccf16e6148237ffe"
+hash = "e85e05c8ff776b8a36d5ea54d3267b98117e20fd03368ee5ec13ebedca296311"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"
@@ -1330,11 +1334,6 @@ metafile = true
 [[files]]
 file = "mods/yacl.pw.toml"
 hash = "539f362e9e192cf3b2813e0dfdfc51a5e6814129c6e82a9733842529beea6242"
-metafile = true
-
-[[files]]
-file = "mods/yukamis-sophisticated-backpack-tab.pw.toml"
-hash = "2809894bd4e1b1d3949da0e1c7edbb8a492377cf055a982c2be13f1929f4635c"
 metafile = true
 
 [[files]]

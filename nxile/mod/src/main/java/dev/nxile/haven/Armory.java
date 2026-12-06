@@ -52,7 +52,7 @@ public final class Armory {
 
     static void pull(ServerPlayer p) {
         if (!Coins.take(p, COST)) {
-            p.sendSystemMessage(Component.literal("A pull costs 2 cogs (128 spurs). You carry " + Coins.format(Coins.carried(p)) + ".").withStyle(ChatFormatting.RED));
+            p.sendSystemMessage(Component.literal("A pull costs 2 cogs (128 spurs). Your wallet holds " + Coins.format(Coins.balance(p)) + ".").withStyle(ChatFormatting.RED));
             return;
         }
         Treasury.get(p.getServer()).deposit(COST);

@@ -25,3 +25,10 @@ type = "required"
 versionRange = "[1.21.1,1.21.2)"
 ordering = "NONE"
 side = "BOTH"
+
+[[dependencies.nxile]]
+modId = "numismatics"
+type = "required"
+versionRange = "[1.1.0,)"
+ordering = "NONE"
+side = "BOTH"

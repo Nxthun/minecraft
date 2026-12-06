@@ -182,7 +182,7 @@ carry-on | Carry On
 ## QoL
 trashslot | TrashSlot
 backpack-side-gui | Backpack Side GUI
-yukamis-sophisticated-backpack-tab | Sophisticated Tab
+# yukamis-sophisticated-backpack-tab | Sophisticated Tab  (removed 2026-12-06: 2.1.1 calls a Sophisticated Backpacks method changed after Aug 2026; every container screen crashed the client)
 cf:386134 | FTB Ultimine
 inventory-profiles-next | Inventory Profiles Next
 polymorph | Polymorph
