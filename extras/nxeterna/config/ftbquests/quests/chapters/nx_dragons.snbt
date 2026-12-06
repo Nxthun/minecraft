@@ -89,7 +89,7 @@
 			shape: "rsquare"
 			size: 1.5d
 			tasks: [{
-				structure: "iceandfire:lightning_dragon_roost"
+				structure: "#iceandfire:dragon_roost"
 				icon: {
 					id: "iceandfire:dragonegg_electric"
 				}
@@ -157,13 +157,19 @@
 			tasks: [
 				{
 					count: 8L
+					icon: {
+						id: "iceandfire:dragonforge_lightning_brick"
+					}
 					id: "7CBBC95FF3855371"
-					item: { count: 1, id: "iceandfire:dragonforge_lightning_brick" }
+					item: { components: { "ftbfiltersystem:filter": "ftbfiltersystem:item_tag(nxeterna:dragonforge_bricks)" }, count: 1, id: "ftbfiltersystem:smart_filter" }
 					type: "item"
 				}
 				{
+					icon: {
+						id: "iceandfire:dragonforge_lightning_core_disabled"
+					}
 					id: "1B4143903B1DEC66"
-					item: { count: 1, id: "iceandfire:dragonforge_lightning_core_disabled" }
+					item: { components: { "ftbfiltersystem:filter": "ftbfiltersystem:item_tag(nxeterna:dragonforge_cores)" }, count: 1, id: "ftbfiltersystem:smart_filter" }
 					type: "item"
 				}
 			]
@@ -198,8 +204,11 @@
 			size: 1.5d
 			tasks: [{
 				count: 4L
+				icon: {
+					id: "iceandfire:dragonsteel_lightning_ingot"
+				}
 				id: "64D45BA76DB0291B"
-				item: { count: 1, id: "iceandfire:dragonsteel_lightning_ingot" }
+				item: { components: { "ftbfiltersystem:filter": "ftbfiltersystem:item_tag(iceandfire:dragon_steels)" }, count: 1, id: "ftbfiltersystem:smart_filter" }
 				type: "item"
 			}]
 			x: 18.0d
@@ -223,8 +232,11 @@
 			shape: "circle"
 			size: 1.0d
 			tasks: [{
+				icon: {
+					id: "iceandfire:dragonsteel_lightning_sword"
+				}
 				id: "2837E733FEF93271"
-				item: { count: 1, id: "iceandfire:dragonsteel_lightning_sword" }
+				item: { components: { "ftbfiltersystem:filter": "ftbfiltersystem:item_tag(nxeterna:dragonsteel_swords)" }, count: 1, id: "ftbfiltersystem:smart_filter" }
 				type: "item"
 			}]
 			x: 22.5d
@@ -260,6 +272,7 @@
 			size: 2.0d
 			tasks: [{
 				entity: "iceandfire:lightning_dragon"
+				entityTypeTag: "nxeterna:dragons"
 				icon: {
 					id: "iceandfire:lightning_dragon_heart"
 				}
