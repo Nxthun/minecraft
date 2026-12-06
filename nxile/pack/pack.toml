@@ -1,0 +1,12 @@
+name = "Nxile"
+version = "0.1.0"
+pack-format = "packwiz:1.1.0"
+
+[index]
+file = "index.toml"
+hash-format = "sha256"
+hash = "4eabaddf8879aad2da00b87832c3f2e95951d91e5c3007cabb729bc642323b27"
+
+[versions]
+minecraft = "1.21.1"
+neoforge = "21.1.268"

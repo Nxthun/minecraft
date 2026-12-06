@@ -1,0 +1,13 @@
+name = "Immersive Armors"
+filename = "immersive_armors-1.7.7+1.21.1-neoforge.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/eE2Db4YU/versions/LSCebAiM/immersive_armors-1.7.7%2B1.21.1-neoforge.jar"
+hash-format = "sha512"
+hash = "90ac9c31ea024e9573e20207f2c9474ac6e13ea303e2d0d21be24442b763e0ff28a45bbd04b3dc260c6b427968d98469f33f49193cd60cb3c7595f67f2fde73e"
+
+[update]
+[update.modrinth]
+mod-id = "eE2Db4YU"
+version = "LSCebAiM"

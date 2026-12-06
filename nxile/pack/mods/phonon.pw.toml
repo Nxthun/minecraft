@@ -1,0 +1,13 @@
+name = "Phonon"
+filename = "phonon-neoforge-1.21.1-0.4.0+mc1.21.1.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/eQMs1sDd/versions/f7TdYdwi/phonon-neoforge-1.21.1-0.4.0%2Bmc1.21.1.jar"
+hash-format = "sha512"
+hash = "c101702731aac616deabc1e54874b3f622b6920f5b7d6ef3aad7a64e298c54749853f9e1b36bfad5c02b0e9a25306e124ca327176053fdd52e9e73e3c82321a5"
+
+[update]
+[update.modrinth]
+mod-id = "eQMs1sDd"
+version = "f7TdYdwi"

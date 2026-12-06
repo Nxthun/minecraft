@@ -1,0 +1,13 @@
+name = "WATERMEDIA: Binaries"
+filename = "watermedia_binaries-3.0.4.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/4997XcoK/versions/1SMre5UN/watermedia_binaries-3.0.4.jar"
+hash-format = "sha512"
+hash = "ddbcc16052cf1ae9868b771cecce043a85714a09ad37ceb283c40c0901445fcd4ec19bf8e07356bd199e758d4eea527b1de4b9f4a7d448a276f20097ad0d436f"
+
+[update]
+[update.modrinth]
+mod-id = "4997XcoK"
+version = "1SMre5UN"

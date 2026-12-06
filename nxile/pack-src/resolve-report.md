@@ -1,0 +1,285 @@
+# Resolve report (2026-12-06 03:51), NeoForge 1.21.1
+
+Listed: 206, added libraries: 61
+
+## not-found (0)
+
+
+## no-1.21.1-neoforge (0)
+
+
+## alpha (1)
+
+- incendium | Incendium | 5.4.4 2024-12-04
+
+## beta (16)
+
+- accessories | Accessories API | 1.1.0-beta.54+1.21.1 2026-10-16
+- backpack-side-gui | Backpack Side GUI | 1.4.2-neoforge-1.21.1 2026-06-20
+- bettercombatpunchyfix | Better Combat Punchy Fix | 1.0.1 2026-05-22
+- create_factory_logistics | Create: Factory Logistics | 1.6.1 2026-10-05
+- ends-delight | End's Delight | 2.6.1+neoforge.1.21.1 2026-06-28
+- expanded-delight | Expanded Delight | 0.1.4-neoforge 2026-01-10
+- glitchcore | GlitchCore | 2.1.0.2 2026-05-18 (library, needed by serene-seasons)
+- open-parties-and-claims | Open Parties and Claims | neoforge-1.21.1-0.34.1 2026-11-30
+- owo-lib | oωo (owo-lib) | 0.12.15.6-beta.1+1.21 2026-10-16 (library, needed by accessories, accessories-compat-layer, aether)
+- playeranimator | playerAnimator | 2.0.4+1.21.1-forge 2025-12-28 (library, needed by better-combat, combat-roll, spell-engine)
+- punchymoves | Punchy! Moves | 1.0.9b 2026-11-21
+- serene-seasons | Serene Seasons | 10.1.0.9 2026-09-05
+- skills | Pufferfish's Skills | 0.19.2 2026-10-08
+- sound-physics-remastered | Sound Physics Remastered | neoforge-1.21.1-1.5.2 2026-10-21
+- terrablender | TerraBlender | 4.1.0.8 2025-01-05 (library, needed by deep-aether)
+- the-undergarden | The Undergarden | 0.9.6 2026-04-02
+
+## ok (250)
+
+- accessories-compat-layer | Accessories Curios compatibility layer | 0.1.13 2026-10-16
+- ae2 | Applied Energistics 2 | 19.2.20 2026-11-18
+- aether | The Aether | 1.21.1-1.5.10-neoforge 2025-09-28
+- aether-villages | Aether Villages | 1.0.8 2024-11-12
+- alexs-mobs-continued | Alex's Mobs Continued | 2.3.0+1.21.1-neoforge 2026-11-07
+- ambientsounds | AmbientSounds | 6.3.11 2026-10-19
+- amendments | Amendments | 1.21-2.3.5 2026-12-05
+- apotheosis | Apotheosis | 1.21.1-8.9.0 2026-09-27
+- apothic-attributes | Apothic Attributes | 1.21.1-2.11.0 2026-09-29 (library, needed by apotheosis, apothic-enchanting)
+- apothic-enchanting | Apothic-Enchanting | 1.21.1-1.6.4 2026-10-08 (library, needed by apotheosis)
+- apothic-spawners | Apothic-Spawners | 1.21.1-1.4.0 2026-07-20 (library, needed by apotheosis)
+- appleskin | AppleSkin | 3.0.9+mc1.21 2026-04-01
+- aquamirae | Aquamirae | 7.2.13 2026-10-17
+- archers | RPG Series: Archers | 3.1.3+1.21.1-neoforge 2026-09-26
+- archies-dinosaurs | Archie's Dinosaurs | 1.0.8 2026-11-20
+- architectury-api | Architectury API | 13.0.12+neoforge 2026-11-14 (library, needed by aether-villages, better-archeology, farmers-knives, jamlib, lets-do-vinery, rightclickharvest, shatterbyte-lib, simply-swords, simply-tooltips)
+- armor-model-api | Armor Model API | 1.1.0+1.21.1-neoforge 2026-09-02 (library, needed by archers, rogues-and-warriors)
+- asphodel-api | Asphodel API | 1.4.2+1.21.1-neoforge 2026-12-04 (library, needed by immersive-overlays)
+- astemir-re-lib | Astemir Re Lib | NeoForge-1.21.1-1.2.988-SNAPSHOT 2026-11-21 (library, needed by archies-dinosaurs)
+- athena-ctm | Athena | 4.0.6 2026-05-09 (library, needed by chipped)
+- atmospherics | ATMOSPHERICS | 2.6.5.2 2026-09-16
+- autochefs-delight | Autochef's Delight | 2.0.3+neoforge 2026-04-30
+- balm | Balm | 21.0.68+neoforge-1.21.1 2026-12-04 (library, needed by default-options, trashslot, waystones)
+- better-advanced-tooltips | Better Advanced Tooltips | 2101.1.0-build.5 2026-08-04 (library, needed by kubejs)
+- better-archeology | Better Archeology | 1.21.1-1.3.9 2026-10-08
+- better-combat | Better Combat | 2.4.0+1.21.1-neoforge 2026-07-14
+- bookshelf-lib | Bookshelf | 21.1.81 2026-02-10 (library, needed by enchantment-descriptions)
+- borninchaos | Born in Chaos | 1.7.6 2026-06-17
+- bosses-of-mass-destruction-forge | Bosses of Mass Destruction | 1.3.3 2026-07-17
+- bossesrise | Bosses'Rise | 2.1.2 2026-05-21
+- brewin-and-chewin | Brewin' And Chewin' | 4.5.0+1.21.1-neoforge 2026-06-24
+- bundle-api | Bundle API (for Archers) | 1.1.0-neoforge 2025-09-17
+- carry-on | Carry On | 2.2.6 2026-07-26
+- cerbons-api | CERBON's API | 1.3.0 2025-05-01 (library, needed by bosses-of-mass-destruction-forge, cerbons-api)
+- cf:1295197 | Create: Mekanism Improvements | create_mekanism_improvements-3.0.0-neoforge-1.21.1.jar 2026-04-24
+- cf:227639 | Twilight Forest | Twilight Forest - MC 1.21.1 - 4.8.3345 2026-03-22
+- cf:289412 | FTB Quests | [NEOFORGE][1.21.1] FTB Quests 2101.1.39 2026-11-16
+- cf:314905 | FTB Ranks | [NEOFORGE][1.21.1] FTB Ranks 2101.1.5 2026-09-14
+- cf:386134 | FTB Ultimine | [NEOFORGE][1.21.1] FTB Ultimine 2101.1.15 2026-06-11
+- cf:404465 | FTB Library | [NEOFORGE][1.21.1] FTB Library 2101.1.40 2026-11-16
+- cf:404468 | FTB Teams | [NEOFORGE][1.21.1] FTB Teams 2101.1.12 2026-11-04
+- cf:410811 | FTB Essentials | [NEOFORGE][1.21.1] FTB Essentials 2101.1.10 2026-07-16
+- cf:979809 | AAA Particles (CurseForge 2.3.x: Modrinth 2.2.3 breaks Moonlight's ID check) | aaa_particles-neoforge-1.21.1-2.3.4.jar 2026-10-18
+- chefs-delight | Chef's Delight | 1.0.6-neoforge-1.21.1 2026-10-03
+- chipped | Chipped | 4.0.2 2024-10-15
+- chunky | Chunky | 1.4.23 2025-04-04
+- cinematic-respawn | Cinematic Respawn | 1.21.1-neoforge-1.5.0 2026-11-18
+- cloth-config | Cloth Config API | 15.0.140+neoforge 2024-09-16 (library, needed by better-combat, bosses-of-mass-destruction-forge, combat-roll, cristel-lib, spell-engine)
+- codxlib | CodxLib | 1.6.1+neoforge-1.21.1 2026-09-16 (library, needed by alexs-mobs-continued)
+- combat-roll | Combat Roll | 2.0.6+1.21.1-neoforge 2025-12-17
+- comforts | Comforts | 9.0.5+1.21.1 2026-01-24
+- common-network | Common Network | 1.0.21-1.21.1 2025-10-09 (library, needed by nirvana-library)
+- controlling | Controlling | 19.0.7 2026-11-28
+- copycats | Create: Copycats+ | 3.0.11+mc.1.21.1-neoforge 2026-11-08
+- crate-delight | Crate Delight | 26.07.01-1.21-neoforge 2026-07-01
+- create | Create 6.0.x | 6.0.10+mc1.21.1 2026-04-21
+- create-aeronautics | Create Aeronautics | 1.3.3+mc1.21.1 2026-11-20
+- create-aeronautics-mekanism-compatibility | Create Aeronautics: Mekanism Compatibility | 0.1.21 2026-06-22
+- create-big-cannons | Create Big Cannons | 5.11.7 2026-06-22
+- create-contraption-terminals | Create Contraption Terminals | 1.21.1-1.4.0 2026-08-12
+- create-deco | Create Deco | 2.1.3 2026-04-18
+- create-dragons-plus | Create: Dragons Plus | 1.11.9 2026-09-17 (library, needed by create-enchantment-industry)
+- create-enchantment-industry | Create: Enchantment Industry | 2.4.2 2026-06-13
+- create-garnished | Create: Garnished | 2.1.9.2+1.21.1-neoforged 2026-07-28
+- create-ore-excavation | Create Ore Excavation | 1.21.1-1.6.8 2025-11-08
+- create-sable-nodupefix | Create Sable NoDupeFix | 2.0.0 2026-07-15
+- create-steam-n-rails-1.21.1 | Create: Steam 'n' Rails | 0.2.1+neoforge-mc1.21.1 2026-06-13
+- createaddition | Create Crafts & Additions | neoforge-1.21.1-1.7.2 2026-10-01
+- creativecore | CreativeCore | 2.13.57 2026-12-01 (library, needed by ambientsounds)
+- cristel-lib | Cristel Lib | neoforge-1.21.1-3.1.7 2026-06-13 (library, needed by towns-and-towers)
+- cuisine-delight | Cuisine Delight | 1.2.10 2026-06-08
+- cult-of-azazel | Cult of Azazel | 1.1.4.12 2026-08-15
+- curios | Curios API | 9.6.1+1.21.1 2026-11-25 (library, needed by accessories-compat-layer, jewelry, spell-engine)
+- deep-aether | Deep Aether | 1.21.1-1.1.5.1 2026-03-29
+- deeperdarker | Deeper and Darker | 1.4.1-neoforge-1.21.1 2026-06-05
+- default-options | Default Options | 21.1.8+neoforge-1.21.1 2026-07-24
+- display-delight | Display Delight | 1.7.0 2026-06-13
+- distanthorizons | Distant Horizons | 3.4.0-1.21.1 2026-12-03
+- drippy-loading-screen | Drippy Loading Screen | 3.1.5-1.21.1-neoforge 2026-08-01
+- dungeons-and-taverns | Dungeons and Taverns | v4.4.4+mod 2024-09-29
+- dungeons_delight | Dungeon's Delight | 1.5.3 2026-11-14
+- emi | EMI | 1.1.24+1.21.1+neoforge 2026-05-13
+- emotecraft | Emotecraft | 2.4.12+1.21.1-forge 2025-08-29
+- enchantment-descriptions | Enchantment Descriptions | 21.1.11 2026-08-20
+- enhanced-ai | Enhanced AI | 4.3.8.1 2026-12-03
+- entityculling | Entity Culling | 1.12.2 2026-11-22
+- epic-structures-dungeons | Epic Structures: Dungeons | 1.2.8+mod 2026-12-05
+- eternal-starlight | Eternal Starlight | 0.9.2-hotfix+1.21.1-neoforge 2026-11-30
+- explorers-compass | Explorer's Compass | 1.21.1-3.4.0-neoforge 2026-04-08
+- explorify | Explorify | v1.6.6 2026-11-08
+- exposure | Exposure | 1.9.21 2026-11-09
+- falling-leaves | Falling Leaves | 1.0 2025-10-05
+- fancymenu | FancyMenu | 3.11.0-1.21.1-neoforge 2026-11-23
+- fancytabsections | Fancy Tab Sections | 6.2.1-NEOFORGE-1.21.1 2026-09-03 (library, needed by starcatcher)
+- farmers-delight | Farmer's Delight | 1.21.1-1.3.4 2026-08-29
+- farmers-knives | Farmer's Knives | 1.21.1-4.2.0 2026-04-16
+- farmers-spell | Farmer's Spell 'n Spell Book | 1.0.7.1-1.21.1 2026-11-03
+- ferrite-core | FerriteCore | 7.0.3-neoforge 2026-01-25
+- field-guide | Field Guide | 1.27.1+1.21.1-neoforge 2026-12-03
+- forgified-fabric-api | Forgified Fabric API (for LambDynamicLights; it lists Fabric API) | 0.116.15+2.3.6+1.21.1 2026-10-15
+- fragmentum | Fragmentum | 5.6.0 2026-12-06 (library, needed by aquamirae, loot-journal)
+- fwa | Fancy World Animations | 1.3.10 2026-11-23
+- fzzy-config | Fzzy Config | 0.7.7+fix1+1.21+neoforge 2026-10-26 (library, needed by nirvana-library, simply-swords, simply-tooltips)
+- geckolib | Geckolib | 4.9.6 2026-11-30 (library, needed by aquamirae, borninchaos, bosses-of-mass-destruction-forge, bossesrise, cult-of-azazel, mowzies-mobs)
+- guideme | GuideME | 21.1.22 2026-10-29 (library, needed by ae2)
+- handcrafted | Handcrafted | 4.0.3 2025-03-22
+- iceberg | Iceberg | 1.3.2 2025-04-14 (library, needed by legendary-tooltips)
+- illager-invasion | Illager Invasion | v21.1.6-1.21.1-NeoForge 2025-05-03
+- immediatelyfast | ImmediatelyFast | 1.6.15+1.21.1-neoforge 2026-10-13
+- immersive-armors | Immersive Armors | 1.7.7+1.21.1 2026-11-27
+- immersive-overlays | Immersive Overlays | 1.8.9+1.21.1-neoforge 2026-12-05 (library, needed by field-guide)
+- immersiveengineering | Immersive Engineering | 12.4.2-194 2025-07-05
+- insanelib | InsaneLib | 2.5.7.1 2026-12-06 (library, needed by enhanced-ai)
+- interiors | Create: Interiors | 0.6.1 2026-01-29
+- inventory-profiles-next | Inventory Profiles Next | neoforge-1.21.1-2.2.5 2026-03-25
+- iris | Iris | 1.8.14-beta.1+1.21.1-neoforge 2026-06-13
+- irons-lib | Iron's Lib (for Iron's Spells) | 1.21.1-2.4.0 2026-11-18
+- irons-spells-n-spellbooks | Iron's Spells 'n Spellbooks | 1.21.1-3.16.4 2026-11-19
+- item-descriptions | Item Descriptions | 2.8.0+1.21.1-neoforge 2026-06-10 (library, needed by field-guide)
+- jade | Jade | 15.10.6+neoforge 2026-08-06
+- jamlib | JamLib | 1.3.6+1.21.1 2026-03-16 (library, needed by rightclickharvest)
+- jewelry | RPG Series: Jewelry | 2.5.1+1.21.1-neoforge 2026-09-28
+- konkrete | Konkrete | 1.9.9-1.21-neoforge 2024-06-21 (library, needed by drippy-loading-screen, fancymenu)
+- kotlin-for-forge | Kotlin for Forge | 5.13.0 2026-11-16 (library, needed by fzzy-config, inventory-profiles-next, libipn, slice-and-dice)
+- kubejs | KubeJS | 2101.7.2-build.381 2026-11-01
+- lambdynamiclights | LambDynamicLights (Sodium Dynamic Lights' libraries reject each other) | 4.8.11+1.21.1 2026-08-31
+- leaves-be-gone | Leaves Be Gone | v21.1.1-1.21.1-NeoForge 2026-05-04
+- legendary-monsters | Legendary Monsters | 2.2.4 2026-10-23
+- legendary-tooltips | Legendary Tooltips | 1.5.5 2025-04-08
+- lets-do-vinery | Vinery (Let's Do) | 1.5.6 2026-10-16
+- libipn | libIPN | neoforge-1.21.1-6.6.3 2026-03-25 (library, needed by inventory-profiles-next)
+- libtooltips | LibTooltips | 3.0-NEOFORGE-1.21.1 2026-11-03 (library, needed by starcatcher)
+- lithostitched | Lithostitched | 1.8.1-neoforge-21.1 2026-10-14
+- lodestonelib | Lodestone | 1.8.2 2026-01-12 (library, needed by miners-delight)
+- loot-beams-refork | Loot Beams: Refork | neoforge-1.21.1-3.4.7 2026-07-02
+- loot-journal | Loot Journal: Pickup Notifier (has server channels; Modrinth says client-only) | 7.0.0 2026-11-30
+- lootr | Lootr | 1.21.1-1.11.38.127 2026-09-25
+- macaws-bridges | Macaw's Bridges | 3.1.2 2026-02-15
+- macaws-doors | Macaw's Doors | 1.1.5 2026-02-13
+- macaws-fences-and-walls | Macaw's Fences and Walls | 1.2.1 2025-12-08
+- macaws-furniture | Macaw's Furniture | 3.4.1 2025-11-24
+- macaws-lights-and-lamps | Macaw's Lights and Lamps | 1.1.5 2025-12-07
+- macaws-paths-and-pavings | Macaw's Paths and Pavings | 1.1.1 2025-09-24
+- macaws-roofs | Macaw's Roofs | 2.3.2 2025-05-04
+- macaws-stairs | Macaw's Stairs and Balconies | 1.0.2 2025-12-10
+- macaws-trapdoors | Macaw's Trapdoors | 1.1.5 2025-11-24
+- macaws-windows | Macaw's Windows | 2.4.2 2025-12-10
+- mekanism | Mekanism | 10.7.19.85 2026-04-10
+- mekanism-generators | Mekanism Generators | 10.7.19.85 2026-04-10
+- mekanism-tools | Mekanism Tools | 10.7.19.85 2026-04-10
+- melody | Melody | 1.0.10-1.21-neoforge 2024-06-21 (library, needed by drippy-loading-screen, fancymenu)
+- miners-delight | Miner's Delight | 1.4.5 2026-04-29
+- modernfix | ModernFix | 5.28.0+mc1.21.1 2026-11-28
+- moogs-structure-lib | Moog's Structure Lib (moogs_structures) | 4.1.0-neoforge-1.21.1 2026-12-04 (library, needed by moogs-voyager-structures, mss-moogs-soaring-structures)
+- moogs-voyager-structures | MVS Moog's Voyager Structures | 5.2.0 2026-12-05
+- moonlight | Moonlight Lib | 1.21.1-3.9.2 2026-12-02 (library, needed by amendments, supplementaries)
+- mouse-tweaks | Mouse Tweaks | 1.21-2.26.1-neoforge 2024-08-17
+- mowzies-mobs | Mowzie's Mobs | 1.8.2 2026-03-15
+- mss-moogs-soaring-structures | MSS Moog's Soaring Structures | 2.3.0 2026-12-05
+- multiplayerbosses | Multiplayer Bosses | 1.0.0 2026-03-15
+- my-nethers-delight | My Nether's Delight | 1.10.4.1 2026-09-11
+- natures-compass | Nature's Compass | 1.21.1-3.4.0-neoforge 2026-04-08
+- nirvana-library | Nirvana Library | neoforge-1.21.1-2.2.0 2026-04-26 (library, needed by loot-beams-refork)
+- noisiumforked | Noisium (forked) | 2.7.0+mc1.21-1.21.1 2026-02-03
+- nullscape | Nullscape | 1.2.14 2025-10-07
+- numismatics | Create: Numismatics | 1.1.0+neoforge-mc1.21.1 2026-08-27
+- oceans-delight | Ocean's Delight | 1.0.4 2026-04-17
+- particle-rain | Particle Rain | v4.0.4+1.21.1-neoforge 2026-11-19
+- patchouli | Patchouli | 1.21.1-93-neoforge 2026-03-08 (library, needed by apotheosis)
+- phonon | Phonon | 0.4.0+mc1.21.1.neoforge 2026-11-13
+- placebo | Placebo | 1.21.1-9.9.4 2026-10-13 (library, needed by apotheosis, apothic-attributes, apothic-enchanting, apothic-spawners)
+- polymorph | Polymorph | 1.1.0+1.21.1 2025-07-21
+- prickle | Prickle | 21.1.11 2025-09-04 (library, needed by enchantment-descriptions)
+- prism-lib | Prism | 1.0.11 2025-04-01 (library, needed by legendary-tooltips)
+- punchy-fpa | Punchy! | 3.2b 2026-11-12
+- puzzles-lib | Puzzles Lib | 21.1.66 2026-10-26 (library, needed by illager-invasion, leaves-be-gone, universal-bone-meal)
+- ranged-weapon-api | Ranged Weapon API | 3.0.0+1.21.1-neoforge 2026-08-24 (library, needed by archers, jewelry)
+- redomesticate | Redomesticate | 2.2.1+1.21.1-neoforge 2026-12-02
+- regions-unexplored | Regions Unexplored | 0.6.3-neoforge-21.1 2026-10-19
+- relics-mod | Relics | 0.10.7.8 2026-02-06
+- resourceful-config | Resourceful Config | 3.0.11 2025-04-26 (library, needed by better-archeology, structure-layout-optimizer)
+- resourceful-lib | Resourceful Lib | 3.0.12 2024-12-08 (library, needed by chipped, handcrafted, the-bumblezone)
+- rhino | Rhino | 2101.2.7-build.85+Rhino-1.21 2026-06-08 (library, needed by kubejs)
+- rightclickharvest | Right Click Harvest | 4.7.2+1.21.1 2026-11-22
+- roadweaver | RoadWeaver | 2.3.2-1.21.1 2026-10-17
+- rogues-and-warriors | RPG Series: Rogues & Warriors | 3.1.3+1.21.1-neoforge 2026-09-26
+- rpl | Ritchie's Projectile Library | 2.1.2 2026-02-07 (library, needed by create-big-cannons)
+- runiclib | RunicLib (for Dungeon's Delight) | 5.0.7 2026-06-02
+- sable | Sable | 2.0.6+mc1.21.1 2026-10-03
+- searchables | Searchables | 1.0.2 2024-10-21 (library, needed by controlling)
+- shatterbyte-lib | OctoLib (for Relics) | 0.6.3.3+1.21 2026-11-25
+- shoulder-surfing-reloaded | Shoulder Surfing Reloaded | 1.21.1-5.3.1+neoforge 2026-11-10
+- simple-backups | backup mod (hourly, 7 days) | 1.21-4.0.21 2025-10-26
+- simple-voice-chat | Simple Voice Chat | neoforge-1.21.1-2.6.22 2026-08-08
+- simply-swords | Simply Swords | 1.70.2-1.21.1 2026-08-27
+- simply-tooltips | Simply Tooltips | 0.1.5 2026-08-23 (library, needed by simply-swords)
+- sky-whale-ship | Sky Whale Ship | 1.0.3 2025-11-02
+- slice-and-dice | Create: Slice & Dice | 4.3.4 2026-09-20
+- sodium | Sodium | mc1.21.1-0.8.13-neoforge 2026-08-28
+- sols-indicator | Sol's Indicator | 1.21.1-v1.2.0 2026-09-07
+- sophisticated-backpacks | Sophisticated Backpacks | 1.21.1-3.26.23.2263 2026-11-22
+- sophisticated-backpacks-create-integration | Sophisticated Backpacks Create Integration | 1.21.1-0.2.3.194 2026-10-12
+- sophisticated-core | Sophisticated Core | 1.21.1-1.5.44.2506 2026-11-29
+- sophisticated-storage | Sophisticated Storage | 1.21.1-1.6.24.2256 2026-11-30
+- spark | spark | 1.10.124-neoforge 2025-02-23
+- spell-engine | Spell Engine | 1.10.9+1.21.1-neoforge 2026-09-29 (library, needed by archers, rogues-and-warriors)
+- spell-power | Spell Power Attributes | 1.6.0+1.21.1-neoforge 2026-08-12 (library, needed by jewelry, spell-engine)
+- starcatcher | Starcatcher | 4.4-NEOFORGE-1.21.1 2026-12-02
+- starcatchers-delight | Starcatcher's Delight | 3.2-NEOFORGE-1.21.1 2026-09-16
+- storage-delight | Storage Delight | 26.09.17-1.21-neoforge 2026-09-18
+- streams-reflowing | Streams Reflowing | 2.17.5 2026-11-15
+- structure-layout-optimizer | Structure Layout Optimizer | 1.0.13+1.21.1-neoforge 2026-11-14
+- structure-pool-api | Structure Pool API | 1.2.1+1.21.1-neoforge 2025-10-24 (library, needed by archers, jewelry, rogues-and-warriors)
+- structurify | Structurify | neoforge-2.0.43+mc1.21.1 2026-10-12
+- supplementaries | Supplementaries | 1.21.1-4.1.4 2026-11-20
+- tectonic | Tectonic | 3.0.28-neoforge-21.1 2026-09-11
+- terralith | Terralith | 2.6.2 2026-06-09
+- the-bumblezone | The Bumblezone | 7.20.2+1.21.1-neoforge 2026-12-01
+- toms-storage | Tom's Simple Storage | 1.21-2.4.2 2026-08-30
+- towns-and-towers | Towns and Towers | 1.13.11 2026-08-15
+- trade-cycling | Trade Cycling | neoforge-1.21.1-1.0.23 2026-10-13
+- trashslot | TrashSlot | 21.1.11+neoforge-1.21.1 2026-05-29
+- travelers-titles | Traveler's Titles | 1.21.1-NeoForge-5.1.3 2025-03-11
+- universal-bone-meal | Universal Bone Meal | v21.1.0-1.21.1-NeoForge 2024-09-17
+- watermedia | WATERMeDIA | 3.0.4 2026-12-03
+- watermedia-binaries | WATERMEDIA: Binaries | 3.0.4 2026-12-03 (library, needed by watermedia)
+- wavify | Wavify | 1.5.0 2026-11-15
+- waystones | Waystones | 21.1.48+neoforge-1.21.1 2026-12-04
+- wds-selling-bin | wd's Selling Bin | 1.6-NEOFORGE-1.21.1 2026-08-31 (library, needed by starcatcher)
+- when-dungeons-arise | When Dungeons Arise | 2.1.68 2025-10-26
+- xaeros-map-server-utils | Xaero's Map Server Utils | 1.1.0+mod 2025-11-29
+- xaeros-minimap | Xaero's Minimap | neoforge-1.21.1-26.6.0 2026-10-05
+- xaeros-world-map | Xaero's World Map | neoforge-1.21.1-1.47.0 2026-10-05
+- yacl | YetAnotherConfigLib (YACL) | 3.8.2+1.21.1-neoforge 2026-01-09 (library, needed by asphodel-api, structurify)
+- yukamis-sophisticated-backpack-tab | Sophisticated Tab | 2.1.1 2026-09-13
+- yungs-api | YUNG's API | 1.21.1-NeoForge-5.1.9 2026-09-16 (library, needed by travelers-titles, yungs-better-caves, yungs-better-desert-temples, yungs-better-dungeons, yungs-better-end-island, yungs-better-jungle-temples, yungs-better-mineshafts, yungs-better-nether-fortresses, yungs-better-ocean-monuments, yungs-better-strongholds, yungs-better-witch-huts, yungs-bridges, yungs-extras, yungs-menu-tweaks)
+- yungs-better-caves | YUNG's Better Caves | 1.21.1-NeoForge-3.1.6 2026-09-04
+- yungs-better-desert-temples | YUNG's Better Desert Temples | 1.21.1-NeoForge-4.1.5 2025-03-07
+- yungs-better-dungeons | YUNG's Better Dungeons | 1.21.1-NeoForge-5.1.4 2024-12-01
+- yungs-better-end-island | YUNG's Better End Island | 1.21.1-NeoForge-3.1.2 2025-03-13
+- yungs-better-jungle-temples | YUNG's Better Jungle Temples | 1.21.1-NeoForge-3.1.2 2024-11-21
+- yungs-better-mineshafts | YUNG's Better Mineshafts | 1.21.1-NeoForge-5.1.1 2024-10-14
+- yungs-better-nether-fortresses | YUNG's Better Nether Fortresses | 1.21.1-NeoForge-3.1.5 2025-06-01
+- yungs-better-ocean-monuments | YUNG's Better Ocean Monuments | 1.21.1-NeoForge-4.1.2 2024-11-21
+- yungs-better-strongholds | YUNG's Better Strongholds | 1.21.1-NeoForge-5.1.3 2025-03-06
+- yungs-better-witch-huts | YUNG's Better Witch Huts | 1.21.1-NeoForge-4.1.1 2024-10-14
+- yungs-bridges | YUNG's Bridges | 1.21.1-NeoForge-5.1.1 2024-10-14
+- yungs-cave-biomes | YUNG's Cave Biomes | 1.21.1-NeoForge-3.1.1 2025-08-21
+- yungs-extras | YUNG's Extras | 1.21.1-NeoForge-5.1.1 2024-10-14
+- yungs-menu-tweaks | YUNG's Menu Tweaks | 1.21.1-NeoForge-2.1.2 2025-02-04
