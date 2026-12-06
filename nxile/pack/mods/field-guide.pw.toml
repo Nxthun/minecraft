@@ -1,0 +1,13 @@
+name = "Field Guide"
+filename = "fieldguide-1.27.1+1.21.1-neoforge.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/72RRCWM6/versions/yMZpBPk7/fieldguide-1.27.1%2B1.21.1-neoforge.jar"
+hash-format = "sha512"
+hash = "1539abe94851f1154969d78cb1689fd4e42b8467b945177fc244b2b45905f468abd9af066221464cdd8db64e2dbbef23433e86fa3f48fe09f3c90de2b2a7289f"
+
+[update]
+[update.modrinth]
+mod-id = "72RRCWM6"
+version = "yMZpBPk7"

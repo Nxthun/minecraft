@@ -1,0 +1,13 @@
+name = "AAA Particles"
+filename = "aaa_particles-neoforge-1.21.1-2.3.4.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "d8c7edd2cc8667ceeaf8e63865733048ae75eb5c"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 9239339
+project-id = 979809
