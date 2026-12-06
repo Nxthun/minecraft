@@ -1,0 +1,135 @@
+package dev.nxile;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
+
+/**
+ * Hunter Level rules (locked decisions 3, Dec 6; numbers are first-pass placeholders for tuning).
+ * Ranks: E 1-9, D 10-19, C 20-29, B 30-39, A 40-49, S 50-60.
+ */
+public final class Hunter {
+    public static final int MAX_LEVEL = 60;
+    /** Non-combat Hunter XP allowed per Eastern day. */
+    public static final int NONCOMBAT_DAILY_CAP = 400;
+    /** Rested pool cap and how long it takes to fill (about 3 days offline). */
+    public static final int RESTED_CAP = 3000;
+    public static final long RESTED_FILL_MS = 72L * 3600 * 1000;
+    public static final String SKILL_CATEGORY = "puffish_skills:hunter";
+    public static final ZoneId RESET_ZONE = ZoneId.of("America/New_York");
+    private static final String[] RANKS = {"E", "D", "C", "B", "A", "S"};
+    private static final ChatFormatting[] RANK_COLORS = {ChatFormatting.GRAY, ChatFormatting.GREEN, ChatFormatting.AQUA,
+            ChatFormatting.LIGHT_PURPLE, ChatFormatting.GOLD, ChatFormatting.RED};
+
+    public enum Source { COMBAT, NONCOMBAT, ADMIN }
+
+    private Hunter() {}
+
+    public static HunterData data(ServerPlayer p) {
+        return p.getData(NxAttachments.HUNTER);
+    }
+
+    /** XP needed to go from {@code level} to {@code level + 1}. */
+    public static int xpToNext(int level) {
+        return 20 + (int) Math.round(80 * Math.pow(level, 1.6));
+    }
+
+    public static int rankIndex(int level) {
+        return Math.min(5, Math.max(0, level / 10));
+    }
+
+    public static String rank(int level) {
+        return RANKS[rankIndex(level)];
+    }
+
+    public static ChatFormatting rankColor(int level) {
+        return RANK_COLORS[rankIndex(level)];
+    }
+
+    /** Midnight-Eastern day number used by every daily reset (owner, Dec 6). */
+    public static long today() {
+        return LocalDate.now(RESET_ZONE).toEpochDay();
+    }
+
+    public static int add(ServerPlayer p, int amount, Source src) {
+        if (amount <= 0 || p.getServer() == null) return 0;
+        HunterData d = data(p);
+        if (d.level >= MAX_LEVEL) return 0;   // before the daily room and rested pool are spent
+        if (src == Source.NONCOMBAT) {
+            long day = today();
+            if (d.ncDay != day) { d.ncDay = day; d.ncXp = 0; }
+            int room = Math.max(0, NONCOMBAT_DAILY_CAP - d.ncXp);
+            amount = Math.min(amount, room);
+            if (amount <= 0) return 0;
+            d.ncXp += amount;
+        }
+        int bonus = 0;
+        if (src == Source.COMBAT && d.rested > 0) {
+            bonus = Math.min(amount, d.rested);
+            d.rested -= bonus;
+        }
+        int total = amount + bonus;
+        if (d.level >= MAX_LEVEL) return 0;
+        d.xp += total;
+        int before = d.level;
+        while (d.level < MAX_LEVEL && d.xp >= xpToNext(d.level)) {
+            d.xp -= xpToNext(d.level);
+            d.level++;
+        }
+        if (d.level >= MAX_LEVEL) d.xp = 0;
+        p.displayClientMessage(Component.literal("+" + total + " Hunter XP" + (bonus > 0 ? " (rested)" : ""))
+                .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        if (d.level > before) onLevelUp(p, before, d);
+        p.setData(NxAttachments.HUNTER, d);
+        return total;
+    }
+
+    private static void onLevelUp(ServerPlayer p, int before, HunterData d) {
+        syncSkillPoints(p, d);
+        p.connection.send(new ClientboundSetTitlesAnimationPacket(5, 50, 15));
+        p.connection.send(new ClientboundSetTitleTextPacket(Component.literal("LEVEL UP").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD)));
+        p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("Hunter Level " + d.level)));
+        p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.2f);
+        if (rankIndex(d.level) > rankIndex(before)) {
+            MinecraftServer s = p.getServer();
+            s.getPlayerList().broadcastSystemMessage(Component.literal(p.getGameProfile().getName() + " reached ")
+                    .append(Component.literal("Rank " + rank(d.level)).withStyle(rankColor(d.level), ChatFormatting.BOLD)), false);
+        }
+    }
+
+    /** Pufferfish's Skills points = one per Hunter Level above 1. */
+    public static void syncSkillPoints(ServerPlayer p, HunterData d) {
+        int owed = (d.level - 1) - d.pointsGiven;
+        if (owed <= 0 || p.getServer() == null) return;
+        String cmd = "puffish_skills points add " + p.getGameProfile().getName() + " " + SKILL_CATEGORY + " " + owed;
+        try {
+            // only count the points once Pufferfish accepted them, so a config error never eats a player's points
+            int r = p.getServer().getCommands().getDispatcher().execute(cmd, p.getServer().createCommandSourceStack().withSuppressedOutput());
+            if (r > 0) d.pointsGiven += owed;
+        } catch (Exception ex) {
+            Nxile.LOG.warn("Nxile: could not give {} skill points to {}: {}", owed, p.getGameProfile().getName(), ex.getMessage());
+        }
+    }
+
+    public static Component profile(ServerPlayer p) {
+        HunterData d = data(p);
+        String next = d.level >= MAX_LEVEL ? "max" : d.xp + "/" + xpToNext(d.level);
+        long day = today();
+        int ncLeft = NONCOMBAT_DAILY_CAP - (d.ncDay == day ? d.ncXp : 0);
+        return Component.literal("Hunter ").withStyle(ChatFormatting.WHITE)
+                .append(Component.literal("Rank " + rank(d.level)).withStyle(rankColor(d.level), ChatFormatting.BOLD))
+                .append(Component.literal("  Level " + d.level + "  XP " + next
+                        + "\nRested bonus: " + d.rested + "   Non-combat XP left today: " + ncLeft
+                        + "\nDaily streak: " + d.streak + (d.claimDay == day ? " (claimed today)" : " (claim ready: /nxile daily)"))
+                        .withStyle(ChatFormatting.GRAY));
+    }
+}

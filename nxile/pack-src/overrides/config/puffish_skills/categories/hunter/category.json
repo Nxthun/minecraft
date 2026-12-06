@@ -1,0 +1,15 @@
+{
+  "title": "Hunter",
+  "description": "Spend the points you earn from Hunter levels.",
+  "extra_description": "One point per level. Four paths; you can't finish them all.",
+  "icon": {
+    "type": "item",
+    "data": {
+      "item": "minecraft:crossbow"
+    }
+  },
+  "background": "minecraft:textures/block/deepslate_tiles.png",
+  "unlocked_by_default": true,
+  "starting_points": 0,
+  "exclusive_root": false
+}
