@@ -101,6 +101,10 @@ file = "kubejs/server_scripts/nxile_explosions.js"
 hash = "d260e718fcba73789c9b0261254cc53daa5fd16fb5d01318235dbce69713a377"
 
 [[files]]
+file = "kubejs/server_scripts/nxile_recipe_fixes.js"
+hash = "e03e6584afb4b369a95e112fe587ebcfa0563f2b944953d99864e989ca1eb0c7"
+
+[[files]]
 file = "kubejs/server_scripts/nxile_waystones.js"
 hash = "e38c3458c987baf084fa98fdbb641dc58112c86e69d8e463ed8362fd6b453438"
 
@@ -971,7 +975,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "d527321dc812cab12f91c8bffed65ea59a2fcd7a868ef2986c5088bdcac949f7"
+hash = "ee0526c2bf3f1e725aa679860601c20d9939984582da7932a8f15ab482b620c1"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"

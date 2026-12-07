@@ -20,7 +20,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parent / "mod" / "src" / "main" / "resources" / "nxile_shop_default.json"
 
 # raise when the default list changes: a server whose config/nxile/shop.json is older gets the new list (old file kept as a backup)
-VERSION = 2
+VERSION = 3
 
 # group: daily cap per player (units, all items of the group together)
 GROUPS = {
@@ -51,9 +51,8 @@ BOSS = [
     ("bosses_of_mass_destruction:soul_star", 256, 2), ("bosses_of_mass_destruction:blazing_eye", 256, 2),
     ("bosses_of_mass_destruction:obsidian_heart", 256, 2), ("bosses_of_mass_destruction:void_thorn", 256, 2),
     ("bosses_of_mass_destruction:obsidilith_rune", 192, 2),
-    # Legendary Monsters: boss eyes and boss materials
-    *[(f"legendary_monsters:eye_of_{n}", 192, 2) for n in
-      ("many_ribs", "frost", "air", "moss", "shulker", "chorus", "magma", "bones", "soul", "ghost", "annihilation", "sandstorm")],
+    # Legendary Monsters boss materials. Not the "eye_of_*" items: they are crafted from an ender pearl and a cheap
+    # block (recipe audit 2026-12-07), so buying them printed coins.
     *[(f"legendary_monsters:{n}", 96, 4) for n in
       ("frozen_rune", "air_rune", "chorus_crystal", "nature_crystal", "void_gem", "crystal_of_sandstorm", "corrupted_soul",
        "withered_horn", "primal_ice_shard", "enderitium_gem", "eye_crystal")],
