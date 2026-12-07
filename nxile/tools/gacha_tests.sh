@@ -113,7 +113,7 @@ echo "=== companion egg: a pet tamed to the puller"
 R "clear $A" "give $A numismatics:crown 4" >/dev/null; sleep 1; w=$(W $A)
 R "execute as $A run hub" >/dev/null; sleep 2
 EGG=""
-for i in 1 2 3 4 5 6; do
+for i in $(seq 1 14); do   # an egg is rare or better (~32% a pull): 14 pulls miss ~0.5% of the time
   R "execute as $A run nxile banner companions pull" >/dev/null; sleep 1
   for s in 0 1 2 3 4 5 6 7 8; do
     ID=$(R "data get entity $A Inventory[{Slot:${s}b}].id" | grep -o 'minecraft:[a-z_]*_spawn_egg')
@@ -132,12 +132,12 @@ if [ -n "$EGG" ]; then
   CLA key $((SLOT+1)) >/dev/null; sleep 1
   # the test client runs at a few fps: the block under the crosshair can arrive seconds after the loading screen
   for i in 1 2 3 4 5 6; do CLA click 0.5 0.5 --button right --no-move >/dev/null; sleep 2
-    R "execute at $A if entity @e[type=minecraft:$MOB,distance=..8]" | grep -q passed && break; sleep 2; done
-  OWN=$(R "execute at $A run data get entity @e[type=minecraft:$MOB,distance=..8,limit=1,sort=nearest] Owner")
+    R "execute at $A if entity @e[type=minecraft:$MOB,distance=..16]" | grep -q passed && break; sleep 2; done
+  OWN=$(R "execute at $A run data get entity @e[type=minecraft:$MOB,distance=..16,limit=1,sort=nearest] Owner")
   AUUID=$(R "data get entity $A UUID" | grep -o '\[I; [-0-9, ]*\]')
   echo "INFO owner: ${OWN##*: } A: $AUUID"
   if [ -n "$AUUID" ] && printf '%s' "$OWN" | grep -qF -- "$AUUID"; then echo "PASS egg spawned a $MOB owned by A"; else echo "FAIL egg did not spawn a $MOB owned by A (got: ${OWN##*> })"; FAILS=$((FAILS+1)); fi
-  E="@e[type=minecraft:$MOB,distance=..8,limit=1,sort=nearest]"
+  E="@e[type=minecraft:$MOB,distance=..16,limit=1,sort=nearest]"
   HPRAW=$(R "execute at $A run data get entity $E Health"); MAXRAW=$(R "execute at $A run attribute $E minecraft:generic.max_health get")
   echo "INFO raw: $HPRAW | $MAXRAW"
   HP=$(printf '%s' "$HPRAW" | grep -o '[0-9][0-9.]*f' | tail -1 | tr -d f)
@@ -148,7 +148,7 @@ if [ -n "$EGG" ]; then
   CLA screenshot gacha-pet.png >/dev/null
   R "execute at $A run kill @e[type=minecraft:$MOB,distance=..12]" >/dev/null
 else
-  echo "FAIL no companion egg in 6 pulls"; FAILS=$((FAILS+1))
+  echo "FAIL no companion egg in 14 pulls"; FAILS=$((FAILS+1))
 fi
 
 echo "=== premium: rank gate"
@@ -187,6 +187,39 @@ R "gamemode survival $B" >/dev/null
 R "execute at $B run summon item ~ ~ ~ {PickupDelay:0s,Item:{id:\"minecraft:iron_sword\",count:1,components:{\"minecraft:custom_data\":{nxile_bind:{bound:[I;1,2,3,4],bound_name:\"Someone\"}}}}}" >/dev/null; sleep 3
 check "B cannot pick up someone else's bound item" "^0$" "$(R "data get entity $B Inventory" | grep -c nxile_bind)"
 R "execute at $B run kill @e[type=item,distance=..3]" >/dev/null
+echo "=== a bound item hidden in someone else's backpack goes back to its owner"
+AU=$(R "data get entity $A UUID" | grep -o '\[I; [-0-9, ]*\]')
+R "clear $B" "item replace entity $B weapon.mainhand with sophisticatedbackpacks:backpack" >/dev/null; sleep 1
+n0=$(R "data get entity $A Inventory" | grep -o nxile_bind | wc -l)
+# a backpack only gets real storage once it has been opened (before that it can hold nothing), so B opens it first
+for i in 1 2 3 4; do
+  R "execute as $B at $B run tp $B ~ ~ ~ ~ -90" >/dev/null; CLB wait-ready --settle 2 >/dev/null; CLB click 0.5 0.2 --button right --no-move >/dev/null; sleep 3; CLB key ESC >/dev/null; sleep 1
+  ST=$(R "nxile banner stash $B minecraft:iron_sword[custom_data={nxile_bind:{bound:$AU,bound_name:\"$A\"}}]")
+  printf '%s' "$ST" | grep -q Stashed && break
+done
+check "stash A's bound sword in B's backpack (test helper)" "Stashed in a backpack" "$ST"
+sleep 3
+eq "the sword left B's backpack and is back with A" $((n0+1)) "$(R "data get entity $A Inventory" | grep -o nxile_bind | wc -l)"
+check "B still has the backpack" "sophisticatedbackpacks:backpack" "$(R "data get entity $B Inventory")"
+n1=$(R "data get entity $A Inventory" | grep -o nxile_bind | wc -l)
+R "curios replace ring 0 $B with irons_spellbooks:silver_ring[custom_data={nxile_bind:{bound:$AU,bound_name:\"$A\"}}]" >/dev/null; sleep 3
+eq "A's bound ring left B's Curios ring slot and is back with A" $((n1+1)) "$(R "data get entity $A Inventory" | grep -o nxile_bind | wc -l)"
+n2=$(R "data get entity $A Inventory" | grep -o nxile_bind | wc -l)
+ST=$(R "nxile banner stash $B minecraft:shulker_box[container=[{slot:0,item:{id:\"minecraft:iron_sword\",count:1,components:{\"minecraft:custom_data\":{nxile_bind:{bound:$AU,bound_name:\"$A\"}}}}}]]")
+check "stash a shulker box holding A's bound sword in B's backpack (test helper)" "Stashed in a backpack" "$ST"
+sleep 3
+eq "the sword left the shulker box inside B's backpack and is back with A" $((n2+1)) "$(R "data get entity $A Inventory" | grep -o nxile_bind | wc -l)"
+echo "=== owner's inventory full: the bound item waits (never dropped) and arrives once there is room"
+R "clear $A" >/dev/null; for i in $(seq 0 35); do R "item replace entity $A container.$i with minecraft:cobblestone 64" >/dev/null; done
+R "execute at $B run kill @e[type=item,distance=..6]" >/dev/null
+lr0=$(grep -ac "bound .* returned from $B" $LOG)
+ST=$(R "nxile banner stash $B minecraft:iron_sword[custom_data={nxile_bind:{bound:$AU,bound_name:\"$A\"}}]"); sleep 3
+check "stash with A full (test helper)" "Stashed in a backpack" "$ST"
+check "nothing dropped on the ground at B" "^0$" "$(R "execute at $B if entity @e[type=item,distance=..6]" | grep -o 'count: [0-9]*' | grep -o '[0-9]*' || echo 0)"
+eq "A (full) does not have it yet" 0 "$(R "data get entity $A Inventory" | grep -o nxile_bind | wc -l)"
+eq "it was taken out of B's backpack (server log)" $((lr0+1)) "$(grep -ac "bound .* returned from $B" $LOG)"
+R "clear $A minecraft:cobblestone" >/dev/null; sleep 7
+eq "the sword arrives once A has room" 1 "$(R "data get entity $A Inventory" | grep -o nxile_bind | wc -l)"
 check "no errors from nxile-gacha" "^0$" "$(grep -c 'nxile-gacha.*\(ERROR\|Exception\)\|ERROR.*nxile-gacha' $LOG)"
 
 CLB stop >/dev/null
