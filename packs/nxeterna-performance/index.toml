@@ -10778,6 +10778,10 @@ file = "kubejs/server_scripts/nx_missing_recipes.js"
 hash = "b49180b27095bfcbcc978b362e1a0881d0da37d8e48275a31c6ac6d13fb39648"
 
 [[files]]
+file = "kubejs/server_scripts/nx_nickname_ops.js"
+hash = "3726e1f2d7a3eb7486f63c651fda381c5f3b578deae82dafc46be00de4578270"
+
+[[files]]
 file = "kubejs/server_scripts/nx_recipe_conflicts.js"
 hash = "bccab9a468236409e949d95287286b27e22a3fbd82c65b04b863bef54edd3473"
 
@@ -12166,6 +12170,10 @@ file = "mods/nxeterna_fixes-1.3.2.jar"
 hash = "a5cfe8463b5cdd00d91ed33a8969b8960f4f99ba2e7b584702159da466c9059e"
 
 [[files]]
+file = "mods/nxeterna_ops-1.0.0.jar"
+hash = "31c7d838eba7f4a8dc8c21b79ee6d3ec7a687793077f368b9cf6fec6c8c455e0"
+
+[[files]]
 file = "mods/nxeterna_packs-1.3.0.jar"
 hash = "3d1768506e35b5004fac94d4c96a6b61390ffc13fcdee47023c90e6f5868e4e5"
 
@@ -12174,8 +12182,8 @@ file = "mods/nxeterna_relics-1.5.4.jar"
 hash = "3b7f5df364fe757dbc9c33ee395cde958b407f6011137067784359f2f41f2611"
 
 [[files]]
-file = "mods/nxeterna_things-1.0.0.jar"
-hash = "bd51bf66797b020f1c9598c88b0ae1509f3f75c9762c2d6aa770df69462fb090"
+file = "mods/nxeterna_things-1.1.0.jar"
+hash = "6ee38da6718df2f381d50b35d4685a558928bdf5792fe8879928a820b145f4bc"
 
 [[files]]
 file = "mods/nxeterna_ui-1.2.0.jar"
