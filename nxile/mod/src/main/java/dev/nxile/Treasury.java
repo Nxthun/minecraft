@@ -42,7 +42,12 @@ public final class Treasury extends SavedData {
 
     /** Payout multiplier: full while the treasury holds half its start or more, down to 25% when nearly empty. */
     public double payoutFactor() {
-        return Math.max(0.25, Math.min(1.0, balance / (START * 0.5)));
+        return factorAt(balance);
+    }
+
+    /** The payout factor the treasury would have holding {@code bal}. */
+    public static double factorAt(long bal) {
+        return Math.max(0.25, Math.min(1.0, bal / (START * 0.5)));
     }
 
     /** Takes up to {@code amount}; returns what was actually taken. */

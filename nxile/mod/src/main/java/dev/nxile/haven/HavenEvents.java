@@ -137,6 +137,8 @@ public final class HavenEvents {
         Haven.sendToHaven(p);
         p.sendSystemMessage(Component.literal("Welcome to the Haven. The stations around you: Bank, Rift Board, Wardrobe and Armory banners, Stable, Farm Realm, Guild Hall, and the portal To the Wilds.")
                 .withStyle(ChatFormatting.GOLD));
+        p.sendSystemMessage(Component.literal("New here? Open the quest book (the book button in your inventory) for your first steps, or type /nxile help.")
+                .withStyle(ChatFormatting.YELLOW));
     }
 
     static boolean protectedDim(Entity e) {
@@ -213,7 +215,7 @@ public final class HavenEvents {
         if (t != null) Stations.use(p, t);
     }
 
-    private static int wildsCmd(ServerPlayer p, boolean random) {
+    static int wildsCmd(ServerPlayer p, boolean random) {
         if (!protectedDim(p)) {
             p.sendSystemMessage(Component.literal("The wild portal is in the Haven (/hub).").withStyle(ChatFormatting.GRAY));
             return 0;
@@ -280,6 +282,16 @@ public final class HavenEvents {
                             return 1;
                         })))
                 .then(Commands.literal("banner")
+                        // test helper: put an item straight into a player's backpack (the bound-item sweep must find it there)
+                        .then(Commands.literal("stash").requires(s -> s.hasPermission(2))
+                                .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
+                                        .then(Commands.argument("item", net.minecraft.commands.arguments.item.ItemArgument.item(e.getBuildContext())).executes(c -> {
+                                            ServerPlayer t = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player");
+                                            net.minecraft.world.item.ItemStack it = net.minecraft.commands.arguments.item.ItemArgument.getItem(c, "item").createItemStack(1, false);
+                                            net.minecraft.world.item.ItemStack left = Banners.stash(t, it);
+                                            c.getSource().sendSuccess(() -> Component.literal(left.isEmpty() ? "Stashed in a backpack." : "No backpack took it."), false);
+                                            return left.isEmpty() ? 1 : 0;
+                                        }))))
                         .then(Commands.literal("reload").requires(s -> s.hasPermission(2)).executes(c -> {
                             String err = Banners.reload();
                             if (err == null) c.getSource().sendSuccess(() -> Component.literal("Banners reloaded: " + String.join(", ", Banners.ids())), true);

@@ -104,6 +104,11 @@ public final class Rifts extends SavedData {
     private long lastSpawnTry;
     private static final Map<Integer, Instance> INSTANCES = new LinkedHashMap<>();
 
+    /** The rifts open in the overworld right now. */
+    public java.util.Collection<Rift> all() {
+        return java.util.Collections.unmodifiableCollection(rifts.values());
+    }
+
     public static Rifts get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(Rifts::new, Rifts::load, null), "nxile_rifts");
     }
@@ -463,6 +468,7 @@ public final class Rifts extends SavedData {
             int n = 3 + 2 * in.wave + 2 * (party - 1);
             if (in.mods.contains(RiftRanks.Modifier.SWARMING)) n = n * 3 / 2;
             for (int i = 0; i < n; i++) spawnMob(lvl, in, waveType(in.wave, i, in.rankIdx), false);
+            Nxile.LOG.info("[nxile-rift] rift {} wave {}: {} mobs for a party of {}", in.riftId, in.wave, n, party);
             title(lvl, in, "Wave " + in.wave + " / " + in.waves, ChatFormatting.LIGHT_PURPLE);
         } else if (in.wave == in.waves + 1) {
             spawnMob(lvl, in, EntityType.WITHER_SKELETON, true);

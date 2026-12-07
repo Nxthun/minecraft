@@ -26,16 +26,61 @@ public final class NxCommands {
 
     private NxCommands() {}
 
+    private static final String[][] HELP = {
+            {"/hub", "go to the Haven (also /spawn). Stations there: bank, rifts, banners, stable, farm, wilds"},
+            {"/nxile profile", "your Hunter level, rank and XP"},
+            {"/nxile daily", "daily coin claim (or click the bank)"},
+            {"/nxile wallet", "your coins"},
+            {"/nxile shop", "what the treasury buys; sell at the bank"},
+            {"/nxile rifts", "open rifts and their ranks"},
+            {"/nxile farm", "your farm realm plot"},
+            {"/rtp", "a random spot in the wilds (only from the Haven)"},
+            {"/pay", "give another player coins from your wallet"},
+            {"/sethome, /home, /homes", "2 homes"},
+            {"/oclaims claim", "claim the chunk you stand in (or claim on the world map, M)"},
+            {"/oparties create", "start a party; party members share claims and see each other on the map"},
+            {"/setwarp, /warp, /warps", "4 personal warps, a small coin fee per trip"},
+            {"K", "skill tree; the quest book is in your inventory screen"},
+    };
+
+    static int help(ServerPlayer p) {
+        p.sendSystemMessage(Component.literal("Nxile commands (click one to fill it in):").withStyle(ChatFormatting.GOLD));
+        for (String[] h : HELP) {
+            String cmd = h[0].startsWith("/") ? h[0].split("[ ,]")[0] + (h[0].startsWith("/nxile ") ? " " + h[0].split(" ")[1] : "") : null;
+            var line = Component.literal(" " + h[0]).withStyle(ChatFormatting.YELLOW);
+            if (cmd != null) {
+                String fill = cmd;
+                line = line.withStyle(st -> st.withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, fill)));
+            }
+            p.sendSystemMessage(line.append(Component.literal(" - " + h[1]).withStyle(ChatFormatting.GRAY)));
+        }
+        return 1;
+    }
+
     @SubscribeEvent
     public static void register(RegisterCommandsEvent e) {
         CommandDispatcher<CommandSourceStack> d = e.getDispatcher();
         d.register(Commands.literal("nxile")
+                .executes(c -> help(c.getSource().getPlayerOrException()))
+                .then(Commands.literal("help").executes(c -> help(c.getSource().getPlayerOrException())))
                 .then(Commands.literal("profile").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     c.getSource().sendSuccess(() -> Hunter.profile(p), false);
                     return 1;
                 }))
                 .then(Commands.literal("daily").executes(NxCommands::daily))
+                .then(Commands.literal("ultimine").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("unlock").then(Commands.argument("player", EntityArgument.player())
+                                .executes(c -> UltimineGate.unlock(EntityArgument.getPlayer(c, "player")))))
+                        .then(Commands.literal("lock").then(Commands.argument("player", EntityArgument.player())
+                                .executes(c -> UltimineGate.lock(EntityArgument.getPlayer(c, "player")))))
+                        .then(Commands.literal("status").then(Commands.argument("player", EntityArgument.player())
+                                .executes(c -> {
+                                    ServerPlayer p = EntityArgument.getPlayer(c, "player");
+                                    boolean u = UltimineGate.unlocked(p);
+                                    c.getSource().sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " ultimine " + (u ? "unlocked" : "locked")), false);
+                                    return u ? 1 : 0;
+                                }))))
                 .then(Commands.literal("wallet").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     long b = Coins.balance(p);

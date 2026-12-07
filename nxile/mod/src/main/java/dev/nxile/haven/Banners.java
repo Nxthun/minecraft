@@ -421,12 +421,120 @@ public final class Banners {
         if (!(e.getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) return;
         sweep(p, p.getInventory(), true);
         if (p.tickCount % 20 == 7) sweep(p, p.getEnderChestInventory(), true);
+        if (p.tickCount % 20 == 13) sweepHandlers(p);
+        if (p.tickCount % 100 == 41) BoundMail.deliver(p);
         ItemStack cursor = p.containerMenu.getCarried();
         UUID co = cursor.isEmpty() ? null : boundTo(cursor);
         if (co != null && !co.equals(p.getUUID())) {
             p.containerMenu.setCarried(ItemStack.EMPTY);
             returnToOwner(p.getServer(), cursor, co, p);
         }
+    }
+
+    /** Backpacks (and any other item with an item-handler capability) carried by p, and p's Curios/Accessories slots:
+     *  other players' bound items found there go back to their owners. */
+    private static void sweepHandlers(ServerPlayer p) {
+        net.minecraft.world.entity.player.Inventory inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.isEmpty() || s.has(DataComponents.CONTAINER) || s.has(DataComponents.BUNDLE_CONTENTS)) continue;   // done by sweep
+            net.neoforged.neoforge.items.IItemHandler h = s.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.ITEM);
+            if (h != null) sweepHandler(p, h, 0);
+        }
+        net.minecraft.world.inventory.PlayerEnderChestContainer ender = p.getEnderChestInventory();
+        for (int i = 0; i < ender.getContainerSize(); i++) {
+            ItemStack s = ender.getItem(i);
+            if (s.isEmpty() || s.has(DataComponents.CONTAINER) || s.has(DataComponents.BUNDLE_CONTENTS)) continue;
+            net.neoforged.neoforge.items.IItemHandler h = s.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.ITEM);
+            if (h != null) sweepHandler(p, h, 0);
+        }
+        net.neoforged.neoforge.items.IItemHandler cur = curios(p);
+        if (cur != null) sweepHandler(p, cur, 0);
+    }
+
+    /** Returns true when something was taken out (so a container holding this handler can be told it changed). */
+    private static boolean sweepHandler(ServerPlayer p, net.neoforged.neoforge.items.IItemHandler h, int depth) {
+        boolean changed = false;
+        for (int i = 0; i < h.getSlots(); i++) {
+            ItemStack s = h.getStackInSlot(i);
+            if (s.isEmpty()) continue;
+            UUID o = boundTo(s);
+            if (o != null && !o.equals(p.getUUID())) {
+                ItemStack out = h.extractItem(i, s.getCount(), false);
+                if (out.isEmpty() && h instanceof net.neoforged.neoforge.items.IItemHandlerModifiable m) {
+                    ItemStack copy = s.copy();
+                    m.setStackInSlot(i, ItemStack.EMPTY);
+                    if (h.getStackInSlot(i).isEmpty()) out = copy;   // only send it home if it really left the slot
+                }
+                if (!out.isEmpty()) { returnToOwner(p.getServer(), out, o, p); changed = true; }
+                continue;
+            }
+            if (s.has(DataComponents.CONTAINER) || s.has(DataComponents.BUNDLE_CONTENTS)) {
+                // a shulker box or bundle inside the backpack: clean a copy, swap it in, then send the items home
+                ItemStack copy = s.copy();
+                List<Taken> taken = cleanNested(p, copy);
+                if (taken.isEmpty()) continue;
+                boolean swapped = false;
+                if (h instanceof net.neoforged.neoforge.items.IItemHandlerModifiable m) {
+                    m.setStackInSlot(i, copy);
+                    // only send the items home if the slot no longer holds them (a handler may ignore or reshape the swap)
+                    swapped = cleanNested(p, h.getStackInSlot(i).copy()).isEmpty();
+                } else if (!h.extractItem(i, s.getCount(), false).isEmpty()) {
+                    ItemStack rest = h.insertItem(i, copy, false);
+                    if (!rest.isEmpty() && !p.getInventory().add(rest)) p.drop(rest, false);
+                    swapped = true;
+                }
+                if (swapped) { for (Taken t : taken) returnToOwner(p.getServer(), t.item(), t.owner(), p); changed = true; }
+                continue;
+            }
+            if (depth < 2) {
+                net.neoforged.neoforge.items.IItemHandler in = s.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.ITEM);
+                // the inner handler edits the stack in place: hand it back to the outer handler so that one saves it
+                if (in != null && sweepHandler(p, in, depth + 1)) {
+                    changed = true;
+                    if (h instanceof net.neoforged.neoforge.items.IItemHandlerModifiable m) m.setStackInSlot(i, h.getStackInSlot(i).copy());
+                }
+            }
+        }
+        return changed;
+    }
+
+    private static net.neoforged.neoforge.capabilities.EntityCapability<net.neoforged.neoforge.items.IItemHandler, Void> curiosCap;
+    private static boolean curiosLooked;
+
+    /** The Curios item handler (the pack has Accessories with its Curios layer); looked up by name, so no hard dependency. */
+    @SuppressWarnings("unchecked")
+    private static net.neoforged.neoforge.items.IItemHandler curios(ServerPlayer p) {
+        if (!curiosLooked) {
+            curiosLooked = true;
+            try {
+                curiosCap = (net.neoforged.neoforge.capabilities.EntityCapability<net.neoforged.neoforge.items.IItemHandler, Void>)
+                        Class.forName("top.theillusivec4.curios.api.CuriosCapability").getField("ITEM_HANDLER").get(null);
+            } catch (ReflectiveOperationException | ClassCastException | LinkageError ex) {
+                Nxile.LOG.info("[nxile-gacha] no Curios item handler ({}); bound items are not checked in curio slots", ex.toString());
+            }
+        }
+        if (curiosCap == null) return null;
+        try {
+            return p.getCapability(curiosCap);
+        } catch (RuntimeException ex) {
+            return null;
+        }
+    }
+
+    /** Admin/test: put an item into the first backpack (item-handler item) p carries. Returns what did not fit. */
+    static ItemStack stash(ServerPlayer p, ItemStack item) {
+        net.minecraft.world.entity.player.Inventory inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.isEmpty() || s.has(DataComponents.CONTAINER) || s.has(DataComponents.BUNDLE_CONTENTS)) continue;
+            net.neoforged.neoforge.items.IItemHandler h = s.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.ITEM);
+            if (h == null) continue;
+            dev.nxile.Nxile.LOG.info("[nxile-gacha] stash: {} handler {} with {} slots", BuiltInRegistries.ITEM.getKey(s.getItem()), h.getClass().getName(), h.getSlots());
+            for (int k = 0; k < h.getSlots() && !item.isEmpty(); k++) item = h.insertItem(k, item, false);
+            return item;
+        }
+        return item;
     }
 
     /** Takes other players' bound items out of c (and, with nested, out of shulker boxes and bundles in it). */
@@ -441,49 +549,61 @@ public final class Banners {
                 continue;
             }
             if (!nested) continue;
-            var cc = s.get(DataComponents.CONTAINER);
-            if (cc != null) {
-                List<ItemStack> keep = new ArrayList<>();
-                boolean changed = false;
-                for (int k = 0; k < cc.getSlots(); k++) {
-                    ItemStack in = cc.getStackInSlot(k).copy();
-                    UUID o = in.isEmpty() ? null : boundTo(in);
-                    if (o != null && !o.equals(p.getUUID())) {
-                        returnToOwner(p.getServer(), in, o, p);
-                        keep.add(ItemStack.EMPTY);
-                        changed = true;
-                    } else keep.add(in);
-                }
-                if (changed) s.set(DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(keep));
-            }
-            var bc = s.get(DataComponents.BUNDLE_CONTENTS);
-            if (bc != null) {
-                List<ItemStack> keep = new ArrayList<>();
-                boolean changed = false;
-                for (ItemStack in0 : bc.itemCopyStream().toList()) {
-                    UUID o = boundTo(in0);
-                    if (o != null && !o.equals(p.getUUID())) {
-                        returnToOwner(p.getServer(), in0, o, p);
-                        changed = true;
-                    } else keep.add(in0);
-                }
-                if (changed) s.set(DataComponents.BUNDLE_CONTENTS, new net.minecraft.world.item.component.BundleContents(keep));
-            }
+            for (Taken t : cleanNested(p, s)) returnToOwner(p.getServer(), t.item(), t.owner(), p);
         }
+    }
+
+    private record Taken(ItemStack item, UUID owner) {}
+
+    /** Removes other players' bound items from the shulker-box / bundle contents of s (s is changed in place) and
+     *  returns them; the caller sends them home once s is safely stored. */
+    private static List<Taken> cleanNested(ServerPlayer p, ItemStack s) {
+        List<Taken> out = new ArrayList<>();
+        var cc = s.get(DataComponents.CONTAINER);
+        if (cc != null) {
+            List<ItemStack> keep = new ArrayList<>();
+            for (int k = 0; k < cc.getSlots(); k++) {
+                ItemStack in = cc.getStackInSlot(k).copy();
+                UUID o = in.isEmpty() ? null : boundTo(in);
+                if (o != null && !o.equals(p.getUUID())) {
+                    out.add(new Taken(in, o));
+                    keep.add(ItemStack.EMPTY);
+                } else keep.add(in);
+            }
+            if (!out.isEmpty()) s.set(DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(keep));
+        }
+        var bc = s.get(DataComponents.BUNDLE_CONTENTS);
+        if (bc != null) {
+            List<ItemStack> keep = new ArrayList<>();
+            int before = out.size();
+            for (ItemStack in0 : bc.itemCopyStream().toList()) {
+                UUID o = boundTo(in0);
+                if (o != null && !o.equals(p.getUUID())) out.add(new Taken(in0, o));
+                else keep.add(in0);
+            }
+            if (out.size() > before) s.set(DataComponents.BUNDLE_CONTENTS, new net.minecraft.world.item.component.BundleContents(keep));
+        }
+        return out;
+    }
+
+    /** Inventory.add, but never into a dead player's inventory (lost at respawn) and never the creative "full
+     *  inventory" path, which deletes the stack. Whatever doesn't fit stays in s. */
+    static void giveSafely(ServerPlayer o, ItemStack s) {
+        if (o.isDeadOrDying() || o.isRemoved()) return;
+        if (o.hasInfiniteMaterials() && o.getInventory().getFreeSlot() < 0) return;
+        o.getInventory().add(s);
     }
 
     private static void returnToOwner(MinecraftServer server, ItemStack s, UUID owner, ServerPlayer holder) {
         ServerPlayer o = server.getPlayerList().getPlayer(owner);
         String name = s.getHoverName().getString();
-        if (o != null && o.getInventory().add(s)) {
+        if (o != null) giveSafely(o, s);
+        if (s.isEmpty()) {
             o.sendSystemMessage(Component.literal("Your " + name + " came back to you.").withStyle(ChatFormatting.GRAY));
         } else {
-            // owner offline or full: left where it is, and only the owner can pick it up
-            ItemEntity ie = holder.drop(s, false, false);
-            if (ie != null) {
-                ie.setTarget(owner);
-                ie.setUnlimitedLifetime();
-            }
+            // owner offline or full: it waits in the world's bound-item mail (never dropped, so lava or hoppers can't take it)
+            BoundMail.get(server).post(owner, s);
+            if (o != null) o.sendSystemMessage(Component.literal("Your " + name + " is waiting for you: make room in your inventory.").withStyle(ChatFormatting.YELLOW));
         }
         holder.sendSystemMessage(Component.literal(name + " is bound to someone else and went back to its owner.").withStyle(ChatFormatting.GRAY));
         Nxile.LOG.info("[nxile-gacha] bound {} returned from {} to {}", name, holder.getGameProfile().getName(), owner);

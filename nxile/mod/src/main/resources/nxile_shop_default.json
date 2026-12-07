@@ -1,0 +1,122 @@
+{
+  "_about": "Treasury shop (locked decision 7): the treasury buys only loot machines can't farm. price = base x treasury factor (100% down to 25% as it runs low) x daily_step per unit you already sold of that item today (floor daily_floor); each player can sell at most daily_cap of an item a day (per-item \"cap\" overrides); resets at midnight Eastern. Left out on purpose because they can be farmed: sniffer eggs (breeding), nautilus shells (drowned, fishing), trial keys (trial spawners reset). Edit, then /nxile shop reload.",
+  "daily_step": 0.95,
+  "daily_floor": 0.4,
+  "daily_cap": 16,
+  "items": [
+    {
+      "item": "minecraft:heart_of_the_sea",
+      "price": 512,
+      "kind": "find"
+    },
+    {
+      "item": "minecraft:enchanted_golden_apple",
+      "price": 256,
+      "kind": "find"
+    },
+    {
+      "item": "minecraft:echo_shard",
+      "price": 96,
+      "kind": "find"
+    },
+    {
+      "item": "minecraft:disc_fragment_5",
+      "price": 48,
+      "kind": "find"
+    },
+    {
+      "item": "#minecraft:decorated_pot_sherds",
+      "price": 24,
+      "kind": "find"
+    },
+    {
+      "item": "minecraft:nether_star",
+      "price": 1024,
+      "kind": "boss",
+      "cap": 2
+    },
+    {
+      "item": "minecraft:dragon_head",
+      "price": 512,
+      "kind": "boss"
+    },
+    {
+      "item": "minecraft:heavy_core",
+      "price": 384,
+      "kind": "boss"
+    },
+    {
+      "item": "aquamirae:abyssal_amethyst",
+      "price": 160,
+      "kind": "boss"
+    },
+    {
+      "item": "aquamirae:shell_horn",
+      "price": 192,
+      "kind": "boss"
+    },
+    {
+      "item": "aquamirae:rune_of_the_storm",
+      "price": 128,
+      "kind": "boss"
+    },
+    {
+      "item": "aquamirae:angler_fang",
+      "price": 48,
+      "kind": "boss",
+      "cap": 8
+    },
+    {
+      "item": "aquamirae:esca",
+      "price": 32,
+      "kind": "boss",
+      "cap": 8
+    },
+    {
+      "item": "aquamirae:fin",
+      "price": 32,
+      "kind": "boss",
+      "cap": 8
+    },
+    {
+      "item": "starcatcher:king_of_the_frost",
+      "price": 160,
+      "kind": "fish"
+    },
+    {
+      "item": "starcatcher:elderscale",
+      "price": 96,
+      "kind": "fish"
+    },
+    {
+      "item": "starcatcher:aurora",
+      "price": 96,
+      "kind": "fish"
+    },
+    {
+      "item": "starcatcher:joel",
+      "price": 96,
+      "kind": "fish"
+    },
+    {
+      "item": "starcatcher:twilight_koi",
+      "price": 64,
+      "kind": "fish"
+    },
+    {
+      "item": "starcatcher:lightning_bass",
+      "price": 64,
+      "kind": "fish"
+    },
+    {
+      "item": "starcatcher:crystalback_boreal",
+      "price": 64,
+      "kind": "fish"
+    },
+    {
+      "item": "starcatcher:morganite",
+      "price": 64,
+      "kind": "fish"
+    }
+  ]
+}
