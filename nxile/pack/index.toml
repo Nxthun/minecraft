@@ -41,6 +41,10 @@ file = "config/ftbultimine-server.snbt"
 hash = "a62fb0e3872247c060c9f29cbb4a635b205fec8cdd71c59c2aac632c28401d56"
 
 [[files]]
+file = "config/numismatics-common.toml"
+hash = "b793135a98938b5c402d2952ccb5cfed16ee66e089551300d112136afbbe32a7"
+
+[[files]]
 file = "config/openpartiesandclaims-server.toml"
 hash = "610233ba7bcd97f8e2766afde8bd5bc5c6d47ae7d361680267e5fb1757c270f0"
 
@@ -83,6 +87,10 @@ hash = "a1c5d2dc608258d29706f184dd4bb329e7abd152fa76d66d334b0786c5e38f8c"
 [[files]]
 file = "config/yigd.json"
 hash = "71d292b326e58469980e281001a15224a2752ee3a8631b37bacffcb15f5cbfbd"
+
+[[files]]
+file = "kubejs/assets/numismatics/lang/en_us.json"
+hash = "2928664a9844415978ba8a2bf501c07b4cec558cc4b44e80986692ce44537e02"
 
 [[files]]
 file = "kubejs/server_scripts/nxile_coins.js"
@@ -963,7 +971,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "fa30493e88e91af3a96883e6ddc4113bb24ca64b2b0170035035f388749f7284"
+hash = "9475c05123a680f6fa7ff42184d1aa24e35ff27012c44946662ef4227ae4dca3"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"
