@@ -90,7 +90,7 @@ hash = "71d292b326e58469980e281001a15224a2752ee3a8631b37bacffcb15f5cbfbd"
 
 [[files]]
 file = "kubejs/assets/numismatics/lang/en_us.json"
-hash = "2928664a9844415978ba8a2bf501c07b4cec558cc4b44e80986692ce44537e02"
+hash = "6bd89789371e984e285f202750bf283c487a1437bba417db31034ea51301a860"
 
 [[files]]
 file = "kubejs/server_scripts/nxile_coins.js"
@@ -971,7 +971,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "9475c05123a680f6fa7ff42184d1aa24e35ff27012c44946662ef4227ae4dca3"
+hash = "d527321dc812cab12f91c8bffed65ea59a2fcd7a868ef2986c5088bdcac949f7"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"

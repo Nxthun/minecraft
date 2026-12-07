@@ -19,7 +19,7 @@
   "block.numismatics.vendor.tooltip.price": "For: %1$s Nx Coins",
   "block.numismatics.brass_depositor.tooltip.price": "Price: %1$s Nx Coins",
   "block.numismatics.andesite_depositor.tooltip.price": "Price: %3$s Nx Coins",
-  "gui.numismatics.limit.monetary": "Spent %1$s×64 + %3$s of %4$s×64 + %6$s Nx Coins",
+  "gui.numismatics.limit.monetary": "Spent %1$s of %4$s Nx Coins",
   "numismatics.ponder.vendor_intro.text_1": "This vendor is selling 8 apples for 72 Nx Coins.",
   "numismatics.ponder.vendor_intro.text_3": "This vendor is buying 16 oak logs for 8 Nx Coins.",
   "tag.item.numismatics.coins": "Nx Coins"
