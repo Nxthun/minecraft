@@ -42,11 +42,20 @@ public final class HavenEvents {
     public static void onTick(ServerTickEvent.Post e) {
         Haven.get(e.getServer()).tick(e.getServer());
         Stations.tickRtp(e.getServer());
+        FarmRealm.tick(e.getServer());
+        Portals.tick(e.getServer());
     }
 
     @SubscribeEvent
     public static void onStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent e) {
         Haven.onStop();
+        FarmRealm.onStop();
+        Portals.onStop();
+    }
+
+    @SubscribeEvent
+    public static void onPortalDisplayJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
+        if (!e.getLevel().isClientSide() && e.getLevel().dimension() == Haven.DIM && Portals.stale(e.getEntity())) e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -70,14 +79,40 @@ public final class HavenEvents {
             if (st.getBlock() instanceof net.minecraft.world.level.block.BedBlock
                     || st.getBlock() instanceof net.minecraft.world.level.block.RespawnAnchorBlock) e.setCanceled(true);
             else e.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE);
-        } else if (!mayBuildFarm(p, e.getPos())) e.setCanceled(true);
+        } else if (!mayBuildFarm(p, e.getPos())) {
+            // visitors may open fence gates, so they can walk in and out of a plot
+            if (e.getLevel().getBlockState(e.getPos()).getBlock() instanceof net.minecraft.world.level.block.FenceGateBlock) e.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE);
+            else e.setCanceled(true);
+        }
     }
 
     @SubscribeEvent
     public static void onUseItem(PlayerInteractEvent.RightClickItem e) {
         Player p = e.getEntity();
-        if (p.isCreative() || e.getLevel().isClientSide || !(e.getItemStack().getItem() instanceof net.minecraft.world.item.BucketItem)) return;
-        if (protectedDim(p) || !mayBuildFarm(p, p.blockPosition())) e.setCanceled(true);
+        var item = e.getItemStack().getItem();
+        if (p.isCreative() || e.getLevel().isClientSide) return;
+        if (!(item instanceof net.minecraft.world.item.BucketItem || item instanceof net.minecraft.world.item.BoatItem
+                || item instanceof net.minecraft.world.item.SpawnEggItem || item instanceof net.minecraft.world.item.MinecartItem)) return;
+        if (protectedDim(p)) {
+            if (item instanceof net.minecraft.world.item.BucketItem) e.setCanceled(true);
+            return;
+        }
+        if (!mayBuildFarm(p, p.blockPosition())) {
+            e.setCanceled(true);
+            return;
+        }
+        // where the liquid or boat would go: the block looked at and the one in front of its face
+        if (p.level().dimension() == FarmRealm.DIM
+                && p.pick(p.blockInteractionRange(), 1f, true) instanceof net.minecraft.world.phys.BlockHitResult hit
+                && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                && (!mayBuildFarm(p, hit.getBlockPos()) || !mayBuildFarm(p, hit.getBlockPos().relative(hit.getDirection())))) e.setCanceled(true);
+    }
+
+    /** Arrows, tridents and thrown items cannot hit protected entities (item frames, armour stands, animals) in a plot. */
+    @SubscribeEvent
+    public static void onProjectile(net.neoforged.neoforge.event.entity.ProjectileImpactEvent e) {
+        if (!(e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult hit)) return;
+        if (e.getProjectile().getOwner() instanceof Player p && farmProtected(p, hit.getEntity())) e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -123,7 +158,34 @@ public final class HavenEvents {
 
     private static boolean mayBuildFarm(Player p, net.minecraft.core.BlockPos pos) {
         if (p.level().dimension() != FarmRealm.DIM || p.getServer() == null) return true;
-        return p.getUUID().equals(FarmRealm.get(p.getServer()).ownerAt(pos));
+        return FarmRealm.get(p.getServer()).mayBuild(p.getUUID(), pos);
+    }
+
+    /** The structure mixin needs to recognise the farm realm's generator. */
+    @SubscribeEvent
+    public static void onLevelLoad(net.neoforged.neoforge.event.level.LevelEvent.Load e) {
+        if (e.getLevel() instanceof ServerLevel l && l.dimension() == FarmRealm.DIM) FarmRealm.generator = l.getChunkSource().getGenerator();
+    }
+
+    /** Animals, armour stands, item frames and so on inside someone's plot: only the owner and trusted players. */
+    @SubscribeEvent
+    public static void onInteractFarm(PlayerInteractEvent.EntityInteract e) {
+        if (farmProtected(e.getEntity(), e.getTarget())) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onInteractFarmAt(PlayerInteractEvent.EntityInteractSpecific e) {
+        if (farmProtected(e.getEntity(), e.getTarget())) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onAttackFarm(net.neoforged.neoforge.event.entity.player.AttackEntityEvent e) {
+        if (farmProtected(e.getEntity(), e.getTarget())) e.setCanceled(true);
+    }
+
+    private static boolean farmProtected(Player p, Entity target) {
+        if (p.level().isClientSide || p.isCreative() || target instanceof Player || p.level().dimension() != FarmRealm.DIM || p.getServer() == null) return false;
+        return FarmRealm.get(p.getServer()).protectedFor(p.getUUID(), target.blockPosition());
     }
 
     @SubscribeEvent
@@ -132,6 +194,13 @@ public final class HavenEvents {
         var dim = e.getEntity().level().dimension();
         if (dim == Haven.DIM && !e.getSource().is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)) e.setCanceled(true);
         else if (dim == FarmRealm.DIM && e.getSource().getEntity() instanceof Player) e.setCanceled(true);
+    }
+
+    /** Arrows and other indirect hits on animals in someone else's plot. */
+    @SubscribeEvent
+    public static void onFarmAnimalHurt(LivingIncomingDamageEvent e) {
+        if (e.getEntity() instanceof Player || e.getEntity().level().dimension() != FarmRealm.DIM) return;
+        if (e.getSource().getEntity() instanceof Player p && farmProtected(p, e.getEntity())) e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -191,11 +260,10 @@ public final class HavenEvents {
                                 p.sendSystemMessage(Component.literal("Pull at the Wardrobe banner in the Haven (/hub).").withStyle(ChatFormatting.GRAY));
                                 return 0;
                             }
-                            Wardrobe.pull(p);
-                            return 1;
+                            return Banners.pull(p, "wardrobe", 1);
                         })
                         .then(Commands.literal("odds").executes(c -> {
-                            Wardrobe.showOdds(c.getSource().getPlayerOrException());
+                            Banners.showOdds(c.getSource().getPlayerOrException(), "wardrobe");
                             return 1;
                         })))
                 .then(Commands.literal("armory")
@@ -205,13 +273,31 @@ public final class HavenEvents {
                                 p.sendSystemMessage(Component.literal("Pull at the Armory banner in the Haven (/hub).").withStyle(ChatFormatting.GRAY));
                                 return 0;
                             }
-                            Armory.pull(p);
-                            return 1;
+                            return Banners.pull(p, "armory", 1);
                         })
                         .then(Commands.literal("odds").executes(c -> {
-                            Armory.showOdds(c.getSource().getPlayerOrException());
+                            Banners.showOdds(c.getSource().getPlayerOrException(), "armory");
                             return 1;
                         })))
+                .then(Commands.literal("banner")
+                        .then(Commands.literal("reload").requires(s -> s.hasPermission(2)).executes(c -> {
+                            String err = Banners.reload();
+                            if (err == null) c.getSource().sendSuccess(() -> Component.literal("Banners reloaded: " + String.join(", ", Banners.ids())), true);
+                            else c.getSource().sendFailure(Component.literal(err));
+                            return err == null ? 1 : 0;
+                        }))
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(Banners.ids(), b))
+                                .executes(c -> {
+                                    Banners.showOdds(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "id"));
+                                    return 1;
+                                })
+                                .then(Commands.literal("odds").executes(c -> {
+                                    Banners.showOdds(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "id"));
+                                    return 1;
+                                }))
+                                .then(Commands.literal("pull").executes(c -> bannerPull(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "id"), 1)))
+                                .then(Commands.literal("pull10").executes(c -> bannerPull(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "id"), 10)))))
                 .then(Commands.literal("blade").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player()).executes(c -> {
                             ServerPlayer t = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player");
@@ -222,10 +308,25 @@ public final class HavenEvents {
                 .then(Commands.literal("wilds")
                         .executes(c -> wildsCmd(c.getSource().getPlayerOrException(), false))
                         .then(Commands.literal("random").executes(c -> wildsCmd(c.getSource().getPlayerOrException(), true))))
-                .then(Commands.literal("farm").executes(c -> {
-                    FarmRealm.visit(c.getSource().getPlayerOrException());
-                    return 1;
-                }))
+                .then(Commands.literal("farm")
+                        .executes(c -> {
+                            FarmRealm.visit(c.getSource().getPlayerOrException());
+                            return 1;
+                        })
+                        .then(Commands.literal("list").executes(c -> {
+                            FarmRealm.board(c.getSource().getPlayerOrException());
+                            return 1;
+                        }))
+                        .then(Commands.literal("visit").then(Commands.argument("name", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(FarmRealm.ownerNames(c.getSource().getServer()), b))
+                                .executes(c -> FarmRealm.visitByName(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "name")))))
+                        .then(Commands.literal("trust").then(Commands.argument("name", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(c.getSource().getServer().getPlayerNames(), b))
+                                .executes(c -> FarmRealm.trust(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "name"), true))))
+                        .then(Commands.literal("untrust").then(Commands.argument("name", StringArgumentType.word())
+                                .executes(c -> FarmRealm.trust(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "name"), false))))
+                        .then(Commands.literal("open").executes(c -> FarmRealm.setOpen(c.getSource().getPlayerOrException(), true)))
+                        .then(Commands.literal("close").executes(c -> FarmRealm.setOpen(c.getSource().getPlayerOrException(), false))))
                 .then(Commands.literal("haven").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("setspawn").executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
@@ -244,11 +345,58 @@ public final class HavenEvents {
                                     c.getSource().sendSuccess(() -> Component.literal("Moved " + t.title + " here."), true);
                                     return 1;
                                 })))
+                        .then(Commands.literal("portal").then(Commands.argument("type", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(java.util.stream.Stream.of("list"), Arrays.stream(Portals.Type.values()).map(Portals.Type::id)).toList(), b))
+                                .executes(c -> {
+                                    if (StringArgumentType.getString(c, "type").equals("list")) {
+                                        for (String line : Portals.describe(c.getSource().getServer()))
+                                            c.getSource().sendSuccess(() -> Component.literal("portal " + line), false);
+                                        return 1;
+                                    }
+                                    ServerPlayer p = c.getSource().getPlayerOrException();
+                                    if (!protectedDim(p)) return 0;
+                                    Portals.Type t;
+                                    try {
+                                        t = Portals.Type.valueOf(StringArgumentType.getString(c, "type").toUpperCase(Locale.ROOT));
+                                    } catch (IllegalArgumentException ex) {
+                                        return 0;
+                                    }
+                                    String err = Portals.move((ServerLevel) p.level(), t, p.blockPosition().below(), p.getDirection().getOpposite());
+                                    if (err != null) {
+                                        p.sendSystemMessage(Component.literal(err).withStyle(ChatFormatting.RED));
+                                        return 0;
+                                    }
+                                    Portals.markInside(p, t);
+                                    Portals.announce(p, t);
+                                    return 1;
+                                })
+                                .then(Commands.literal("auto").executes(c -> {
+                                    Portals.Type t;
+                                    try {
+                                        t = Portals.Type.valueOf(StringArgumentType.getString(c, "type").toUpperCase(Locale.ROOT));
+                                    } catch (IllegalArgumentException ex) {
+                                        return 0;
+                                    }
+                                    ServerLevel hl = c.getSource().getServer().getLevel(Haven.DIM);
+                                    if (hl == null) return 0;
+                                    String msg = Portals.autoPlace(hl, t, Haven.get(c.getSource().getServer()).spawn());
+                                    c.getSource().sendSuccess(() -> Component.literal(msg), true);
+                                    return 1;
+                                }))))
                         .then(Commands.literal("status").executes(c -> {
                             Haven h = Haven.get(c.getSource().getServer());
                             c.getSource().sendSuccess(() -> Component.literal("Haven built=" + h.built() + " pasting=" + Haven.pasting()
                                     + " spawn=" + h.spawn().toShortString()), false);
                             return 1;
                         }))));
+    }
+
+    /** Pulls happen at the banners in the Haven (the chat buttons from the odds list too). */
+    private static int bannerPull(ServerPlayer p, String id, int n) {
+        if (!protectedDim(p)) {
+            p.sendSystemMessage(Component.literal("Pull at the banners in the Haven (/hub).").withStyle(ChatFormatting.GRAY));
+            return 0;
+        }
+        return Banners.pull(p, id, n);
     }
 }

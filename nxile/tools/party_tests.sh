@@ -19,7 +19,7 @@ echo "=== second client (B) starting in the background"
 mkdir -p $T/lclient2/run $T/lclient2/shots
 rsync -a --delete --exclude saves --exclude logs --exclude crash-reports --exclude screenshots $T/lclient/game/ $T/lclient2/game/
 ln -sfn $T/lclient/cache $T/lclient2/cache
-CLB launch --name $B --server 127.0.0.1:25941 --xmx 5G >/dev/null || echo "FAIL B launch"
+CLB launch --name $B --server 127.0.0.1:25941 --xmx 6G >/dev/null || echo "FAIL B launch"
 
 echo "=== wallet (A)"
 R "execute as $A run hub" "clear $A" "effect give $A resistance 600 4 true" >/dev/null; sleep 2
@@ -45,23 +45,28 @@ R "give $A numismatics:cog 2" >/dev/null; sleep 1; w=$(W $A)
 R "execute as $A run nxile armory" >/dev/null; sleep 1
 n=$(W $A); eq "Armory pull takes 128 from the wallet" -128 $((n-w)); w=$n
 
-echo "=== take coins out of a chest with the mouse (A)"
-R "execute in minecraft:overworld run tp $A -67.5 103 -299.5 0 0" >/dev/null; sleep 3
+echo "=== take coins out of a barrel with the mouse (A)"
+R "execute in minecraft:overworld run tp $A -67.5 103 -299.5 0 0" >/dev/null; CLA wait-ready --expect-load 15 >/dev/null
 R "execute at $A run fill ~-2 ~ ~1 ~2 ~2 ~3 air" >/dev/null
-R "execute at $A run setblock ~ ~1 ~2 minecraft:chest[facing=north]{Items:[{Slot:0b,id:\"numismatics:cog\",count:4},{Slot:1b,id:\"numismatics:sprocket\",count:3}]}" >/dev/null
-CLA key 9 >/dev/null; sleep 1; CLA click 0.5 0.5 --button right --no-move >/dev/null; sleep 2
+# a barrel, not a chest: its open=true block state tells us the click really opened it (the slow test client drops clicks)
+R "execute at $A run setblock ~ ~1 ~2 minecraft:barrel[facing=north]{Items:[{Slot:0b,id:\"numismatics:cog\",count:4},{Slot:1b,id:\"numismatics:sprocket\",count:3}]}" >/dev/null
+CLA key 9 >/dev/null; sleep 1
+for i in 1 2 3 4 5; do CLA click 0.5 0.5 --button right --no-move >/dev/null; sleep 2
+  R "execute at $A if block ~ ~1 ~2 minecraft:barrel[open=true]" | grep -q passed && break; done
+check "barrel opened by a right-click" "Test passed" "$(R "execute at $A if block ~ ~1 ~2 minecraft:barrel[open=true]")"
 CLA screenshot chest-open.png >/dev/null
 CLA click 0.331 0.2625 --shift >/dev/null; sleep 1      # shift-click slot 0 into the inventory
 CLA click 0.373 0.2625 >/dev/null; sleep 1              # pick slot 1 up onto the cursor
 CLA screenshot chest-after.png >/dev/null
 CLA key ESC >/dev/null; sleep 1
-n=$(W $A); eq "coins taken from a chest (shift-click + cursor) -> +304" 304 $((n-w)); w=$n
-check "chest is empty" "data: \[\]" "$(R "execute at $A run data get block ~ ~1 ~2 Items")"
+n=$(W $A); eq "coins taken from a barrel (shift-click + cursor) -> +304" 304 $((n-w)); w=$n
+check "barrel is empty" "data: \[\]" "$(R "execute at $A run data get block ~ ~1 ~2 Items")"
 R "execute at $A run setblock ~ ~1 ~2 air" >/dev/null
 
 echo "=== B joins"
 CLB wait-title --timeout 1200 >/dev/null && CLB wait-joined --timeout 900 >/dev/null || echo "FAIL B did not join"
 R "op $B" "gamemode survival $B" "effect give $B resistance 900 4 true" "effect give $A resistance 900 4 true" "time set day" >/dev/null
+CLB wait-ready --timeout 300 --settle 5 >/dev/null || echo "FAIL B still loading terrain"
 check "both players online" "2 of" "$(R list)"
 
 echo "=== wallet edge cases (fresh review fixes)"
@@ -85,18 +90,25 @@ open_rift(){
   R "fill $((RX-2)) $RY $((RZ-3)) $((RX+2)) $((RY+2)) $((RZ-1)) air" >/dev/null
   R "execute in minecraft:overworld run tp $A $(awk "BEGIN{print $RX+0.1}") $RY $(awk "BEGIN{print $RZ-1.5}") 0 0" \
     "execute in minecraft:overworld run tp $B $(awk "BEGIN{print $RX+0.9}") $RY $(awk "BEGIN{print $RZ-1.5}") 0 0" >/dev/null
-  sleep 2
+  sleep 2; CLA wait-ready >/dev/null; CLB wait-ready >/dev/null
 }
 
+enter_both(){   # the slow test clients drop clicks now and then: click until each player is inside
+  for i in 1 2 3 4 5; do
+    R "data get entity $A Dimension" | grep -q rifts || CLA click 0.5 0.5 --button right --no-move >/dev/null
+    R "data get entity $B Dimension" | grep -q rifts || CLB click 0.5 0.5 --button right --no-move >/dev/null
+    sleep 3; [ "$(R "execute in nxile:rifts if entity @a[name=$A]" "execute in nxile:rifts if entity @a[name=$B]" | grep -c passed)" = 2 ] && break
+  done
+}
 echo "=== party run 1: both enter, clear, both paid"
 wa=$(W $A); wb=$(W $B)
 open_rift
 CLA key 9 >/dev/null; CLB key 9 >/dev/null; sleep 1
-CLA click 0.5 0.5 --button right --no-move >/dev/null; sleep 1; CLB click 0.5 0.5 --button right --no-move >/dev/null; sleep 3
+enter_both
 check "A in the rift" "nxile:rifts" "$(R "data get entity $A Dimension")"
 check "B in the rift" "nxile:rifts" "$(R "data get entity $B Dimension")"
 check "both in adventure mode" "count: 2" "$(R "execute if entity @a[gamemode=adventure]")"
-sleep 6
+CLA wait-ready --expect-load 10 >/dev/null; CLB wait-ready --expect-load 10 >/dev/null
 CLA screenshot party-A.png >/dev/null; CLB screenshot party-B.png >/dev/null
 check "wave 1 scaled for 2 players (7 mobs)" "count: 7" "$(R "execute if entity @e[tag=nxile_rift_mob]")"
 for i in $(seq 1 7); do sleep 8; R "kill @e[tag=nxile_rift_mob]" >/dev/null; done
@@ -112,7 +124,7 @@ check "both back in survival" "count: 2" "$(R "execute if entity @a[gamemode=sur
 echo "=== party run 2: B dies inside, A tries /hub, then leaves"
 R "gamerule doImmediateRespawn true" >/dev/null
 open_rift
-CLA click 0.5 0.5 --button right --no-move >/dev/null; sleep 1; CLB click 0.5 0.5 --button right --no-move >/dev/null; sleep 3
+enter_both
 check "both entered again" "count: 2" "$(R "execute if entity @a[gamemode=adventure]")"
 R "effect clear $B" "kill $B" >/dev/null; sleep 4
 check "dead B is out of the rift" "overworld\|haven" "$(R "data get entity $B Dimension")"

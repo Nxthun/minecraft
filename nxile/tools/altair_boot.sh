@@ -40,6 +40,7 @@ motd=Nxile test
 view-distance=8
 simulation-distance=6
 spawn-protection=0
+allow-flight=true
 EOF
 echo "-Xms4G -Xmx10G" > user_jvm_args.txt
 

@@ -9,7 +9,9 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
+import net.minecraft.world.entity.monster.Enemy;
 
 import java.util.Set;
 
@@ -25,6 +27,18 @@ public final class NaturalSpawns {
             MobSpawnType.PATROL, MobSpawnType.REINFORCEMENT);
 
     private NaturalSpawns() {}
+
+    /**
+     * Some mods add hostile mobs with their own code, skipping the spawn events (Born in Chaos put a Corpse Maggot and
+     * its Nightmare Stalker warning in the Haven on the owner's first visit). The Haven and the farm realm refuse any
+     * hostile mob outright, including ones saved there earlier.
+     */
+    @SubscribeEvent
+    public static void onJoin(EntityJoinLevelEvent e) {
+        if (e.getLevel().isClientSide() || !(e.getEntity() instanceof Enemy)) return;
+        ResourceKey<Level> d = e.getLevel().dimension();
+        if (d == Haven.DIM || d == FarmRealm.DIM) e.setCanceled(true);
+    }
 
     @SubscribeEvent
     public static void onSpawn(FinalizeSpawnEvent e) {
