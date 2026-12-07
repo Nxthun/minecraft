@@ -56,6 +56,7 @@ public final class HavenEvents {
     @SubscribeEvent
     public static void onPortalDisplayJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
         if (!e.getLevel().isClientSide() && e.getLevel().dimension() == Haven.DIM && Portals.stale(e.getEntity())) e.setCanceled(true);
+        else if (!e.getLevel().isClientSide()) Stations.refreshLabel(e.getEntity());
     }
 
     @SubscribeEvent

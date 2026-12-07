@@ -151,7 +151,7 @@ public final class Banners {
             throw new IllegalArgumentException("banner " + b.id + ": min_rank must be one of E D C B A S");
         b.color = colour(str(o, "color", "white"), ChatFormatting.WHITE);
         b.cost = o.get("cost").getAsLong();
-        if (b.cost <= 0 || b.cost > 1_000_000) throw new IllegalArgumentException("banner " + b.id + ": cost must be 1 to 1000000 spurs");
+        if (b.cost <= 0 || b.cost > 1_000_000) throw new IllegalArgumentException("banner " + b.id + ": cost must be 1 to 1000000 Nx Coins");
         b.bind = o.has("bind") && o.get("bind").getAsBoolean();
         JsonObject odds = o.getAsJsonObject("odds"), pity = o.getAsJsonObject("pity"), tiers = o.getAsJsonObject("tiers");
         for (int t = 1; t < 4; t++) b.odds[t] = odds.get(TIERS[t]).getAsDouble();
@@ -399,7 +399,7 @@ public final class Banners {
     }
 
     /** Owner of a bound item, or null. */
-    static UUID boundTo(ItemStack s) {
+    public static UUID boundTo(ItemStack s) {
         CustomData cd = s.get(DataComponents.CUSTOM_DATA);
         if (cd == null) return null;
         CompoundTag t = cd.copyTag();

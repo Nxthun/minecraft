@@ -65,16 +65,10 @@ public final class Coins {
         return 0;
     }
 
-    public static String format(long spurs) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < IDS.length; i++) {
-            long n = spurs / VALUES[i];
-            if (n > 0) {
-                spurs -= n * VALUES[i];
-                if (!sb.isEmpty()) sb.append(' ');
-                sb.append(n).append(' ').append(IDS[i]);
-            }
-        }
-        return sb.isEmpty() ? "0 spur" : sb.toString();
+    /** The currency's name for players (owner, 2026-12-07): one number, "1,997 Nx Coins". 1 Nx Coin = 1 Numismatics spur. */
+    public static final String NAME = "Nx Coins";
+
+    public static String format(long amount) {
+        return String.format(java.util.Locale.ROOT, "%,d", amount) + (amount == 1 ? " Nx Coin" : " " + NAME);
     }
 }

@@ -309,10 +309,10 @@ public final class Travel {
         }));
         // player-to-player payment (coins in the wallet can't be handed over as items: picked-up coins go back into a wallet)
         d.register(Commands.literal("pay").then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
-                .then(Commands.argument("spurs", com.mojang.brigadier.arguments.LongArgumentType.longArg(1, 10_000_000)).executes(c -> {
+                .then(Commands.argument("amount", com.mojang.brigadier.arguments.LongArgumentType.longArg(1, 10_000_000)).executes(c -> {
                     ServerPlayer from = c.getSource().getPlayerOrException();
                     ServerPlayer to = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player");
-                    long n = com.mojang.brigadier.arguments.LongArgumentType.getLong(c, "spurs");
+                    long n = com.mojang.brigadier.arguments.LongArgumentType.getLong(c, "amount");
                     if (to == from) {
                         from.sendSystemMessage(Component.literal("You can't pay yourself.").withStyle(ChatFormatting.GRAY));
                         return 0;
