@@ -84,6 +84,23 @@ public final class Shop {
                 }
             }
             JsonObject root = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+            int have = root.has("version") ? root.get("version").getAsInt() : 1;
+            int ship;
+            String def;
+            try (InputStream in = Shop.class.getResourceAsStream("/nxile_shop_default.json")) {
+                if (in == null) return "default shop missing from the mod jar";
+                def = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                JsonObject d = JsonParser.parseString(def).getAsJsonObject();
+                ship = d.has("version") ? d.get("version").getAsInt() : 1;
+            }
+            if (have < ship) {
+                // an older list (e.g. the 22-item one before 2026-12-07): take the new default, keep the old file beside it
+                Path bak = file.resolveSibling("shop.json.v" + have + ".bak");
+                Files.move(file, bak, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                Files.writeString(file, def, StandardCharsets.UTF_8);
+                Nxile.LOG.warn("[nxile-shop] shop.json was version {}, the mod ships {}: replaced it, old list kept as {}", have, ship, bak.getFileName());
+                root = JsonParser.parseString(def).getAsJsonObject();
+            }
             double st = root.has("daily_step") ? root.get("daily_step").getAsDouble() : 0.95;
             double fl = root.has("daily_floor") ? root.get("daily_floor").getAsDouble() : 0.4;
             if (!(st > 0 && st <= 1) || !(fl >= 0 && fl <= 1)) return "daily_step must be in (0,1] and daily_floor in [0,1]";
