@@ -84,14 +84,14 @@ public final class NxCommands {
                 .then(Commands.literal("wallet").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     long b = Coins.balance(p);
-                    c.getSource().sendSuccess(() -> Component.literal("Wallet: " + Coins.format(b) + " (" + b + " spurs)")
+                    c.getSource().sendSuccess(() -> Component.literal("Wallet: " + Coins.format(b))
                             .withStyle(ChatFormatting.GOLD), false);
                     return (int) Math.min(Integer.MAX_VALUE, b);
                 })
                         .then(Commands.argument("player", EntityArgument.player()).requires(s -> s.hasPermission(2)).executes(c -> {
                             ServerPlayer p = EntityArgument.getPlayer(c, "player");
                             long b = Coins.balance(p);
-                            c.getSource().sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " wallet " + b + " spurs"), false);
+                            c.getSource().sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " wallet " + b + " Nx Coins"), false);
                             return (int) Math.min(Integer.MAX_VALUE, b);
                         })))
                 .then(Commands.literal("xp").requires(s -> s.hasPermission(2))
@@ -102,12 +102,11 @@ public final class NxCommands {
                                         .then(Commands.literal("combat").executes(c -> xp(c, Hunter.Source.COMBAT))))))
                 .then(Commands.literal("pay").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("player", EntityArgument.player())
-                                .then(Commands.argument("spurs", LongArgumentType.longArg(1, 1_000_000))
+                                .then(Commands.argument("amount", LongArgumentType.longArg(1, 1_000_000))
                                         .executes(NxCommands::pay))))
                 .then(Commands.literal("treasury").requires(s -> s.hasPermission(2)).executes(c -> {
                     Treasury t = Treasury.get(c.getSource().getServer());
-                    c.getSource().sendSuccess(() -> Component.literal("Treasury: " + t.balance() + " spurs (" + Coins.format(t.balance())
-                            + "), paid out " + t.paidOut() + ", taken in " + t.takenIn() + ", payout factor "
+                    c.getSource().sendSuccess(() -> Component.literal("Treasury: " + t.balance() + " Nx Coins, paid out " + t.paidOut() + ", taken in " + t.takenIn() + ", payout factor "
                             + String.format("%.2f", t.payoutFactor())), false);
                     return 1;
                 })));
@@ -124,7 +123,7 @@ public final class NxCommands {
     private static int pay(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = EntityArgument.getPlayer(c, "player");
         Treasury t = Treasury.get(c.getSource().getServer());
-        long want = Math.round(LongArgumentType.getLong(c, "spurs") * t.payoutFactor());
+        long want = Math.round(LongArgumentType.getLong(c, "amount") * t.payoutFactor());
         long got = t.withdraw(want);
         Coins.give(p, got);
         p.sendSystemMessage(Component.literal("Received " + Coins.format(got) + " from the treasury").withStyle(ChatFormatting.GOLD));

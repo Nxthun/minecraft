@@ -14,6 +14,7 @@ public final class Nxile {
 
     public Nxile(IEventBus modBus, ModContainer container) {
         NxAttachments.REG.register(modBus);
+        modBus.addListener(dev.nxile.haven.ShopNet::register);
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> { AttributeCaps.apply(); UltimineGate.install(); }));
         LOG.info("Nxile loaded");
     }

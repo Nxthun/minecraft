@@ -37,25 +37,32 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Treasury shop at the Haven bank (locked decision 7): the treasury buys loot machines can't farm (exploration finds,
- * boss parts, rare fish), paid from the treasury. Price = base x treasury factor x daily_step^(units of that item you
+ * Treasury shop at the Haven bank. Owner, 2026-12-07: it buys a lot of items, farm goods included but cheap and capped
+ * (this replaces locked decision 7's "only loot machines can't farm"); anything not on the list is worth 0. Paid from the
+ * treasury. Price = base x treasury factor x daily_step^(units of that item you
  * sold today), never below daily_floor of the factor price; the per-item count resets at midnight Eastern.
  * List in config/nxile/shop.json (default from the jar); /nxile shop reload.
  */
 @EventBusSubscriber(modid = Nxile.MODID)
 public final class Shop {
-    record Entry(String spec, Item item, TagKey<Item> tag, long price, String kind, int cap) {
+    record Entry(String spec, Item item, TagKey<Item> tag, long price, String kind, int cap, String group) {
         boolean matches(ItemStack s) {
             return item != null ? s.is(item) : s.is(tag);
         }
 
-        /** The daily count is kept per list entry: a tag entry (all pottery sherds) shares one limit. */
-        String key(ItemStack s) {
-            return spec;
+        /** The daily count: per group when the entry has one (all crops share one limit), else per list entry (a tag entry shares one). */
+        String key() {
+            return group != null ? "g:" + group : spec;
         }
     }
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
+    /** Board order and names. "/nxile sell all" sells only the loot kinds, so it never empties a player's materials. */
+    private static final String[] KINDS = {"boss", "find", "fish", "mob", "mining", "farm", "nature", "other"};
+    private static final String[] KIND_NAMES = {"Boss parts", "Rare finds", "Fish", "Mob drops", "Ores and gems", "Farm and food", "Wood and nature", "Other"};
+    /** Items in the game each kind buys (an entry can be a tag of hundreds), counted at reload for the board. */
+    private static final java.util.Map<String, Integer> KIND_ITEMS = new java.util.HashMap<>();
+    private static final java.util.Set<String> SELL_ALL_KINDS = java.util.Set.of("boss", "find", "fish");
     private static double step = 0.95, floor = 0.4;
 
     private Shop() {}
@@ -81,20 +88,25 @@ public final class Shop {
             double fl = root.has("daily_floor") ? root.get("daily_floor").getAsDouble() : 0.4;
             if (!(st > 0 && st <= 1) || !(fl >= 0 && fl <= 1)) return "daily_step must be in (0,1] and daily_floor in [0,1]";
             int capAll = root.has("daily_cap") ? root.get("daily_cap").getAsInt() : 16;
+            java.util.Map<String, Integer> groups = new java.util.HashMap<>();
+            if (root.has("groups")) for (var g : root.getAsJsonObject("groups").entrySet()) groups.put(g.getKey(), g.getValue().getAsInt());
             List<Entry> out = new ArrayList<>();
             int unknown = 0;
             for (JsonElement el : root.getAsJsonArray("items")) {
                 JsonObject o = el.getAsJsonObject();
                 String spec = o.get("item").getAsString();
                 long price = o.get("price").getAsLong();
-                if (price < 1 || price > 1_000_000) return "price out of range for " + spec;
-                String kind = o.has("kind") ? o.get("kind").getAsString() : "find";
-                int cap = o.has("cap") ? o.get("cap").getAsInt() : capAll;
+                if (price < 0 || price > 1_000_000) return "price out of range for " + spec + " (0 = never bought, overrides a later tag)";
+                String kind = o.has("kind") ? o.get("kind").getAsString() : "other";
+                if (!java.util.Arrays.asList(KINDS).contains(kind)) return "unknown kind " + kind + " for " + spec + " (use " + String.join(", ", KINDS) + ")";
+                String group = o.has("group") ? o.get("group").getAsString() : null;
+                if (group != null && !groups.containsKey(group)) return "unknown group " + group + " for " + spec + " (add it to groups with its daily cap)";
+                int cap = group != null ? groups.get(group) : o.has("cap") ? o.get("cap").getAsInt() : capAll;
                 if (cap < 1 || cap > 10_000) return "cap out of range for " + spec;
                 if (spec.startsWith("#")) {
                     ResourceLocation rl = ResourceLocation.tryParse(spec.substring(1));
                     if (rl == null) return "bad tag " + spec;
-                    out.add(new Entry(spec, null, TagKey.create(Registries.ITEM, rl), price, kind, cap));
+                    out.add(new Entry(spec, null, TagKey.create(Registries.ITEM, rl), price, kind, cap, group));
                 } else {
                     ResourceLocation rl = ResourceLocation.tryParse(spec);
                     if (rl == null) return "bad item id " + spec;
@@ -104,14 +116,21 @@ public final class Shop {
                         unknown++;
                         continue;
                     }
-                    out.add(new Entry(spec, it, null, price, kind, cap));
+                    out.add(new Entry(spec, it, null, price, kind, cap, group));
                 }
             }
             ENTRIES.clear();
             ENTRIES.addAll(out);
+            KIND_ITEMS.clear();
+            for (Item it : BuiltInRegistries.ITEM) {
+                Entry e = it == Items.AIR ? null : entryFor(new ItemStack(it));
+                if (e != null) KIND_ITEMS.merge(e.kind, 1, Integer::sum);
+            }
             step = st;
             floor = fl;
             Nxile.LOG.info("[nxile-shop] loaded {} items ({} unknown items)", out.size(), unknown);
+            net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            if (server != null) for (ServerPlayer p : server.getPlayerList().getPlayers()) sync(p);
             return null;
         } catch (Exception ex) {
             return "shop.json: " + ex.getMessage();
@@ -120,8 +139,40 @@ public final class Shop {
 
     static Entry entryFor(ItemStack s) {
         if (s.isEmpty() || Banners.boundTo(s) != null) return null;
-        for (Entry e : ENTRIES) if (e.matches(s)) return e;
+        for (Entry e : ENTRIES) if (e.matches(s)) return e.price > 0 ? e : null;   // a price-0 entry is an exception to a later tag
         return null;
+    }
+
+    /** Sends p the price list and what they sold today, for the "Sells for" tooltip line. */
+    static void sync(ServerPlayer p) {
+        if (!p.connection.hasChannel(ShopNet.Prices.TYPE)) return;   // a client without the Nxile mod
+        CompoundTag sold = soldToday(p);
+        java.util.Map<String, Integer> m = new java.util.HashMap<>();
+        for (String k : sold.getAllKeys()) if (!k.equals("day")) m.put(k, sold.getInt(k));
+        List<ShopNet.Row> rows = new ArrayList<>(ENTRIES.size());
+        for (Entry e : ENTRIES) rows.add(new ShopNet.Row(e.spec, e.key(), e.price, e.cap));
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,
+                new ShopNet.Prices(rows, Treasury.get(p.getServer()).payoutFactor(), step, floor, m));
+    }
+
+    private static double sentFactor = -1;
+    private static long sentDay = -1;
+
+    @SubscribeEvent
+    public static void onLogin(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) sync(p);
+    }
+
+    /** Once a minute: a new day (limits reset) or any treasury factor change refreshes everyone's tooltip prices. */
+    @SubscribeEvent
+    public static void onTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) {
+        if (e.getServer().getTickCount() % 1200 != 0) return;
+        double f = Treasury.get(e.getServer()).payoutFactor();
+        long day = Hunter.today();
+        if (f == sentFactor && day == sentDay) return;
+        sentFactor = f;
+        sentDay = day;
+        for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) sync(p);
     }
 
     private static CompoundTag soldToday(ServerPlayer p) {
@@ -152,7 +203,7 @@ public final class Shop {
         Entry e = entryFor(s);
         if (e == null) return 0;
         Treasury t = Treasury.get(p.getServer());
-        String key = e.key(s);
+        String key = e.key();
         int n = Math.min(max, s.getCount());
         long total = 0;
         int done = 0;
@@ -175,22 +226,30 @@ public final class Shop {
     static int sellHand(ServerPlayer p) {
         ItemStack s = p.getMainHandItem();
         if (entryFor(s) == null) {
-            p.sendSystemMessage(Component.literal(s.isEmpty() ? "Hold what you want to sell." : "The treasury doesn't buy that. Farm goods trade between players; see /nxile shop.").withStyle(ChatFormatting.GRAY));
+            p.sendSystemMessage(Component.literal(s.isEmpty() ? "Hold what you want to sell."
+                    : Banners.boundTo(s) != null ? "Bound items are worth 0: the treasury doesn't buy them."
+                    : "Worth 0 Nx Coins: the treasury doesn't buy that. See /nxile shop.").withStyle(ChatFormatting.GRAY));
             return 0;
         }
         CompoundTag sold = soldToday(p);
         int count = s.getCount();
         long paid = sellSlot(p, p.getInventory().selected, count, sold);
         save(p, sold);
+        sync(p);
         report(p, paid);
         return paid > 0 ? 1 : 0;
     }
 
+    /** Sells boss parts, rare finds and fish only: materials and farm goods are sold by holding them. */
     static int sellAll(ServerPlayer p) {
         CompoundTag sold = soldToday(p);
         long paid = 0;
-        for (int i = 0; i < p.getInventory().items.size(); i++) paid += sellSlot(p, i, 64, sold);
+        for (int i = 0; i < p.getInventory().items.size(); i++) {
+            Entry e = entryFor(p.getInventory().getItem(i));
+            if (e != null && SELL_ALL_KINDS.contains(e.kind)) paid += sellSlot(p, i, 64, sold);
+        }
         save(p, sold);
+        sync(p);
         report(p, paid);
         return paid > 0 ? 1 : 0;
     }
@@ -207,34 +266,68 @@ public final class Shop {
         else p.sendSystemMessage(Component.literal("Nothing sold (nothing the treasury buys, today's limit for it is reached, or the treasury is empty).").withStyle(ChatFormatting.GRAY));
     }
 
-    /** The price list with your price today, and clickable sell buttons. */
+    /** One line per kind (count and price range; hover lists the items), and clickable sell buttons. Exact prices show in item tooltips. */
     static void board(ServerPlayer p) {
         CompoundTag sold = soldToday(p);
         double f = Treasury.get(p.getServer()).payoutFactor();
-        p.sendSystemMessage(Component.literal("Treasury shop: it buys rare finds, boss parts and rare fish"
+        p.sendSystemMessage(Component.literal("Treasury shop: it buys loot, fish, ores, farm goods and more. Every item's tooltip shows what it sells for; anything else is worth 0"
                 + (f < 1 ? " (treasury low: prices at " + Math.round(f * 100) + "%)" : "") + ". Each sale of the same item today pays a little less, up to a daily limit.").withStyle(ChatFormatting.GOLD));
-        String[] kinds = {"find", "boss", "fish"};
-        String[] names = {"Finds", "Boss parts", "Rare fish"};
-        for (int k = 0; k < kinds.length; k++) {
-            MutableComponent line = Component.literal(" " + names[k] + ": ").withStyle(ChatFormatting.YELLOW);
-            boolean any = false;
-            for (Entry e : ENTRIES) {
-                if (!e.kind.equals(kinds[k])) continue;
-                String name = e.item != null ? e.item.getDescription().getString() : "Pottery sherds";
-                int had = sold.getInt(e.spec);
+        for (int k = 0; k < KINDS.length; k++) {
+            List<Entry> es = new ArrayList<>();
+            for (Entry e : ENTRIES) if (e.kind.equals(KINDS[k]) && e.price > 0) es.add(e);
+            if (es.isEmpty()) continue;
+            long lo = Long.MAX_VALUE, hi = 0;
+            MutableComponent hover = Component.literal(KIND_NAMES[k] + " (your price now)").withStyle(ChatFormatting.YELLOW);
+            int shown = 0;
+            for (Entry e : es) {
+                int had = sold.getInt(e.key());
                 long price = unitPrice(p.getServer(), e, had);
-                if (any) line.append(Component.literal(", ").withStyle(ChatFormatting.DARK_GRAY));
-                line.append(had >= e.cap ? Component.literal(name + " (enough today)").withStyle(ChatFormatting.GRAY)
-                        : Component.literal(name + " " + price).withStyle(ChatFormatting.WHITE)
-                          .withStyle(st -> st.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Buys up to " + e.cap + " a day from you")))));
-                any = true;
+                if (had < e.cap) { lo = Math.min(lo, price); hi = Math.max(hi, price); }
+                if (shown++ < 40)
+                    hover.append(Component.literal("\n" + name(e) + ": " + (had >= e.cap ? "enough today" : price)).withStyle(had >= e.cap ? ChatFormatting.GRAY : ChatFormatting.WHITE));
             }
-            if (any) p.sendSystemMessage(line);
+            int n = KIND_ITEMS.getOrDefault(KINDS[k], es.size());
+            String range = hi == 0 ? "enough sold today" : (lo == hi ? lo + "" : lo + "-" + hi) + " Nx Coins each";
+            if (es.size() > 40) hover.append(Component.literal("\n... and " + (es.size() - 40) + " more (see tooltips)").withStyle(ChatFormatting.GRAY));
+            p.sendSystemMessage(Component.literal(" " + KIND_NAMES[k] + ": ").withStyle(ChatFormatting.YELLOW)
+                    .append(Component.literal(n + (n == 1 ? " item, " : " items, ") + range).withStyle(ChatFormatting.WHITE))
+                    .withStyle(st -> st.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover))));
         }
         p.sendSystemMessage(Component.literal(" ")
                 .append(button("[Sell held item]", "/nxile sell", "Sell the stack in your hand"))
                 .append(Component.literal("  "))
-                .append(button("[Sell everything the treasury buys]", "/nxile sell all", "Sell every item the treasury buys from your inventory (bound items are never sold)")));
+                .append(button("[Sell all loot]", "/nxile sell all", "Sell every boss part, rare find and fish in your inventory (bound items are never sold; hold materials and farm goods to sell them)")));
+    }
+
+    private static String name(Entry e) {
+        if (e.item != null) return e.item.getDescription().getString();
+        String t = e.tag.location().getPath();
+        int slash = t.lastIndexOf('/');
+        t = (slash >= 0 ? t.substring(slash + 1) : t).replace('_', ' ');
+        return "Any " + t;
+    }
+
+    /** Admin: every item in the game with its price (0 = not bought) and its tags, to config/nxile/shop_dump.tsv. */
+    static int dump(net.minecraft.commands.CommandSourceStack src) throws java.io.IOException {
+        Path file = FMLPaths.CONFIGDIR.get().resolve("nxile").resolve("shop_dump.tsv");
+        StringBuilder sb = new StringBuilder("id\tname\tprice\tkind\tcap\tentry\ttags\n");
+        int bought = 0, all = 0;
+        for (Item it : BuiltInRegistries.ITEM) {
+            if (it == Items.AIR) continue;
+            ItemStack s = new ItemStack(it);
+            Entry e = entryFor(s);
+            all++;
+            if (e != null) bought++;
+            StringBuilder tags = new StringBuilder();
+            it.builtInRegistryHolder().tags().forEach(t -> { if (!tags.isEmpty()) tags.append(','); tags.append(t.location()); });
+            sb.append(BuiltInRegistries.ITEM.getKey(it)).append('\t').append(s.getHoverName().getString().replace('\t', ' ')).append('\t')
+                    .append(e == null ? 0 : e.price).append('\t').append(e == null ? "" : e.kind).append('\t').append(e == null ? "" : e.cap)
+                    .append('\t').append(e == null ? "" : e.key()).append('\t').append(tags).append('\n');
+        }
+        Files.writeString(file, sb.toString(), StandardCharsets.UTF_8);
+        int b = bought, a = all;
+        src.sendSuccess(() -> Component.literal("Shop dump: " + b + " of " + a + " items are bought; written to " + file), false);
+        return 1;
     }
 
     private static Component button(String text, String cmd, String hover) {
@@ -257,12 +350,14 @@ public final class Shop {
                             c.getSource().sendSuccess(() -> Component.literal(err == null ? "Shop reloaded: " + ENTRIES.size() + " items." : err), true);
                             return err == null ? 1 : 0;
                         }))
+                        .then(Commands.literal("dump").requires(s -> s.hasPermission(2)).executes(c -> { try { return dump(c.getSource()); } catch (java.io.IOException ex) { c.getSource().sendFailure(Component.literal("dump failed: " + ex.getMessage())); return 0; } }))
                         .then(Commands.literal("resetday").requires(s -> s.hasPermission(2))
                                 .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player()).executes(c -> {
                                     ServerPlayer t = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player");
                                     CompoundTag f = t.getData(NxAttachments.FLAGS);
                                     f.remove("shop");
                                     t.setData(NxAttachments.FLAGS, f);
+                                    sync(t);
                                     c.getSource().sendSuccess(() -> Component.literal(t.getGameProfile().getName() + "'s shop limits for today are reset."), true);
                                     return 1;
                                 }))))

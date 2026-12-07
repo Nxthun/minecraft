@@ -35,13 +35,13 @@ public final class Stations {
     public enum Type {
         BANK("Bank", "Daily claim and coins", "minecraft:gold_block"),
         RIFTS("Rift Board", "Open rifts and their distance", "minecraft:lectern"),
-        WARDROBE("Wardrobe Banner", "Cosmetics, 1 cog a pull (sneak: odds)", "minecraft:amethyst_block"),
+        WARDROBE("Wardrobe Banner", "Cosmetics, 64 Nx Coins a pull (sneak: odds)", "minecraft:amethyst_block"),
         STABLE("Stable", "Choose your starter mount", "minecraft:hay_block"),
         FARM("Farm Realm", "Your farm, or visit a friend's", "minecraft:composter"),
         WILDS("To the Wilds", "Back to where you left (sneak: random spot)", "minecraft:lodestone"),
-        ARMORY("Armory Banner", "Weapons and armor, 2 cogs a pull (sneak: odds)", "minecraft:smithing_table"),
-        COMPANIONS("Companion Banner", "Pets and mounts, 2 cogs a pull (sneak: odds)", "minecraft:moss_block"),
-        PREMIUM("Premium Banner", "Super weapons, Rank C+, 8 cogs (sneak: odds)", "minecraft:gilded_blackstone"),
+        ARMORY("Armory Banner", "Weapons and armor, 128 Nx Coins a pull (sneak: odds)", "minecraft:smithing_table"),
+        COMPANIONS("Companion Banner", "Pets and mounts, 128 Nx Coins a pull (sneak: odds)", "minecraft:moss_block"),
+        PREMIUM("Premium Banner", "Super weapons, Rank C+, 512 Nx Coins (sneak: odds)", "minecraft:gilded_blackstone"),
         GUILD("Guild Hall", "Guilds open soon", "minecraft:white_banner");
 
         final String title, hint, block;
@@ -91,10 +91,29 @@ public final class Stations {
         double x = at.getX() + 0.5, y = at.getY(), z = at.getZ() + 0.5;
         Rifts.spawnNbt(lvl, "{id:\"minecraft:block_display\"," + tags + ",block_state:{Name:\"" + t.block + "\"},"
                 + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-0.4f,0f,-0.4f],scale:[0.8f,0.8f,0.8f]}}", x, y, z);
-        Rifts.spawnNbt(lvl, "{id:\"minecraft:text_display\"," + tags + ",billboard:\"center\",text:'[{\"text\":\"" + t.title
-                + "\",\"color\":\"gold\",\"bold\":true},{\"text\":\"\\\\n" + t.hint + "\",\"color\":\"gray\",\"bold\":false}]',"
+        Rifts.spawnNbt(lvl, "{id:\"minecraft:text_display\"," + tags + ",billboard:\"center\",text:'" + labelJson(t).replace("\\", "\\\\").replace("'", "\\'") + "',"
                 + "background:1073741824}", x, y + 1.6, z);
         Rifts.spawnNbt(lvl, "{id:\"minecraft:interaction\"," + tags + ",width:1.2f,height:1.4f,response:1b}", x, y, z);
+    }
+
+    /** The floating label of a station: title, then the hint line (JSON text component). */
+    static String labelJson(Type t) {
+        return "[{\"text\":\"" + t.title + "\",\"color\":\"gold\",\"bold\":true},{\"text\":\"\\n" + t.hint + "\",\"color\":\"gray\",\"bold\":false}]";
+    }
+
+    /** Labels placed by an older build keep their old text in the world (e.g. "1 cog a pull"): rewrite them when they load. */
+    public static void refreshLabel(Entity e) {
+        if (!(e instanceof net.minecraft.world.entity.Display.TextDisplay) || !e.getTags().contains(TAG)) return;
+        for (Type t : Type.values()) {
+            if (!e.getTags().contains("nxst_" + t.id())) continue;
+            CompoundTag nbt = new CompoundTag();
+            e.saveWithoutId(nbt);
+            if (nbt.getString("text").contains(t.hint)) return;
+            nbt.putString("text", labelJson(t));
+            e.load(nbt);
+            dev.nxile.Nxile.LOG.info("[nxile-haven] refreshed station label {}", t.id());
+            return;
+        }
     }
 
     public static int remove(ServerLevel lvl, Type t) {
