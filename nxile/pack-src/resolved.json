@@ -29,8 +29,8 @@
   "client_side": "required",
   "date": "2026-10-16",
   "deps": [
-   "vvuO3ImH",
    "jtmvUHXj",
+   "vvuO3ImH",
    "ccKDOlHs"
   ],
   "file": "accessories_compat_layer-neoforge-0.1.13+1.21.1.jar",
@@ -201,10 +201,10 @@
   "client_side": "required",
   "date": "2026-09-27",
   "deps": [
-   "nU0bVIaL",
    "tCkE8p2N",
-   "DfxVkOAO",
+   "nU0bVIaL",
    "DGaH8Rh0",
+   "DfxVkOAO",
    "pL8MtgqY"
   ],
   "file": "Apotheosis-1.21.1-8.9.0.jar",
@@ -784,8 +784,8 @@
   "date": "2026-07-17",
   "deps": [
    "8BmcQJ2H",
-   "9s6osm5g",
-   "GkIc6rRo"
+   "GkIc6rRo",
+   "9s6osm5g"
   ],
   "file": "BOMD-NeoForge-1.21-1.3.3.jar",
   "flags": {},
@@ -1171,7 +1171,8 @@
    "bosses-of-mass-destruction-forge",
    "combat-roll",
    "cristel-lib",
-   "spell-engine"
+   "spell-engine",
+   "yigd"
   ],
   "server_side": "optional",
   "sha1": "c3e5733ba4503b102589a026000fd5ce0212f6f2",
@@ -1940,8 +1941,8 @@
   "date": "2026-12-06",
   "deps": [
    "Wq5SjeWM",
-   "CVT4pFB2",
-   "J81TRJWm"
+   "J81TRJWm",
+   "CVT4pFB2"
   ],
   "file": "drippyloadingscreen_neoforge_3.2.0_MC_1.21.1.jar",
   "flags": {},
@@ -2053,8 +2054,8 @@
   "client_side": "required",
   "date": "2026-08-20",
   "deps": [
-   "aaRl8GiW",
-   "uy4Cnpcm"
+   "uy4Cnpcm",
+   "aaRl8GiW"
   ],
   "file": "enchdesc-neoforge-1.21.1-21.1.11.jar",
   "flags": {},
@@ -2382,8 +2383,8 @@
   "client_side": "required",
   "date": "2026-04-16",
   "deps": [
-   "lhGA9TYQ",
-   "R2OftAxM"
+   "R2OftAxM",
+   "lhGA9TYQ"
   ],
   "file": "farmersknives-neoforge-1.21.1-4.2.0.jar",
   "flags": {},
@@ -2449,28 +2450,28 @@
  },
  "field-guide": {
   "client_side": "required",
-  "date": "2026-12-03",
+  "date": "2026-12-07",
   "deps": [
    "PKoLkD98",
    "UaizcMKP"
   ],
-  "file": "fieldguide-1.27.1+1.21.1-neoforge.jar",
+  "file": "fieldguide-1.27.2+1.21.1-neoforge.jar",
   "flags": {},
   "listed": true,
   "name": "Field Guide",
   "project_id": "72RRCWM6",
   "required_by": [],
   "server_side": "required",
-  "sha1": "5695c7d50788bb522c25b9192ec025693135f557",
-  "sha512": "1539abe94851f1154969d78cb1689fd4e42b8467b945177fc244b2b45905f468abd9af066221464cdd8db64e2dbbef23433e86fa3f48fe09f3c90de2b2a7289f",
-  "size": 1342561,
+  "sha1": "8d768ee77d2954d3231de040f66df63f08e69b70",
+  "sha512": "589da940d6cd6ddfab875d9c2407cd9932a2d0a80207208cb76b33dd9a4d8cc4b8c0cc0c8d4e1504855195ea39910703e69ed98a6f03ea35748ada5475de17a9",
+  "size": 1343943,
   "slug": "field-guide",
   "source": "modrinth",
   "status": "ok",
   "title": "Field Guide",
-  "url": "https://cdn.modrinth.com/data/72RRCWM6/versions/yMZpBPk7/fieldguide-1.27.1%2B1.21.1-neoforge.jar",
-  "version": "1.27.1+1.21.1-neoforge",
-  "version_id": "yMZpBPk7"
+  "url": "https://cdn.modrinth.com/data/72RRCWM6/versions/QLTl0B0f/fieldguide-1.27.2%2B1.21.1-neoforge.jar",
+  "version": "1.27.2+1.21.1-neoforge",
+  "version_id": "QLTl0B0f"
  },
  "forgified-fabric-api": {
   "client_side": "required",
@@ -4020,8 +4021,8 @@
   "client_side": "required",
   "date": "2026-04-26",
   "deps": [
-   "hYykXjDp",
-   "HIuqnQpi"
+   "HIuqnQpi",
+   "hYykXjDp"
   ],
   "file": "Nirvana Lib-neoforge-1.21.1-2.2.0.jar",
   "flags": {},
@@ -4616,8 +4617,8 @@
   "client_side": "unsupported",
   "date": "2026-11-22",
   "deps": [
-   "IYY9Siz8",
-   "lhGA9TYQ"
+   "lhGA9TYQ",
+   "IYY9Siz8"
   ],
   "file": "rightclickharvest-neoforge-4.7.2-1.21.1.jar",
   "flags": {},
@@ -5066,11 +5067,11 @@
  },
  "sophisticated-backpacks": {
   "client_side": "required",
-  "date": "2026-11-22",
+  "date": "2026-12-06",
   "deps": [
    "nmoqTijg"
   ],
-  "file": "sophisticatedbackpacks-1.21.1-3.26.23.2263.jar",
+  "file": "sophisticatedbackpacks-1.21.1-3.26.24.2269.jar",
   "flags": {},
   "listed": true,
   "name": "Sophisticated Backpacks",
@@ -5080,24 +5081,24 @@
    "sophisticated-backpacks-create-integration"
   ],
   "server_side": "required",
-  "sha1": "63a84fe0e3bb78fdaa55a0b2e6d97b00c3765d79",
-  "sha512": "827f9f09a645f21a12357729f43e1dd3629ab62c6413eac39bdea9f503a4fb1de4db9fc35dce64f74b0b6e5cdf2b7c8a5de46e66c30c75e35d3454947763a083",
-  "size": 1272052,
+  "sha1": "d3382e0fc287858d5485cc01875e8fa98fae6c6a",
+  "sha512": "375c69b11f70e1e848e51f856f5fbc1aaace6df04d75d64ce1acd1e8b22111db7dd21689ca0cd3f7fe094a5fadb00a6b71b3261353614f3c0b5be46ab77d4808",
+  "size": 1375359,
   "slug": "sophisticated-backpacks",
   "source": "modrinth",
   "status": "ok",
   "title": "Sophisticated Backpacks",
-  "url": "https://cdn.modrinth.com/data/TyCTlI4b/versions/8YikAvYD/sophisticatedbackpacks-1.21.1-3.26.23.2263.jar",
-  "version": "1.21.1-3.26.23.2263",
-  "version_id": "8YikAvYD"
+  "url": "https://cdn.modrinth.com/data/TyCTlI4b/versions/YyJOvCFG/sophisticatedbackpacks-1.21.1-3.26.24.2269.jar",
+  "version": "1.21.1-3.26.24.2269",
+  "version_id": "YyJOvCFG"
  },
  "sophisticated-backpacks-create-integration": {
   "client_side": "required",
   "date": "2026-10-12",
   "deps": [
+   "LNytGWDc",
    "TyCTlI4b",
-   "nmoqTijg",
-   "LNytGWDc"
+   "nmoqTijg"
   ],
   "file": "sophisticatedbackpackscreateintegration-1.21.1-0.2.3.194.jar",
   "flags": {},
@@ -5119,9 +5120,9 @@
  },
  "sophisticated-core": {
   "client_side": "required",
-  "date": "2026-11-29",
+  "date": "2026-12-06",
   "deps": [],
-  "file": "sophisticatedcore-1.21.1-1.5.44.2506.jar",
+  "file": "sophisticatedcore-1.21.1-1.5.45.2513.jar",
   "flags": {},
   "listed": true,
   "name": "Sophisticated Core",
@@ -5132,40 +5133,40 @@
    "sophisticated-storage"
   ],
   "server_side": "required",
-  "sha1": "b5a2a4dfa3f95502b1f83b627820b14e7a9a2108",
-  "sha512": "b2415242a697a1473bec056088d7c1f7a0f789961003bbea14d11c7775dcad0b7bedc54482b17da9943a8209514e65a16f64d15e0ac6dfc0820f13d0cbeec15d",
-  "size": 1857409,
+  "sha1": "61b20d1726fea9d85d6804921ef73888a965ae5a",
+  "sha512": "f436ac23122564e4f0b8d77b28d95b161b1749b6b0733789e9ed4ce2cd9bf81c238f80c615ee1d47965edfcb903c279d75aff0fbf91ca2c386c55382a57fcbf2",
+  "size": 1881268,
   "slug": "sophisticated-core",
   "source": "modrinth",
   "status": "ok",
   "title": "Sophisticated Core",
-  "url": "https://cdn.modrinth.com/data/nmoqTijg/versions/rgBL8ySN/sophisticatedcore-1.21.1-1.5.44.2506.jar",
-  "version": "1.21.1-1.5.44.2506",
-  "version_id": "rgBL8ySN"
+  "url": "https://cdn.modrinth.com/data/nmoqTijg/versions/fvXTKrkH/sophisticatedcore-1.21.1-1.5.45.2513.jar",
+  "version": "1.21.1-1.5.45.2513",
+  "version_id": "fvXTKrkH"
  },
  "sophisticated-storage": {
   "client_side": "required",
-  "date": "2026-11-30",
+  "date": "2026-12-06",
   "deps": [
    "nmoqTijg"
   ],
-  "file": "sophisticatedstorage-1.21.1-1.6.24.2256.jar",
+  "file": "sophisticatedstorage-1.21.1-1.6.27.2261.jar",
   "flags": {},
   "listed": true,
   "name": "Sophisticated Storage",
   "project_id": "hMlaZH8f",
   "required_by": [],
   "server_side": "required",
-  "sha1": "cbad9c766a7ab21f68431a56f6c83de56d540108",
-  "sha512": "1caf68f737f472d5a784f8457f5d4df71f552322f5d65ed8c2b897ddcc77ca51688f2436c296f9e6ce65836aeb6abdab12199d025660689e9a1c4adb31855676",
-  "size": 2115476,
+  "sha1": "8480d2cddc87c0e753c7e1b3dc29aeb3db279554",
+  "sha512": "13a678439a7069c28af29efbd306015a2fcebf9d51a5d0553bb7f8d2efba6984a05a7334b67544570341da2d0dbc2a03394a83e49c3956d76fcfa7bfb8be91a6",
+  "size": 2118811,
   "slug": "sophisticated-storage",
   "source": "modrinth",
   "status": "ok",
   "title": "Sophisticated Storage",
-  "url": "https://cdn.modrinth.com/data/hMlaZH8f/versions/Nvhhh8x5/sophisticatedstorage-1.21.1-1.6.24.2256.jar",
-  "version": "1.21.1-1.6.24.2256",
-  "version_id": "Nvhhh8x5"
+  "url": "https://cdn.modrinth.com/data/hMlaZH8f/versions/FX2sZ99G/sophisticatedstorage-1.21.1-1.6.27.2261.jar",
+  "version": "1.21.1-1.6.27.2261",
+  "version_id": "FX2sZ99G"
  },
  "sound-physics-remastered": {
   "client_side": "required",
@@ -5983,6 +5984,30 @@
   "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/7TVdVtxF/yet_another_config_lib_v3-3.8.2%2B1.21.1-neoforge.jar",
   "version": "3.8.2+1.21.1-neoforge",
   "version_id": "7TVdVtxF"
+ },
+ "yigd": {
+  "client_side": "required",
+  "date": "2025-06-22",
+  "deps": [
+   "9s6osm5g"
+  ],
+  "file": "youre-in-grave-danger-neoforge-2.0.13.jar",
+  "flags": {},
+  "listed": true,
+  "name": "You're in Grave Danger (owner-only graves, locked decision 72; added 2026-12-06 night)",
+  "project_id": "HnD1GX6e",
+  "required_by": [],
+  "server_side": "required",
+  "sha1": "5f8382ea90afaeb302a60e87e70a560a9329eabc",
+  "sha512": "562ea8d82184139e361db5f959ad5a993bbd76d34532248e0f89dd5ef7e2555f2a79e12d353fd389a7508bc34b6e1b654616c67e975ea7cb8a43f1e972284f61",
+  "size": 448888,
+  "slug": "yigd",
+  "source": "modrinth",
+  "status": "ok",
+  "title": "You're in Grave Danger",
+  "url": "https://cdn.modrinth.com/data/HnD1GX6e/versions/Axk4bfXT/youre-in-grave-danger-neoforge-2.0.13.jar",
+  "version": "2.0.13",
+  "version_id": "Axk4bfXT"
  },
  "yungs-api": {
   "client_side": "required",

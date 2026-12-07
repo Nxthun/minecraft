@@ -845,7 +845,7 @@
   },
   "fortune_7": {
     "title": "Deep Delver",
-    "description": "+20% mining speed\nCost: 3",
+    "description": "+20% mining speed, Ultimine +16 blocks\nCost: 3",
     "icon": {
       "type": "item",
       "data": {
@@ -867,12 +867,20 @@
           "value": 0.2,
           "operation": "multiply_base"
         }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "ftbultimine:max_blocks_modifier",
+          "value": 16,
+          "operation": "addition"
+        }
       }
     ]
   },
   "fortune_8": {
     "title": "Treasure Hunter",
-    "description": "+3 luck, +10% experience\nCost: 5",
+    "description": "+3 luck, +10% experience, Ultimine +16 blocks\nCost: 5",
     "icon": {
       "type": "item",
       "data": {
@@ -901,6 +909,14 @@
           "attribute": "apothic_attributes:experience_gained",
           "value": 0.1,
           "operation": "multiply_base"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "ftbultimine:max_blocks_modifier",
+          "value": 16,
+          "operation": "addition"
         }
       }
     ]
