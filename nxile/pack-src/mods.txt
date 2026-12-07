@@ -170,6 +170,7 @@ cf:410811 | FTB Essentials
 comforts | Comforts
 
 ## Server, claims and admin
+yigd | You're in Grave Danger (owner-only graves, locked decision 72; added 2026-12-06 night)
 open-parties-and-claims | Open Parties and Claims
 cf:314905 | FTB Ranks
 xaeros-map-server-utils | Xaero's Map Server Utils

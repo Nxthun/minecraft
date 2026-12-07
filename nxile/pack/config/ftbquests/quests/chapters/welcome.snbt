@@ -57,6 +57,18 @@
 			rewards: [{ id: "A0F45E73D0031C14", type: "command", command: "/nxile pay {p} 32", elevate_perms: true, silent: true, player_command: false } { id: "D69DE6363D1FA535", type: "command", command: "/nxile xp {p} 40", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
+			id: "4C1D2E7A9B3F5061"
+			title: "Many Hands"
+			subtitle: "Mine 64 cobblestone"
+			description: ["Prove you can swing a pickaxe and the Guild teaches you &6Ultimine&r." "Hold the Ultimine key (&e`&r by default) while you break a block to mine up to 32 connected blocks of the same kind: stone, ores, logs, dirt, sand." "The Fortune skills Deep Delver and Treasure Hunter raise it to 64."]
+			icon: { id: "minecraft:iron_pickaxe", count: 1 }
+			x: 4.0d
+			y: 2.0d
+			dependencies: ["D7C6227D731905BF"]
+			tasks: [{ id: "6B0E3F1A2C4D5E71", type: "item", item: { id: "minecraft:cobblestone", count: 1 }, count: 64L }]
+			rewards: [{ id: "7A1F2B3C4D5E6F81", type: "command", command: "/nxile ultimine unlock {p}", elevate_perms: true, silent: true, player_command: false } { id: "7A1F2B3C4D5E6F82", type: "command", command: "/nxile xp {p} 30", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
 			id: "98A6F9AC8A5B316D"
 			title: "First Blood"
 			subtitle: "Hunt 5 zombies"
@@ -115,6 +127,54 @@
 			dependencies: ["01A37122899A367C"]
 			tasks: [{ id: "194BF6B625B9EC6A", type: "item", item: { id: "minecraft:diamond", count: 1 }, count: 1L }]
 			rewards: [{ id: "622EA116609869B4", type: "command", command: "/nxile pay {p} 256", elevate_perms: true, silent: true, player_command: false } { id: "53FB85FFB03FD6AF", type: "command", command: "/nxile xp {p} 150", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "5A10B2C3D4E5F601"
+			title: "Into the Wilds"
+			subtitle: "Walk through the Wilds arch"
+			description: ["The Haven is safe: no damage, no building. The world outside is not." "Walk into the &aTo the Wilds&r arch on the plaza (or type &e/rtp&r in the Haven) to land somewhere wild. Danger grows the further you go from spawn."]
+			icon: { id: "minecraft:grass_block", count: 1 }
+			x: -2.0d
+			y: 2.0d
+			dependencies: ["952418CC0313A23C"]
+			tasks: [{ id: "5A10B2C3D4E5F611", type: "dimension", dimension: "minecraft:overworld" }]
+			rewards: [{ id: "5A10B2C3D4E5F621", type: "command", command: "/nxile xp {p} 20", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "5A10B2C3D4E5F602"
+			title: "A Plot of Your Own"
+			subtitle: "Walk through the Farm Realm arch"
+			description: ["The &aFarm Realm&r arch takes you to your own valley plot." "Build your house there. Visitors can look around and open gates, but only you (and players you trust) can build. &e/nxile farm&r shows the options."]
+			icon: { id: "minecraft:wheat", count: 1 }
+			x: -2.0d
+			y: 4.0d
+			dependencies: ["952418CC0313A23C"]
+			tasks: [{ id: "5A10B2C3D4E5F612", type: "dimension", dimension: "nxile:farm_realm" }]
+			rewards: [{ id: "5A10B2C3D4E5F622", type: "command", command: "/nxile xp {p} 20", elevate_perms: true, silent: true, player_command: false } { id: "5A10B2C3D4E5F632", type: "command", command: "/nxile pay {p} 32", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "5A10B2C3D4E5F603"
+			title: "Rift Runner"
+			subtitle: "Enter a rift"
+			description: ["Rifts open in the wilds every so often. The &bRift Board&r in the Haven lists them with their rank." "Step into one with up to 3 friends, clear the waves and the boss, and loot the chest. Dying in a rift throws you out; you keep your items."]
+			icon: { id: "minecraft:ender_eye", count: 1 }
+			x: 0.0d
+			y: 4.0d
+			dependencies: ["952418CC0313A23C"]
+			tasks: [{ id: "5A10B2C3D4E5F613", type: "dimension", dimension: "nxile:rifts" }]
+			rewards: [{ id: "5A10B2C3D4E5F623", type: "command", command: "/nxile xp {p} 50", elevate_perms: true, silent: true, player_command: false } { id: "5A10B2C3D4E5F633", type: "command", command: "/nxile pay {p} 64", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "5A10B2C3D4E5F604"
+			title: "The Treasury"
+			subtitle: "Check the treasury shop"
+			description: ["The bank in the Haven pays your &6daily claim&r, and its &a[Treasury shop]&r buys rare finds, boss parts and rare fish." "Coins live in your wallet: picked-up coins go straight in. Type &e/nxile shop&r to see today's prices."]
+			icon: { id: "minecraft:gold_nugget", count: 1 }
+			x: -4.0d
+			y: 3.0d
+			dependencies: ["952418CC0313A23C"]
+			tasks: [{ id: "5A10B2C3D4E5F614", type: "checkmark" }]
+			rewards: [{ id: "5A10B2C3D4E5F624", type: "command", command: "/nxile xp {p} 10", elevate_perms: true, silent: true, player_command: false }]
 		}
 	]
 	title: "Welcome to Nxile"

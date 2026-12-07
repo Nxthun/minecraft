@@ -1,6 +1,6 @@
-# Resolve report (2026-12-06 11:54), NeoForge 1.21.1
+# Resolve report (2026-12-06 23:48), NeoForge 1.21.1
 
-Listed: 206, added libraries: 61
+Listed: 207, added libraries: 61
 
 ## not-found (0)
 
@@ -32,7 +32,7 @@ Listed: 206, added libraries: 61
 - terrablender | TerraBlender | 4.1.0.8 2025-01-05 (library, needed by deep-aether)
 - the-undergarden | The Undergarden | 0.9.6 2026-04-02
 
-## ok (249)
+## ok (250)
 
 - accessories-compat-layer | Accessories Curios compatibility layer | 0.1.13 2026-10-16
 - ae2 | Applied Energistics 2 | 19.2.20 2026-11-18
@@ -81,7 +81,7 @@ Listed: 206, added libraries: 61
 - chipped | Chipped | 4.0.2 2024-10-15
 - chunky | Chunky | 1.4.23 2025-04-04
 - cinematic-respawn | Cinematic Respawn | 1.21.1-neoforge-1.5.0 2026-11-18
-- cloth-config | Cloth Config API | 15.0.140+neoforge 2024-09-16 (library, needed by better-combat, bosses-of-mass-destruction-forge, combat-roll, cristel-lib, spell-engine)
+- cloth-config | Cloth Config API | 15.0.140+neoforge 2024-09-16 (library, needed by better-combat, bosses-of-mass-destruction-forge, combat-roll, cristel-lib, spell-engine, yigd)
 - codxlib | CodxLib | 1.6.1+neoforge-1.21.1 2026-09-16 (library, needed by alexs-mobs-continued)
 - combat-roll | Combat Roll | 2.0.6+1.21.1-neoforge 2025-12-17
 - comforts | Comforts | 9.0.5+1.21.1 2026-01-24
@@ -132,7 +132,7 @@ Listed: 206, added libraries: 61
 - farmers-knives | Farmer's Knives | 1.21.1-4.2.0 2026-04-16
 - farmers-spell | Farmer's Spell 'n Spell Book | 1.0.7.1-1.21.1 2026-11-03
 - ferrite-core | FerriteCore | 7.0.3-neoforge 2026-01-25
-- field-guide | Field Guide | 1.27.1+1.21.1-neoforge 2026-12-03
+- field-guide | Field Guide | 1.27.2+1.21.1-neoforge 2026-12-07
 - forgified-fabric-api | Forgified Fabric API (for LambDynamicLights; it lists Fabric API) | 0.116.15+2.3.6+1.21.1 2026-10-15
 - fragmentum | Fragmentum | 5.6.0 2026-12-06 (library, needed by aquamirae, loot-journal)
 - fwa | Fancy World Animations | 1.3.10 2026-11-23
@@ -234,10 +234,10 @@ Listed: 206, added libraries: 61
 - slice-and-dice | Create: Slice & Dice | 4.3.4 2026-09-20
 - sodium | Sodium | mc1.21.1-0.8.13-neoforge 2026-08-28
 - sols-indicator | Sol's Indicator | 1.21.1-v1.2.0 2026-09-07
-- sophisticated-backpacks | Sophisticated Backpacks | 1.21.1-3.26.23.2263 2026-11-22
+- sophisticated-backpacks | Sophisticated Backpacks | 1.21.1-3.26.24.2269 2026-12-06
 - sophisticated-backpacks-create-integration | Sophisticated Backpacks Create Integration | 1.21.1-0.2.3.194 2026-10-12
-- sophisticated-core | Sophisticated Core | 1.21.1-1.5.44.2506 2026-11-29
-- sophisticated-storage | Sophisticated Storage | 1.21.1-1.6.24.2256 2026-11-30
+- sophisticated-core | Sophisticated Core | 1.21.1-1.5.45.2513 2026-12-06
+- sophisticated-storage | Sophisticated Storage | 1.21.1-1.6.27.2261 2026-12-06
 - spark | spark | 1.10.124-neoforge 2025-02-23
 - spell-engine | Spell Engine | 1.10.9+1.21.1-neoforge 2026-09-29 (library, needed by archers, rogues-and-warriors)
 - spell-power | Spell Power Attributes | 1.6.0+1.21.1-neoforge 2026-08-12 (library, needed by jewelry, spell-engine)
@@ -268,6 +268,7 @@ Listed: 206, added libraries: 61
 - xaeros-minimap | Xaero's Minimap | neoforge-1.21.1-26.6.0 2026-10-05
 - xaeros-world-map | Xaero's World Map | neoforge-1.21.1-1.47.0 2026-10-05
 - yacl | YetAnotherConfigLib (YACL) | 3.8.2+1.21.1-neoforge 2026-01-09 (library, needed by asphodel-api, structurify)
+- yigd | You're in Grave Danger (owner-only graves, locked decision 72; added 2026-12-06 night) | 2.0.13 2025-06-22
 - yungs-api | YUNG's API | 1.21.1-NeoForge-5.1.9 2026-09-16 (library, needed by travelers-titles, yungs-better-caves, yungs-better-desert-temples, yungs-better-dungeons, yungs-better-end-island, yungs-better-jungle-temples, yungs-better-mineshafts, yungs-better-nether-fortresses, yungs-better-ocean-monuments, yungs-better-strongholds, yungs-better-witch-huts, yungs-bridges, yungs-extras, yungs-menu-tweaks)
 - yungs-better-caves | YUNG's Better Caves | 1.21.1-NeoForge-3.1.6 2026-09-04
 - yungs-better-desert-temples | YUNG's Better Desert Temples | 1.21.1-NeoForge-4.1.5 2025-03-07

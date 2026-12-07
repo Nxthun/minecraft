@@ -1,0 +1,19 @@
+{
+  "expConfig": {
+    "dropBehaviour": "PERCENTAGE",
+    "dropPercentage": 80,
+    "keepPercentage": 0
+  },
+  "graveConfig": {
+    "graveRobbing": {
+      "enabled": false,
+      "killerSkipWaitTime": false,
+      "afterTime": 1,
+      "timeUnit": "HOURS",
+      "robPriority": "INVENTORY",
+      "notifyWhenRobbed": true,
+      "tellWhoRobbed": true
+    },
+    "dimensionBlacklist": ["nxile:haven", "nxile:rifts"]
+  }
+}
