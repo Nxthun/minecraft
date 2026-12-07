@@ -110,7 +110,8 @@ check "B in the rift" "nxile:rifts" "$(R "data get entity $B Dimension")"
 check "both in adventure mode" "count: 2" "$(R "execute if entity @a[gamemode=adventure]")"
 CLA wait-ready --expect-load 10 >/dev/null; CLB wait-ready --expect-load 10 >/dev/null
 CLA screenshot party-A.png >/dev/null; CLB screenshot party-B.png >/dev/null
-check "wave 1 scaled for 2 players (7 mobs)" "count: 7" "$(R "execute if entity @e[tag=nxile_rift_mob]")"
+# what was spawned (a mob can already be dead by now: skeleton arrows, a witch)
+check "wave 1 scaled for 2 players (7 mobs)" "wave 1: 7 mobs for a party of 2" "$(grep -a 'nxile-rift\] rift .* wave 1:' $S/logs/latest.log | tail -1)"
 for i in $(seq 1 7); do sleep 8; R "kill @e[tag=nxile_rift_mob]" >/dev/null; done
 sleep 3
 check "cleared by 2 players" "cleared by 2 player" "$(grep "nxile-rift\] instance .* cleared" $LOG | tail -1)"

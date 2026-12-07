@@ -854,9 +854,10 @@ def cmd_click(a):
         time.sleep(0.25)
     if not a.hover:
         btn = "3" if a.button == "right" else "1"
-        if a.shift:
-            xdo("keydown", "Shift_L")
-            time.sleep(0.08)
+        held = (["Shift_L"] if a.shift else []) + ([keysym(a.with_key)] if a.with_key else [])
+        for k in held:
+            xdo("keydown", k)
+            time.sleep(0.6)   # the 4 fps test client must see the key down before the click (sneak, Ultimine)
         try:
             for _ in range(2 if a.double else 1):
                 xdo("mousedown", btn)
@@ -864,8 +865,8 @@ def cmd_click(a):
                 xdo("mouseup", btn)
                 time.sleep(0.08)
         finally:
-            if a.shift:
-                xdo("keyup", "Shift_L", check=False)
+            for k in reversed(held):
+                xdo("keyup", k, check=False)
     print(f"[click] {'hover' if a.hover else a.button} at {'cursor' if a.no_move else '%.3f,%.3f' % (a.fx, a.fy)}")
 
 
@@ -909,6 +910,7 @@ def main():
     s.add_argument("--no-move", action="store_true", help="click at the current pointer position (in-world use/attack)")
     s.add_argument("--hover", action="store_true", help="move the pointer only")
     s.add_argument("--shift", action="store_true", help="hold Shift during the click")
+    s.add_argument("--with-key", default=None, help="hold this key during the click (e.g. grave for the Ultimine key)")
     s.set_defaults(f=cmd_click)
     s = sp.add_parser("status")
     s.set_defaults(f=cmd_status)
