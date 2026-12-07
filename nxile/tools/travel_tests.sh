@@ -14,8 +14,9 @@ LOG=$S/logs/latest.log; CLOG=$T/lclient/game/logs/latest.log
 FAILS=0
 check(){ if printf '%s' "$3" | grep -qi -- "$2"; then echo "PASS $1"; else echo "FAIL $1 (wanted: $2) got: $(printf '%s' "$3" | tail -1 | cut -c1-160)"; FAILS=$((FAILS+1)); fi; }
 eq(){ if [ "$2" = "$3" ]; then echo "PASS $1 ($3)"; else echo "FAIL $1 (wanted $2, got $3)"; FAILS=$((FAILS+1)); fi; }
-W(){ R "nxile wallet $1" | sed -n 's/.* wallet \([0-9]*\) spurs.*/\1/p'; }
-TR(){ R "nxile treasury" | sed -n 's/.*Treasury: \([0-9]*\) spurs.*/\1/p'; }
+W(){ R "nxile wallet $1" | sed -n 's/.* wallet \([0-9]*\) Nx Coins.*/\1/p'; }
+commas(){ echo "$1" | sed ':a;s/\B[0-9]\{3\}\>/,&/;ta'; }
+TR(){ R "nxile treasury" | sed -n 's/.*Treasury: \([0-9]*\) Nx Coins.*/\1/p'; }
 DIM(){ R "data get entity $1 Dimension" | sed 's/.*: //'; }
 mark(){ wc -l < $CLOG; }
 chat(){ tail -n +$(( $1 + 1 )) $CLOG | grep -a '\[CHAT\]' | sed 's/.*\[CHAT\] //'; }
@@ -163,7 +164,7 @@ R "nxile rift closeall" >/dev/null 2>&1
 R "execute in minecraft:overworld run tp $A $(h $((X+40))) $Y $(h $Z)" >/dev/null; sleep 2
 R "nxile pay $A 100" >/dev/null; w0=$(W $A); t0=$(TR)
 m=$(mark); say "/warp w1" 3
-eq "warp costs 16 spurs" $((w0-16)) "$(W $A)"
+eq "warp costs 16 Nx Coins" $((w0-16)) "$(W $A)"
 eq "warp cost goes to the treasury" $((t0+16)) "$(TR)"
 P=$(R "data get entity $A Pos" | grep -o '\[.*\]'); echo "INFO after /warp w1: $P"
 check "warped back to the w1 spot" "^\[4[12][0-9]\." "$P"
@@ -183,7 +184,8 @@ here; R "item replace entity $A weapon.mainhand with minecraft:heart_of_the_sea"
 check "selling outside the Haven refused" "Sell at the bank in the Haven" "$(chat $m)"
 R "nxile shop resetday $A" >/dev/null; hub; w0=$(W $A); t0=$(TR)
 R "item replace entity $A weapon.mainhand with minecraft:nether_star 3" >/dev/null; sleep 1; m=$(mark); say "/nxile sell" 3
-w1=$(W $A); echo "INFO sell 3 nether stars: $(chat $m | tail -1) (wallet $w0 -> $w1)"
+w1=$(W $A); sold=$(chat $m | tail -1); echo "INFO sell 3 nether stars: $sold (wallet $w0 -> $w1)"
+eq "players see one number in Nx Coins (paid, then wallet)" "paid $(commas $((w1-w0))) Nx Coins. Wallet: $(commas $w1) Nx Coins" "$(echo "$sold" | grep -o "paid [0-9,]* Nx Coins\. Wallet: [0-9,]* Nx Coins")"
 check "nether stars: 2 bought a day, the third stays" "Found 1" "$(R "clear $A minecraft:nether_star 0")"
 if [ -n "$w1" ] && [ "$w1" -gt "$w0" ]; then echo "PASS the wallet got paid"; else echo "FAIL the wallet got paid ($w0 -> $w1)"; FAILS=$((FAILS+1)); fi
 eq "the treasury paid exactly what the wallet got" $((t0-(w1-w0))) "$(TR)"
@@ -192,6 +194,23 @@ m=$(mark); say "/nxile sell" 2
 check "bound items are never sold" "doesn't buy" "$(chat $m)"
 check "the bound heart is still held" "Found 1" "$(R "clear $A minecraft:heart_of_the_sea 0")"
 R "clear $A minecraft:heart_of_the_sea" >/dev/null
+# owner 2026-12-07: a lot of items are bought, farm goods cheap with a shared daily limit per group; the rest is worth 0
+R "item replace entity $A weapon.mainhand with minecraft:cobblestone 16" >/dev/null; sleep 1; m=$(mark); say "/nxile sell" 2
+check "an unlisted item is worth 0 and stays in hand" "Worth 0 Nx Coins" "$(chat $m)"
+check "the cobblestone is still held" "Found 16" "$(R "clear $A minecraft:cobblestone 0")"
+R "clear $A minecraft:cobblestone" "item replace entity $A weapon.mainhand with minecraft:wheat 64" >/dev/null; sleep 1; w0=$(W $A); say "/nxile sell" 3
+eq "64 wheat pay 1 Nx Coin each (farm goods are cheap)" $((w0+64)) "$(W $A)"
+R "item replace entity $A weapon.mainhand with minecraft:carrot 8" >/dev/null; sleep 1; m=$(mark); say "/nxile sell" 2
+check "carrots share the crops' daily limit, already used by the wheat" "Nothing sold" "$(chat $m)"
+check "the carrots stay" "Found 8" "$(R "clear $A minecraft:carrot 0")"
+R "clear $A minecraft:carrot" "give $A minecraft:iron_ingot 5" "give $A minecraft:diamond 1" "give $A starcatcher:joel 1" >/dev/null; sleep 1; R "execute as $A at $A run nxile sell all" >/dev/null; sleep 1   # console: the typed command got lost under load
+check "sell all keeps materials (iron ingots)" "Found 5" "$(R "clear $A minecraft:iron_ingot 0")"
+check "sell all keeps diamonds" "Found 1" "$(R "clear $A minecraft:diamond 0")"
+check "sell all sells rare fish" "No items were found" "$(R "clear $A starcatcher:joel 0")"
+R "clear $A minecraft:iron_ingot" "clear $A minecraft:diamond" "item replace entity $A weapon.mainhand with minecraft:iron_ingot 5" >/dev/null; sleep 1; w0=$(W $A); say "/nxile sell" 3
+w1=$(W $A); if [ -n "$w1" ] && [ "$w1" -gt "$w0" ]; then echo "PASS held iron ingots sell ($w0 -> $w1)"; else echo "FAIL held iron ingots sell ($w0 -> $w1)"; FAILS=$((FAILS+1)); fi
+R "clear $A minecraft:iron_ingot" >/dev/null
+grep -a "nxile-shop\] loaded" $T/server/logs/latest.log | tail -1 | sed 's/.*\] //;s/^/INFO /'
 
 echo "=== Ultimine: locked until the Many Hands quest; allowlist only"
 here 180 0
@@ -249,13 +268,15 @@ check "warp scroll recipe still there" "Unlocked" "$(R "recipe give $A waystones
 
 echo "=== graves: owner-only, small XP loss"
 clearfront; here 180 0
+# graves left by earlier runs (or a failed claim) would be found instead of this run's grave
+R "execute in minecraft:overworld run fill $((X-3)) $((Y-1)) $((Z-3)) $((X+3)) $((Y+3)) $((Z+3)) minecraft:air replace yigd:grave" >/dev/null
 R "clear $A" "xp set $A 0 levels" "xp set $A 0 points" "xp add $A 30 levels" "give $A minecraft:golden_apple 3" "give $A minecraft:iron_pickaxe" >/dev/null; sleep 1
 XP0=$(R "xp query $A points" | grep -o '[0-9]*' | tail -1); L0=$(R "xp query $A levels" | grep -o '[0-9]*' | tail -1)
 R "kill $A" >/dev/null; sleep 3
 CLA click 0.5 0.4625 >/dev/null; sleep 2; CLA click 0.5 0.4625 >/dev/null; CLA wait-ready --expect-load 10 --settle 3 >/dev/null
 GR=$(R "execute in minecraft:overworld positioned $(h $X) $Y $(h $Z) run data get block ~ ~ ~" | head -1); echo "INFO block at death spot: $(printf '%s' "$GR" | cut -c1-120)"
 FOUND=""; for dy in 0 1 -1 2; do for dx in 0 1 -1; do for dz in 0 1 -1; do
-  R "execute in minecraft:overworld if block $((X+dx)) $((Y+dy)) $((Z+dz)) yigd:grave" | grep -q passed && FOUND="$((X+dx)) $((Y+dy)) $((Z+dz))"; done; done; done
+  [ -z "$FOUND" ] && R "execute in minecraft:overworld if block $((X+dx)) $((Y+dy)) $((Z+dz)) yigd:grave" | grep -q passed && FOUND="$((X+dx)) $((Y+dy)) $((Z+dz))"; done; done; done   # nearest first
 check "a grave stands where A died" "[0-9]" "$FOUND"
 check "A's apples went into the grave (not on the floor)" "^0$" "$(R "execute in minecraft:overworld positioned $X $Y $Z run execute if entity @e[type=minecraft:item,distance=..6]" | grep -o 'count: [0-9]*' | grep -o '[0-9]*' || echo 0)"
 GX=$(h ${FOUND%% *}); GY=$(echo $FOUND | cut -d' ' -f2); GZ=$(h ${FOUND##* }); GT=$(awk "BEGIN{print $GY+0.3}")
