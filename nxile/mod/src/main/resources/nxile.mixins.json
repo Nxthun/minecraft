@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.nxile.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["AE2CellMixin", "QioMixin", "CreateMountMixin", "CreateWrapperMixin"],
+  "mixins": ["AE2CellMixin", "QioMixin", "CreateMountMixin", "CreateWrapperMixin", "ChunkGeneratorMixin"],
   "injectors": { "defaultRequire": 1 }
 }

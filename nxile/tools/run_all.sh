@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# portal + gacha, then farm, then party/wallet, each from a fresh `up`; summary lines only; everything stopped at the end
+cd ~/nxile-test
+clean(){ grep -a -v "^Traceback\|^  \|^Connection\|^socket\|^ConnectionRefused" "$1" | tr -d "\000"; }
+down(){ NX_DISPLAY=80 NX_LCLIENT=~/nxile-test/lclient2 python3 lclient/client_linux.py stop >/dev/null 2>&1; bash ingame_check.sh down >/dev/null 2>&1
+  for i in $(seq 1 90); do [ -f server/server.pid ] && kill -0 "$(cat server/server.pid)" 2>/dev/null || break; sleep 2; done; }   # wait until the server is really gone
+down; rm -rf server/world/dimensions/nxile/farm_realm server/world/data/nxile_farm_realm.dat server/config/nxile/banners.json
+NAME=NxileTestA bash ingame_check.sh up > up.log 2>&1; echo "## portal (up: $(tail -1 up.log))"; bash portal_tests.sh > portal.log 2>&1; clean portal.log | grep -v "^PASS"; echo "portal PASS: $(grep -c ^PASS portal.log)"
+echo "## gacha"; bash gacha_tests.sh > gacha.log 2>&1; clean gacha.log | grep -v "^PASS"; echo "gacha PASS: $(grep -c ^PASS gacha.log)"
+grep -h "nxile-farm\] plot\|unknown item\|loaded 4 banners" server/logs/latest.log | cut -c60-200
+down; rm -rf server/world/dimensions/nxile/farm_realm server/world/data/nxile_farm_realm.dat; NAME=NxileTestA bash ingame_check.sh up > up.log 2>&1; echo "## farm (up: $(tail -1 up.log))"; bash farm_tests.sh > farm.log 2>&1; clean farm.log | grep -v "^PASS"; echo "farm PASS: $(grep -c ^PASS farm.log)"
+grep -h "nxile-farm\] plot" server/logs/latest.log | cut -c60-200
+down; NAME=NxileTestA bash ingame_check.sh up > up.log 2>&1; echo "## party/wallet (up: $(tail -1 up.log))"; SKIP_DAILY=1 bash party_tests.sh > party.log 2>&1; clean party.log | grep -v "^PASS"; echo "party PASS: $(grep -c ^PASS party.log)"
+down; echo "all stopped"

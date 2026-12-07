@@ -1,0 +1,87 @@
+{
+  "_readme": "Nxile gacha banners. Copied to config/nxile/banners.json on first start; edit that copy to rotate prizes (monthly), then /nxile banner reload. Odds are per pull; common = whatever is left. Pity is hidden from players: 'epic' and 'legendary' are guaranteed by that many pulls since the last one, and the legendary chance climbs by soft_step per pull after soft_from. Prize fields: item, count, name, name_color, glint, unbreakable, dye ('random' or a hex colour), lore; companion (entity id) + entity (extra NBT) + perk for Companions. '{dye}' in an item id and '{Dye}' / '{Item}' in a name are filled in at random / from the item.",
+  "banners": [
+    {
+      "id": "armory", "title": "Armory Banner", "color": "red", "cost": 128, "bind": true, "pity_key": "ar",
+      "note": "Weapons and armor. Prizes bind to you.",
+      "odds": {"legendary": 0.008, "epic": 0.06, "rare": 0.25},
+      "pity": {"epic": 20, "legendary": 120, "soft_from": 100, "soft_step": 0.04},
+      "tiers": {
+        "legendary": {"label": "a runic weapon", "prizes": [
+          {"item": "simplyswords:runic_longsword"}, {"item": "simplyswords:runic_claymore"}, {"item": "simplyswords:runic_katana"}]},
+        "epic": {"label": "netherite weapon or mage robe", "prizes": [
+          {"item": "simplyswords:netherite_longsword"}, {"item": "simplyswords:netherite_katana"}, {"item": "irons_spellbooks:netherite_mage_chestplate"}]},
+        "rare": {"label": "diamond weapon or school robe", "prizes": [
+          {"item": "simplyswords:diamond_longsword"}, {"item": "simplyswords:diamond_katana"}, {"item": "simplyswords:diamond_claymore"},
+          {"item": "irons_spellbooks:pyromancer_chestplate"}, {"item": "irons_spellbooks:cryomancer_chestplate"}, {"item": "irons_spellbooks:electromancer_chestplate"}]},
+        "common": {"label": "iron weapon or apprentice hat", "prizes": [
+          {"item": "simplyswords:iron_longsword"}, {"item": "simplyswords:iron_katana"}, {"item": "simplyswords:iron_rapier"},
+          {"item": "simplyswords:iron_spear"}, {"item": "simplyswords:iron_cutlass"}, {"item": "irons_spellbooks:wandering_magician_helmet"}]}
+      }
+    },
+    {
+      "id": "companions", "title": "Companion Banner", "color": "green", "cost": 128, "bind": true, "pity_key": "cp",
+      "note": "Pets and mounts: looks and a small perk, never raw speed. Use the egg to call your companion; it is tamed to you.",
+      "odds": {"legendary": 0.008, "epic": 0.06, "rare": 0.25},
+      "pity": {"epic": 20, "legendary": 120, "soft_from": 100, "soft_step": 0.04},
+      "tiers": {
+        "legendary": {"label": "a rare-coat mount with a perk", "prizes": [
+          {"companion": "minecraft:horse", "name": "Moonlit Steed", "name_color": "gold", "entity": "{Variant:2,attributes:[{id:\"minecraft:generic.max_health\",base:34.0d},{id:\"minecraft:generic.movement_speed\",base:0.225d},{id:\"minecraft:generic.jump_strength\",base:0.8d}]}", "perk": "Sturdy: 17 hearts"},
+          {"companion": "minecraft:camel", "name": "Dune Monarch", "name_color": "gold", "entity": "{attributes:[{id:\"minecraft:generic.max_health\",base:40.0d}]}", "perk": "Sturdy: 20 hearts"}]},
+        "epic": {"label": "a named rare pet", "prizes": [
+          {"companion": "minecraft:wolf", "name": "Ash Wolf", "name_color": "dark_purple", "entity": "{variant:\"minecraft:ashen\",attributes:[{id:\"minecraft:generic.max_health\",base:50.0d}]}", "perk": "Tough: 25 hearts"},
+          {"companion": "minecraft:wolf", "name": "Snow Wolf", "name_color": "dark_purple", "entity": "{variant:\"minecraft:snowy\",attributes:[{id:\"minecraft:generic.max_health\",base:50.0d}]}", "perk": "Tough: 25 hearts"},
+          {"companion": "minecraft:cat", "name": "Jellie", "name_color": "dark_purple", "entity": "{variant:\"minecraft:jellie\"}", "perk": "Keeps phantoms and creepers away"}]},
+        "rare": {"label": "a pet", "prizes": [
+          {"companion": "minecraft:wolf", "entity": "{variant:\"minecraft:rusty\",attributes:[{id:\"minecraft:generic.max_health\",base:40.0d}]}"},
+          {"companion": "minecraft:wolf", "entity": "{variant:\"minecraft:spotted\",attributes:[{id:\"minecraft:generic.max_health\",base:40.0d}]}"},
+          {"companion": "minecraft:cat", "entity": "{variant:\"minecraft:calico\"}"},
+          {"companion": "minecraft:cat", "entity": "{variant:\"minecraft:all_black\"}"},
+          {"companion": "minecraft:parrot", "entity": "{Variant:1}"}]},
+        "common": {"label": "pet treats and gear", "prizes": [
+          {"item": "minecraft:bone", "count": 8}, {"item": "minecraft:cod", "count": 6}, {"item": "minecraft:lead", "count": 2},
+          {"item": "minecraft:name_tag"}, {"item": "minecraft:saddle"}, {"item": "minecraft:golden_carrot", "count": 6}]}
+      }
+    },
+    {
+      "id": "wardrobe", "title": "Wardrobe Banner", "color": "light_purple", "cost": 64, "bind": false, "pity_key": "wd",
+      "note": "Cosmetics. Wardrobe items trade freely.",
+      "odds": {"legendary": 0.005, "epic": 0.045, "rare": 0.20},
+      "pity": {"epic": 30, "legendary": 180, "soft_from": 150, "soft_step": 0.03},
+      "tiers": {
+        "legendary": {"label": "Gilded Crown", "prizes": [
+          {"item": "minecraft:golden_helmet", "name": "Gilded Crown", "name_color": "gold", "unbreakable": true, "glint": true}]},
+        "epic": {"label": "a named, dyed leather piece", "prizes": [
+          {"item": "minecraft:leather_helmet", "dye": "random", "name": "Wardrobe {Dye} {Item}", "name_color": "dark_purple", "glint": true},
+          {"item": "minecraft:leather_chestplate", "dye": "random", "name": "Wardrobe {Dye} {Item}", "name_color": "dark_purple", "glint": true},
+          {"item": "minecraft:leather_leggings", "dye": "random", "name": "Wardrobe {Dye} {Item}", "name_color": "dark_purple", "glint": true},
+          {"item": "minecraft:leather_boots", "dye": "random", "name": "Wardrobe {Dye} {Item}", "name_color": "dark_purple", "glint": true}]},
+        "rare": {"label": "an armor trim template", "prizes": [
+          {"item": "minecraft:coast_armor_trim_smithing_template"}, {"item": "minecraft:dune_armor_trim_smithing_template"},
+          {"item": "minecraft:wild_armor_trim_smithing_template"}, {"item": "minecraft:sentry_armor_trim_smithing_template"},
+          {"item": "minecraft:vex_armor_trim_smithing_template"}, {"item": "minecraft:tide_armor_trim_smithing_template"},
+          {"item": "minecraft:wayfinder_armor_trim_smithing_template"}, {"item": "minecraft:raiser_armor_trim_smithing_template"},
+          {"item": "minecraft:shaper_armor_trim_smithing_template"}, {"item": "minecraft:host_armor_trim_smithing_template"},
+          {"item": "minecraft:flow_armor_trim_smithing_template"}, {"item": "minecraft:bolt_armor_trim_smithing_template"}]},
+        "common": {"label": "dyes or fireworks", "prizes": [
+          {"item": "minecraft:{dye}_dye", "count": 4}, {"item": "minecraft:{dye}_dye", "count": 4}, {"item": "minecraft:firework_rocket", "count": 8}]}
+      }
+    },
+    {
+      "id": "premium", "title": "Premium Banner", "color": "gold", "cost": 512, "bind": true, "pity_key": "pm", "min_rank": "C",
+      "note": "Super weapons: flashier sidegrades, not stronger. Rank C and up. Placeholder pool until the Nxile super weapons are made.",
+      "odds": {"legendary": 0.01, "epic": 0.08, "rare": 0.30},
+      "pity": {"epic": 15, "legendary": 90, "soft_from": 75, "soft_step": 0.05},
+      "tiers": {
+        "legendary": {"label": "a spellblade relic", "prizes": [
+          {"item": "irons_spellbooks:keeper_flamberge", "glint": true}, {"item": "irons_spellbooks:misery", "glint": true}, {"item": "irons_spellbooks:hellrazor", "glint": true}]},
+        "epic": {"label": "a spell weapon", "prizes": [
+          {"item": "irons_spellbooks:magehunter"}, {"item": "irons_spellbooks:boreal_blade"}, {"item": "irons_spellbooks:decrepit_scythe"}, {"item": "irons_spellbooks:spellbreaker"}]},
+        "rare": {"label": "a fine blade", "prizes": [
+          {"item": "irons_spellbooks:legionnaire_flamberge"}, {"item": "irons_spellbooks:amethyst_rapier"}, {"item": "irons_spellbooks:icy_fang"}, {"item": "irons_spellbooks:frosted_helve"}]},
+        "common": {"label": "spell ink and essences", "prizes": [
+          {"item": "irons_spellbooks:arcane_essence", "count": 4}, {"item": "irons_spellbooks:common_ink", "count": 3}, {"item": "irons_spellbooks:uncommon_ink", "count": 2}]}
+      }
+    }
+  ]
+}

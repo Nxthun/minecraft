@@ -26,6 +26,7 @@ Use from the Windows PC (Vega):
                                        refuses when more than 20 GB of VRAM is in use, when a client is already
                                        running, and for any server that is not loopback or is the live port 25580
     wait-title [--timeout 900]         loading finished (title screen, or "Connecting to" with --server)
+    wait-ready [--timeout 120] [--settle 3]  no Loading terrain screen (after joins and dimension changes)
     wait-joined [--timeout 600]        the client is in a world (and stayed connected --stable seconds)
     screenshot title.png               -> ~/nxeterna-staging/lclient/shots/title.png (absolute paths are kept)
     key E | key ESC | key F3 | key text:hello | key F3+B | key W --hold 2
@@ -746,8 +747,15 @@ def need_window():
 
 
 def focus(wid):
-    xdo("windowfocus", wid, check=False)   # no window manager on this display: set the input focus directly
-    time.sleep(0.1)
+    # No window manager on this display: set the input focus directly. Bounce it through the root window first:
+    # the game only takes mouse buttons once GLFW has seen a FocusIn, and setting focus to the already-focused
+    # window sends none (clicks were silently ignored while keys still worked).
+    root = subprocess.run(["xdotool", "search", "--maxdepth", "0", ""], env=xenv(), capture_output=True, text=True).stdout.split()
+    if root:
+        xdo("windowfocus", root[0], check=False)
+        time.sleep(0.15)
+    xdo("windowfocus", wid, check=False)
+    time.sleep(0.2)
 
 
 def cmd_screenshot(a):
@@ -760,6 +768,48 @@ def cmd_screenshot(a):
         sys.exit("screenshot failed: " + r.stderr.strip()[:300])
     g = geometry(wid)
     print(f"[screenshot] saved {path} ({g[2]}x{g[3]})")
+
+
+LOADING_BOX = (500, 200, 780, 245)   # where "Loading terrain..." sits at 1280x720, GUI scale as installed
+
+
+def loading_screen(path):
+    """True if the screenshot shows the Loading terrain screen (white glyphs with dark shadows matching loading_ref.png)."""
+    from PIL import Image
+    ref = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "loading_ref.png")).convert("L")
+    img = Image.open(path).convert("L")
+    if img.size != (1280, 720):
+        return False
+    img = img.crop(LOADING_BOX)
+    mask = [(x, y) for y in range(ref.height) for x in range(ref.width) if ref.getpixel((x, y)) > 200]
+    ms = set(mask)
+    white = sum(1 for q in mask if img.getpixel(q) > 200) / len(mask)
+    shadow = [(x + 2, y + 2) for x, y in mask if (x + 2, y + 2) not in ms and x + 2 < ref.width and y + 2 < ref.height]
+    dark = sum(1 for q in shadow if img.getpixel(q) < 140) / max(1, len(shadow))
+    return white > 0.8 and dark > 0.8
+
+
+def cmd_wait_ready(a):
+    """Wait until the client shows the world: no Loading terrain screen in two shots in a row, then --settle seconds."""
+    wid = need_window()
+    tmp = os.path.join(ROOT, "run", "ready.png")
+    os.makedirs(os.path.dirname(tmp), exist_ok=True)
+    t0, ok = time.time(), 0
+    while a.expect_load and time.time() - t0 < a.expect_load:   # a dimension change: let the loading screen appear first
+        r = subprocess.run(["import", "-display", f":{DISP}", "-window", wid, tmp], env=xenv(), capture_output=True)
+        if r.returncode == 0 and loading_screen(tmp):
+            break
+        time.sleep(0.5)
+    while time.time() - t0 < a.timeout:
+        r = subprocess.run(["import", "-display", f":{DISP}", "-window", wid, tmp], env=xenv(), capture_output=True)
+        ok = ok + 1 if r.returncode == 0 and not loading_screen(tmp) else 0
+        if ok >= 2:
+            time.sleep(a.settle)
+            print(f"[wait-ready] world shown after {time.time() - t0:.1f}s")
+            return
+        time.sleep(1)
+    print(f"[wait-ready] still loading after {a.timeout}s")
+    sys.exit(3)
 
 
 XK = {"ESC": "Escape", "ENTER": "Return", "TAB": "Tab", "SPACE": "space", "BACKSPACE": "BackSpace", "SHIFT": "Shift_L",
@@ -810,7 +860,7 @@ def cmd_click(a):
         try:
             for _ in range(2 if a.double else 1):
                 xdo("mousedown", btn)
-                time.sleep(0.05)
+                time.sleep(a.hold)
                 xdo("mouseup", btn)
                 time.sleep(0.08)
         finally:
@@ -838,6 +888,11 @@ def main():
     s.add_argument("--timeout", type=int, default=600)
     s.add_argument("--stable", type=float, default=10, help="seconds the connection must survive")
     s.set_defaults(f=cmd_wait_joined)
+    s = sp.add_parser("wait-ready")
+    s.add_argument("--timeout", type=int, default=120)
+    s.add_argument("--settle", type=float, default=3)
+    s.add_argument("--expect-load", type=float, default=0, help="first wait up to this long for the loading screen to appear")
+    s.set_defaults(f=cmd_wait_ready)
     s = sp.add_parser("screenshot")
     s.add_argument("file")
     s.set_defaults(f=cmd_screenshot)
@@ -850,6 +905,7 @@ def main():
     s.add_argument("fy", type=float)
     s.add_argument("--button", choices=["left", "right"], default="left")
     s.add_argument("--double", action="store_true")
+    s.add_argument("--hold", type=float, default=0.05, help="seconds the button stays down (mining needs a few ticks)")
     s.add_argument("--no-move", action="store_true", help="click at the current pointer position (in-world use/attack)")
     s.add_argument("--hover", action="store_true", help="move the pointer only")
     s.add_argument("--shift", action="store_true", help="hold Shift during the click")

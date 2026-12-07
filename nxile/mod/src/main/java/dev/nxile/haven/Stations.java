@@ -19,9 +19,11 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -35,9 +37,11 @@ public final class Stations {
         RIFTS("Rift Board", "Open rifts and their distance", "minecraft:lectern"),
         WARDROBE("Wardrobe Banner", "Cosmetics, 1 cog a pull (sneak: odds)", "minecraft:amethyst_block"),
         STABLE("Stable", "Choose your starter mount", "minecraft:hay_block"),
-        FARM("Farm Realm", "Your own farm", "minecraft:composter"),
+        FARM("Farm Realm", "Your farm, or visit a friend's", "minecraft:composter"),
         WILDS("To the Wilds", "Back to where you left (sneak: random spot)", "minecraft:lodestone"),
         ARMORY("Armory Banner", "Weapons and armor, 2 cogs a pull (sneak: odds)", "minecraft:smithing_table"),
+        COMPANIONS("Companion Banner", "Pets and mounts, 2 cogs a pull (sneak: odds)", "minecraft:moss_block"),
+        PREMIUM("Premium Banner", "Super weapons, Rank C+, 8 cogs (sneak: odds)", "minecraft:gilded_blackstone"),
         GUILD("Guild Hall", "Guilds open soon", "minecraft:white_banner");
 
         final String title, hint, block;
@@ -63,6 +67,24 @@ public final class Stations {
         }
     }
 
+    /** Places station types this Haven does not have yet on an outer ring (radius 11). Returns how many. */
+    static int placeMissing(ServerLevel lvl, BlockPos spawn, java.util.Set<String> placed) {
+        Type[] t = Type.values();
+        int n = 0;
+        for (int i = 0; i < t.length; i++) {
+            if (placed.contains(t[i].id())) continue;
+            double a = Math.PI * 2 * i / t.length + 0.2;
+            int x = spawn.getX() + (int) Math.round(Math.cos(a) * 11), z = spawn.getZ() + (int) Math.round(Math.sin(a) * 11);
+            lvl.getChunk(x >> 4, z >> 4);   // load it, so the heightmap is real and the entities are saved with it
+            int y = lvl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            place(lvl, t[i], new BlockPos(x, Math.max(y, spawn.getY()), z));
+            placed.add(t[i].id());
+            dev.nxile.Nxile.LOG.info("[nxile-haven] placed new station {} at {} {} {}", t[i].id(), x, Math.max(y, spawn.getY()), z);
+            n++;
+        }
+        return n;
+    }
+
     public static void place(ServerLevel lvl, Type t, BlockPos at) {
         remove(lvl, t);
         String tags = "Tags:[\"" + TAG + "\",\"nxst_" + t.id() + "\"]";
@@ -76,13 +98,10 @@ public final class Stations {
     }
 
     public static int remove(ServerLevel lvl, Type t) {
-        int n = 0;
-        for (Entity e : lvl.getAllEntities())
-            if (e.getTags().contains("nxst_" + t.id())) {
-                e.discard();
-                n++;
-            }
-        return n;
+        List<Entity> old = new ArrayList<>();
+        for (Entity e : lvl.getAllEntities()) if (e.getTags().contains("nxst_" + t.id())) old.add(e);
+        old.forEach(Entity::discard);
+        return old.size();
     }
 
     static Type typeOf(Entity e) {
@@ -97,20 +116,22 @@ public final class Stations {
                 p.sendSystemMessage(Component.literal("Wallet: " + Coins.format(Coins.balance(p)) + ".").withStyle(ChatFormatting.GRAY));
             }
             case RIFTS -> riftBoard(p);
-            case WARDROBE -> {
-                if (p.isShiftKeyDown()) Wardrobe.showOdds(p);
-                else Wardrobe.pull(p);
-            }
+            case WARDROBE -> banner(p, "wardrobe");
+            case COMPANIONS -> banner(p, "companions");
+            case PREMIUM -> banner(p, "premium");
             case STABLE -> Mounts.offer(p);
-            case FARM -> FarmRealm.visit(p);
+            case FARM -> FarmRealm.board(p);
             case WILDS -> wilds(p, p.isShiftKeyDown());
-            case ARMORY -> {
-                if (p.isShiftKeyDown()) Armory.showOdds(p);
-                else Armory.pull(p);
-            }
+            case ARMORY -> banner(p, "armory");
             case GUILD -> p.sendSystemMessage(Component.literal("The Guild Hall is a placeholder. Guilds (found, join, leave; weekly guild goals) come in a later phase. For now, party up with /ftbteams.")
                     .withStyle(ChatFormatting.GRAY));
         }
+    }
+
+    /** Banner stations: click pulls once, sneak-click shows the odds with [Pull x1] [Pull x10]. */
+    private static void banner(ServerPlayer p, String id) {
+        if (p.isShiftKeyDown()) Banners.showOdds(p, id);
+        else Banners.pull(p, id, 1);
     }
 
     static void riftBoard(ServerPlayer p) {

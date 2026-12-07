@@ -41,6 +41,8 @@ public final class Haven extends SavedData {
 
     boolean built;
     BlockPos spawn = new BlockPos(0, BASE_Y + 2, 0);
+    /** Station types already placed in this Haven (newer types get placed once on the next start). */
+    final java.util.Set<String> stations = new java.util.HashSet<>();
 
     private static Paste job;
 
@@ -52,6 +54,12 @@ public final class Haven extends SavedData {
         Haven h = new Haven();
         h.built = tag.getBoolean("built");
         if (tag.contains("spawn")) h.spawn = BlockPos.of(tag.getLong("spawn"));
+        if (tag.contains("stations")) {
+            for (net.minecraft.nbt.Tag t : tag.getList("stations", net.minecraft.nbt.Tag.TAG_STRING)) h.stations.add(t.getAsString());
+        } else if (h.built) {
+            // Havens built before this list existed have the first eight stations
+            for (String id : new String[]{"bank", "rifts", "wardrobe", "stable", "farm", "wilds", "armory", "guild"}) h.stations.add(id);
+        }
         return h;
     }
 
@@ -59,6 +67,9 @@ public final class Haven extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
         tag.putBoolean("built", built);
         tag.putLong("spawn", spawn.asLong());
+        net.minecraft.nbt.ListTag st = new net.minecraft.nbt.ListTag();
+        for (String id : stations) st.add(net.minecraft.nbt.StringTag.valueOf(id));
+        tag.put("stations", st);
         return tag;
     }
 
@@ -73,6 +84,14 @@ public final class Haven extends SavedData {
     // ------------------------------------------------------------------ building
 
     public void startBuild(MinecraftServer server) {
+        if (built) {
+            ServerLevel l = server.getLevel(DIM);
+            if (l != null && Stations.placeMissing(l, spawn, stations) > 0) {
+                setDirty();
+                server.overworld().getDataStorage().save();   // saved now, so a crash can't place them twice
+            }
+            if (l != null) Portals.placeMissing(l, spawn);
+        }
         if (built || job != null) return;
         ServerLevel lvl = server.getLevel(DIM);
         if (lvl == null) {
@@ -126,6 +145,8 @@ public final class Haven extends SavedData {
         built = true;
         setDirty();
         Stations.placeDefaults(lvl, spawn);
+        for (Stations.Type t : Stations.Type.values()) stations.add(t.id());
+        Portals.placeMissing(lvl, spawn);
         Nxile.LOG.info("[nxile-haven] ready, spawn {}", spawn.toShortString());
         for (ServerPlayer p : lvl.getServer().getPlayerList().getPlayers()) HavenEvents.firstVisit(p);
     }
