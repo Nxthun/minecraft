@@ -113,7 +113,10 @@ public final class Stations {
         switch (t) {
             case BANK -> {
                 NxCommands.claimDaily(p);
-                p.sendSystemMessage(Component.literal("Wallet: " + Coins.format(Coins.balance(p)) + ".").withStyle(ChatFormatting.GRAY));
+                p.sendSystemMessage(Component.literal("Wallet: " + Coins.format(Coins.balance(p)) + ". ").withStyle(ChatFormatting.GRAY)
+                        .append(Component.literal("[Treasury shop]").withStyle(st -> st.withColor(ChatFormatting.GREEN)
+                                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/nxile shop"))
+                                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Sell rare finds, boss parts and rare fish to the treasury"))))));
             }
             case RIFTS -> riftBoard(p);
             case WARDROBE -> banner(p, "wardrobe");
