@@ -93,4 +93,18 @@ check "farm arch back at its old spot" "portal farm at ${PX[farm]}, ${PY[farm]},
 check "standing in the arch after the move did not send A off" "nxile:haven" "$(dimof $A)"
 R "execute as $A run hub" >/dev/null; sleep 3
 check "/hub to the Haven spawn does not trigger an arch" "nxile:haven" "$(dimof $A)"
+# the Farm Realm sign text has an apostrophe ("a friend's"): placing it again must still make the sign (it broke the SNBT before)
+fp=$(R "execute in nxile:haven run data get entity @e[tag=nxst_farm,type=interaction,limit=1] Pos" | grep "entity data" | grep -o '\[.*\]' | tr -d '[]d ' )
+if [ -n "$fp" ]; then
+  IFS=, read fx fy fz <<< "$fp"
+  # the station goes where A stands: wait until A is really there, or the station would land elsewhere
+  R "execute in nxile:haven run tp $A $fx $fy $fz" >/dev/null; at=""
+  for i in $(seq 1 15); do at=$(R "data get entity $A Pos" | grep "entity data" | grep -o '\[.*\]' | tr -d '[]d '); [ "$at" = "$fp" ] && break; sleep 1; done
+  if [ "$at" = "$fp" ]; then
+    R "execute as $A at $A run nxile haven station farm" >/dev/null; sleep 1
+    check "re-placed Farm Realm sign shows its text" "visit a friend" "$(R "execute in nxile:haven run data get entity @e[tag=nxst_farm,type=text_display,limit=1] text")"
+    check "the Farm Realm station stayed where it was" "$fp" "$(R "execute in nxile:haven run data get entity @e[tag=nxst_farm,type=interaction,limit=1] Pos" | grep "entity data" | grep -o '\[.*\]' | tr -d '[]d ')"
+  else echo "FAIL A never reached the Farm Realm station at $fp (at $at): sign not re-placed"; FAILS=$((FAILS+1)); fi
+  R "execute as $A run hub" >/dev/null; sleep 2
+else echo "FAIL no Farm Realm station found to re-place"; FAILS=$((FAILS+1)); fi
 echo "done: $FAILS failed check(s)"
