@@ -1,0 +1,39 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cactus",
+    "minecraft:melon_stem",
+    {
+      "id": "farmersdelight:tomatoes",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:budding_tomatoes",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:tomatoes_on_rope",
+      "required": false
+    },
+    {
+      "id": "expandeddelight:chili_pepper_crop",
+      "required": false
+    },
+    {
+      "id": "expandeddelight:peanut_crop",
+      "required": false
+    },
+    {
+      "id": "mynethersdelight:bullet_pepper",
+      "required": false
+    },
+    {
+      "id": "vinery:savanna_grape_bush_red",
+      "required": false
+    },
+    {
+      "id": "vinery:savanna_grape_bush_white",
+      "required": false
+    }
+  ]
+}

@@ -26,6 +26,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 
 /** Haven and farm realm hooks: build on start, first join lands in the Haven, protection, stations, /hub. */
@@ -199,6 +200,13 @@ public final class HavenEvents {
         else if (dim == FarmRealm.DIM && e.getSource().getEntity() instanceof Player) e.setCanceled(true);
     }
 
+    /** No lightning in a farm plot locked to clear sky (Serene Seasons also hooks isRainingAt, so check the bolt itself). */
+    @SubscribeEvent
+    public static void onFarmLightning(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
+        if (e.getEntity() instanceof net.minecraft.world.entity.LightningBolt && e.getLevel() instanceof ServerLevel sl
+                && FarmRealm.clearAt(sl, e.getEntity().blockPosition())) e.setCanceled(true);
+    }
+
     /** Arrows and other indirect hits on animals in someone else's plot. */
     @SubscribeEvent
     public static void onFarmAnimalHurt(LivingIncomingDamageEvent e) {
@@ -339,7 +347,23 @@ public final class HavenEvents {
                         .then(Commands.literal("untrust").then(Commands.argument("name", StringArgumentType.word())
                                 .executes(c -> FarmRealm.trust(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "name"), false))))
                         .then(Commands.literal("open").executes(c -> FarmRealm.setOpen(c.getSource().getPlayerOrException(), true)))
-                        .then(Commands.literal("close").executes(c -> FarmRealm.setOpen(c.getSource().getPlayerOrException(), false))))
+                        .then(Commands.literal("close").executes(c -> FarmRealm.setOpen(c.getSource().getPlayerOrException(), false)))
+                        .then(Commands.literal("upgrades").executes(c -> FarmRealm.upgrades(c.getSource().getPlayerOrException())))
+                        .then(Commands.literal("biome").then(Commands.argument("biome", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(FarmRealm.BIOMES.keySet(), b))
+                                .executes(c -> FarmRealm.setBiome(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "biome")))))
+                        .then(Commands.literal("buy").then(Commands.argument("upgrade", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("border", "dig", "greenhouse", "weather"), b))
+                                .executes(c -> FarmRealm.buy(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "upgrade")))))
+                        .then(Commands.literal("weather")
+                                .then(Commands.literal("clear").executes(c -> FarmRealm.setWeather(c.getSource().getPlayerOrException(), true)))
+                                .then(Commands.literal("natural").executes(c -> FarmRealm.setWeather(c.getSource().getPlayerOrException(), false))))
+                        .then(Commands.literal("cropstats").requires(s -> s.hasPermission(2))
+                                .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player()).executes(c -> {
+                                    String m = FarmRealm.cropStats(net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player"));
+                                    c.getSource().sendSuccess(() -> Component.literal(m), false);
+                                    return 1;
+                                }))))
                 .then(Commands.literal("haven").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("setspawn").executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
