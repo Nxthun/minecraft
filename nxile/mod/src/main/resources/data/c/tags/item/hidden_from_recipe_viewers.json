@@ -1,0 +1,27 @@
+{
+ "replace": false,
+ "values": [
+  "nxile:gate_core_farm",
+  "nxile:gate_veil_farm",
+  "nxile:gate_ringa_farm",
+  "nxile:gate_ringb_farm",
+  "nxile:gate_ringc_farm",
+  "nxile:gate_rune0_farm",
+  "nxile:gate_rune1_farm",
+  "nxile:gate_rune2_farm",
+  "nxile:gate_rune3_farm",
+  "nxile:gate_ground_farm",
+  "nxile:gate_glow_farm",
+  "nxile:gate_core_wilds",
+  "nxile:gate_veil_wilds",
+  "nxile:gate_ringa_wilds",
+  "nxile:gate_ringb_wilds",
+  "nxile:gate_ringc_wilds",
+  "nxile:gate_rune0_wilds",
+  "nxile:gate_rune1_wilds",
+  "nxile:gate_rune2_wilds",
+  "nxile:gate_rune3_wilds",
+  "nxile:gate_ground_wilds",
+  "nxile:gate_glow_wilds"
+ ]
+}

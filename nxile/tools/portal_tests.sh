@@ -37,7 +37,7 @@ for t in farm wilds; do
   read SX SZ YAW <<< "$(step ${PF[$t]})"
   R "gamemode spectator $A" "execute in nxile:haven run tp $A $(h $((PX[$t]+SX*9))) $((PY[$t]+3)) $(h $((PZ[$t]+SZ*9))) $YAW 12" >/dev/null; sleep 2; CLA wait-ready --settle 6 >/dev/null
   CLA key F1 >/dev/null; CLA screenshot portal-$t.png >/dev/null; CLA key F1 >/dev/null
-  check "$t arch has its glowing surface and name (2 displays)" "count: 2" "$(R "execute in nxile:haven if entity @e[tag=nxpt_$t]")"
+  check "$t gate has its vortex, halo, shards and name (22 displays)" "count: 22" "$(R "execute in nxile:haven if entity @e[tag=nxpt_$t]")"
 done
 
 echo "=== walk into the Farm Realm arch"
@@ -83,7 +83,7 @@ R "execute in nxile:haven run tp $A $(h $MX) $((PY[farm]+1)) $(h $MZ) $YAW 0" >/
 R "execute as $A run nxile haven portal farm" >/dev/null; sleep 4
 check "admin still in the Haven after moving the arch" "nxile:haven" "$(dimof $A)"
 check "move logged" "placed farm at .* (moved)" "$(grep "nxile-portal\] placed farm" $LOG | tail -1)"
-check "moved farm arch still has its 2 displays" "count: 2" "$(R "execute in nxile:haven if entity @e[tag=nxpt_farm]")"
+check "moved farm gate still has its 22 displays" "count: 22" "$(R "execute in nxile:haven if entity @e[tag=nxpt_farm]")"
 CLA screenshot portal-moved.png >/dev/null
 echo "=== put the farm arch back where it was (the next run starts from the same Haven)"
 case ${PF[farm]} in north) BY=0;; south) BY=180;; east) BY=90;; west) BY=-90;; esac   # stand facing away from the arch's front
