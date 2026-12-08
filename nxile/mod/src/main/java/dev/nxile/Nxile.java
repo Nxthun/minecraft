@@ -11,9 +11,19 @@ import org.slf4j.Logger;
 public final class Nxile {
     public static final String MODID = "nxile";
     public static final Logger LOG = LogUtils.getLogger();
+    /** Display-only items (the Haven gate vortex and halo models); hidden from recipe viewers, never given out. */
+    public static final net.neoforged.neoforge.registries.DeferredRegister.Items ITEMS = net.neoforged.neoforge.registries.DeferredRegister.createItems(MODID);
+
+    static {
+        for (String g : new String[]{"farm", "wilds"}) {
+            for (String part : new String[]{"core", "veil", "ringa", "ringb", "ringc", "rune0", "rune1", "rune2", "rune3", "ground", "glow"})
+                ITEMS.registerSimpleItem("gate_" + part + "_" + g);
+        }
+    }
 
     public Nxile(IEventBus modBus, ModContainer container) {
         NxAttachments.REG.register(modBus);
+        ITEMS.register(modBus);
         modBus.addListener(dev.nxile.haven.ShopNet::register);
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> { AttributeCaps.apply(); UltimineGate.install(); }));
         LOG.info("Nxile loaded");
