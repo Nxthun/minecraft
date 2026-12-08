@@ -20,11 +20,6 @@
 	quest_links: [ ]
 	quests: [
 		{
-			dependencies: [
-				"0B2DEA16075AAA6C"
-				"1CB99ED122C09615"
-				"267CAA9E6F1A31D2"
-			]
 			id: "1DC970C582A4E7FB"
 			rewards: [
 				{
