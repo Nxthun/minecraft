@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:wheat",
+    "minecraft:carrots",
+    "minecraft:beetroots",
+    "minecraft:torchflower_crop",
+    "minecraft:pitcher_crop",
+    {
+      "id": "farmersdelight:cabbages",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:onions",
+      "required": false
+    },
+    {
+      "id": "expandeddelight:asparagus_crop",
+      "required": false
+    }
+  ]
+}

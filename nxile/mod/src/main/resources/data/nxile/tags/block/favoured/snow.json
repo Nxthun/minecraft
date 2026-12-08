@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:potatoes",
+    "minecraft:sweet_berry_bush",
+    "minecraft:pumpkin_stem",
+    {
+      "id": "expandeddelight:sweet_potato_crop",
+      "required": false
+    },
+    {
+      "id": "vinery:taiga_grape_bush_red",
+      "required": false
+    },
+    {
+      "id": "vinery:taiga_grape_bush_white",
+      "required": false
+    }
+  ]
+}

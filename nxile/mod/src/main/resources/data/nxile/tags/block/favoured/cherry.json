@@ -1,0 +1,27 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cocoa",
+    "minecraft:cave_vines",
+    {
+      "id": "vinery:grapevine_stem",
+      "required": false
+    },
+    {
+      "id": "vinery:red_grape_bush",
+      "required": false
+    },
+    {
+      "id": "vinery:white_grape_bush",
+      "required": false
+    },
+    {
+      "id": "vinery:jungle_grape_bush_red",
+      "required": false
+    },
+    {
+      "id": "vinery:jungle_grape_bush_white",
+      "required": false
+    }
+  ]
+}
