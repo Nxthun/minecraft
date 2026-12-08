@@ -57,9 +57,16 @@ public final class Stations {
 
     private Stations() {}
 
-    static void placeDefaults(ServerLevel lvl, BlockPos spawn) {
+    /** fixed: spots the town gives for some types ({type id: [x,y,z]}, Haven coordinates); the rest ring the spawn. */
+    static void placeDefaults(ServerLevel lvl, BlockPos spawn, net.minecraft.nbt.CompoundTag fixed) {
         Type[] t = Type.values();
         for (int i = 0; i < t.length; i++) {
+            int[] f = fixed.getIntArray(t[i].id());
+            if (f.length >= 3) {
+                lvl.getChunk(f[0] >> 4, f[2] >> 4);   // loaded, so the entities are saved with it
+                place(lvl, t[i], new BlockPos(f[0], f[1], f[2]));
+                continue;
+            }
             double a = Math.PI * 2 * i / t.length;
             int x = spawn.getX() + (int) Math.round(Math.cos(a) * 8), z = spawn.getZ() + (int) Math.round(Math.sin(a) * 8);
             int y = lvl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
@@ -92,7 +99,7 @@ public final class Stations {
         Rifts.spawnNbt(lvl, "{id:\"minecraft:block_display\"," + tags + ",block_state:{Name:\"" + t.block + "\"},"
                 + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-0.4f,0f,-0.4f],scale:[0.8f,0.8f,0.8f]}}", x, y, z);
         Rifts.spawnNbt(lvl, "{id:\"minecraft:text_display\"," + tags + ",billboard:\"center\",text:'" + labelJson(t).replace("\\", "\\\\").replace("'", "\\'") + "',"
-                + "background:1073741824}", x, y + 1.6, z);
+                + "line_width:100,background:1073741824}", x, y + 1.6, z);   // narrow: stations stand 3 blocks apart in the town
         Rifts.spawnNbt(lvl, "{id:\"minecraft:interaction\"," + tags + ",width:1.2f,height:1.4f,response:1b}", x, y, z);
     }
 

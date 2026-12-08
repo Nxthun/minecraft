@@ -31,9 +31,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * The Haven hub dimension. On first start it pastes {@code <world>/nxile/haven.schem} (Sponge v2 or v3; the
- * placeholder town is kept out of the public repo) a slice per tick, or builds a small plaza when the file is
- * missing (singleplayer). Then it places the service stations around the spawn.
+ * The Haven hub dimension. On first start it pastes {@code <world>/nxile/haven.schem} (Sponge v2 or v3, made with
+ * tools/prep_haven.py; the town is kept out of the public repo, see CREDITS.md) a slice per tick, or builds a
+ * small plaza when the file is missing (singleplayer). Then it places the service stations around the spawn.
  */
 public final class Haven extends SavedData {
     public static final ResourceKey<Level> DIM = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(Nxile.MODID, "haven"));
@@ -111,7 +111,7 @@ public final class Haven extends SavedData {
             Nxile.LOG.info("[nxile-haven] no {}; building the fallback plaza", file);
         }
         buildPlaza(lvl);
-        finish(lvl, new BlockPos(0, BASE_Y + 1, 0));
+        finish(lvl, new BlockPos(0, BASE_Y + 1, 0), new CompoundTag());
     }
 
     /** Called every server tick while a paste runs. */
@@ -126,26 +126,34 @@ public final class Haven extends SavedData {
             job.release();
             job = null;
             buildPlaza(lvl);
-            finish(lvl, new BlockPos(0, BASE_Y + 1, 0));
+            finish(lvl, new BlockPos(0, BASE_Y + 1, 0), new CompoundTag());
             return;
         }
         if (done) {
             ServerLevel lvl = job.lvl;
             job.release();
-            Nxile.LOG.info("[nxile-haven] paste done: {} blocks in {} ticks", job.placed, job.ticks);
-            BlockPos centre = new BlockPos(0, 0, 0);
-            int top = lvl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, centre.getX(), centre.getZ());
+            Nxile.LOG.info("[nxile-haven] paste done: {} blocks, {} block entities in {} ticks", job.placed, job.entities, job.ticks);
+            BlockPos sp;
+            if (job.spawn != null) {   // the town's own spawn, from tools/prep_haven.py --spawn
+                sp = new BlockPos(job.ox + job.spawn[0], BASE_Y + job.spawn[1], job.oz + job.spawn[2]);
+            } else {
+                int top = lvl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 0, 0);
+                sp = new BlockPos(0, Math.max(top, BASE_Y + 1), 0);
+            }
+            CompoundTag layout = job.layout();
             job = null;
-            finish(lvl, new BlockPos(0, Math.max(top, BASE_Y + 1), 0));
+            finish(lvl, sp, layout);
         }
     }
 
-    private void finish(ServerLevel lvl, BlockPos sp) {
+    /** layout: the town's own station and portal spots (Haven coordinates, see Paste.layout); others go on the ring. */
+    private void finish(ServerLevel lvl, BlockPos sp, CompoundTag layout) {
         spawn = sp;
         built = true;
         setDirty();
-        Stations.placeDefaults(lvl, spawn);
+        Stations.placeDefaults(lvl, spawn, layout.getCompound("stations"));
         for (Stations.Type t : Stations.Type.values()) stations.add(t.id());
+        Portals.placeFixed(lvl, layout.getCompound("portals"));
         Portals.placeMissing(lvl, spawn);
         Nxile.LOG.info("[nxile-haven] ready, spawn {}", spawn.toShortString());
         for (ServerPlayer p : lvl.getServer().getPlayerList().getPlayers()) HavenEvents.firstVisit(p);
@@ -170,14 +178,23 @@ public final class Haven extends SavedData {
         job = null;
     }
 
-    /** A Sponge schematic pasted bottom-up, a time slice per tick, with its chunks force-loaded while it runs. */
+    /**
+     * A Sponge schematic pasted one chunk column at a time (a time slice per tick; only the chunk being pasted is
+     * force-loaded, so a big town never holds hundreds of chunks), then that chunk's block entities (sign text,
+     * banner patterns; never container items or loot tables, so the Haven can't be looted).
+     */
     static final class Paste {
         final ServerLevel lvl;
         final int w, h, l;
         final BlockState[] palette;
-        final byte[] data;
+        final short[] cells;
         final int ox, oz;
-        int pos, index, placed, ticks;
+        /** spawn inside the schematic (Metadata.NxileSpawn), or null */
+        final int[] spawn;
+        /** Metadata: NxileSpawn, NxileStations {type: [x,y,z]}, NxilePortals {type: [x,y,z,facing]} (schematic coordinates) */
+        final CompoundTag meta;
+        final java.util.Map<Long, java.util.List<CompoundTag>> blockEntities = new java.util.HashMap<>();
+        int chunk = -1, y, placed, entities, ticks;
         final int minCx, maxCx, minCz, maxCz;
 
         Paste(ServerLevel lvl, Path file) throws Exception {
@@ -187,13 +204,37 @@ public final class Haven extends SavedData {
             w = s.getShort("Width") & 0xFFFF;
             h = s.getShort("Height") & 0xFFFF;
             l = s.getShort("Length") & 0xFFFF;
-            CompoundTag pal;
+            CompoundTag pal, blocks;
+            byte[] data;
             if (s.contains("Blocks")) {          // v3
-                pal = s.getCompound("Blocks").getCompound("Palette");
-                data = s.getCompound("Blocks").getByteArray("Data");
+                blocks = s.getCompound("Blocks");
+                pal = blocks.getCompound("Palette");
+                data = blocks.getByteArray("Data");
             } else {                              // v2
+                blocks = s;
                 pal = s.getCompound("Palette");
                 data = s.getByteArray("BlockData");
+            }
+            meta = s.getCompound("Metadata");
+            int[] sp = meta.getIntArray("NxileSpawn");
+            spawn = sp.length == 3 ? sp : null;
+            // varints -> one palette index per cell, so chunks can be pasted in any order
+            cells = new short[w * h * l];
+            for (int i = 0, pos = 0; i < cells.length; i++) {
+                int v = 0, shift = 0, b;
+                do {
+                    b = data[pos++];
+                    v |= (b & 0x7F) << shift;
+                    shift += 7;
+                } while ((b & 0x80) != 0);
+                cells[i] = (short) v;
+            }
+            net.minecraft.nbt.ListTag bes = blocks.getList("BlockEntities", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            for (int i = 0; i < bes.size(); i++) {
+                CompoundTag e = bes.getCompound(i);
+                int[] p = e.getIntArray("Pos");
+                if (p.length != 3 || p[0] < 0 || p[1] < 0 || p[2] < 0 || p[0] >= w || p[1] >= h || p[2] >= l) continue;
+                blockEntities.computeIfAbsent(ChunkPos.asLong((-w / 2 + p[0]) >> 4, (-l / 2 + p[2]) >> 4), k -> new java.util.ArrayList<>()).add(e);
             }
             int max = 0;
             for (String k : pal.getAllKeys()) max = Math.max(max, pal.getInt(k));
@@ -223,39 +264,88 @@ public final class Haven extends SavedData {
             maxCx = (ox + w - 1) >> 4;
             minCz = oz >> 4;
             maxCz = (oz + l - 1) >> 4;
-            for (int cx = minCx; cx <= maxCx; cx++)
-                for (int cz = minCz; cz <= maxCz; cz++) lvl.setChunkForced(cx, cz, true);
         }
+
+        int chunks() { return (maxCx - minCx + 1) * (maxCz - minCz + 1); }
 
         /** @return true when finished. */
         boolean step() {
             ticks++;
             long until = System.nanoTime() + 25_000_000L;
-            int total = w * h * l;
             BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-            while (index < total) {
-                int v = 0, shift = 0, b;
-                do {
-                    b = data[pos++];
-                    v |= (b & 0x7F) << shift;
-                    shift += 7;
-                } while ((b & 0x80) != 0);
-                int i = index++;
-                BlockState st = v < palette.length ? palette[v] : null;
-                if (st != null && !st.isAir()) {
-                    int x = i % w, z = (i / w) % l, y = i / (w * l);
-                    m.set(ox + x, BASE_Y + y, oz + z);
-                    lvl.setBlock(m, st, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-                    placed++;
+            int span = maxCx - minCx + 1;
+            while (true) {
+                if (chunk < 0 || y >= h) {             // next chunk column
+                    if (chunk >= 0) finishChunk();
+                    if (++chunk >= chunks()) return true;
+                    y = 0;
+                    lvl.setChunkForced(minCx + chunk % span, minCz + chunk / span, true);
                 }
-                if ((i & 1023) == 0 && System.nanoTime() > until) return false;
+                int cx = minCx + chunk % span, cz = minCz + chunk / span;
+                int x0 = Math.max(0, (cx << 4) - ox), x1 = Math.min(w - 1, (cx << 4) + 15 - ox);
+                int z0 = Math.max(0, (cz << 4) - oz), z1 = Math.min(l - 1, (cz << 4) + 15 - oz);
+                for (int z = z0; z <= z1; z++)
+                    for (int x = x0; x <= x1; x++) {
+                        int v = cells[(y * l + z) * w + x] & 0xFFFF;
+                        BlockState st = v < palette.length ? palette[v] : null;
+                        if (st != null && !st.isAir()) {
+                            m.set(ox + x, BASE_Y + y, oz + z);
+                            lvl.setBlock(m, st, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                            placed++;
+                        }
+                    }
+                y++;
+                if (System.nanoTime() > until) return false;
             }
-            return true;
+        }
+
+        /** The finished chunk's block entities, then let it unload. */
+        private void finishChunk() {
+            int span = maxCx - minCx + 1;
+            int cx = minCx + chunk % span, cz = minCz + chunk / span;
+            for (CompoundTag e : blockEntities.getOrDefault(ChunkPos.asLong(cx, cz), java.util.List.of())) {
+                int[] p = e.getIntArray("Pos");
+                BlockPos at = new BlockPos(ox + p[0], BASE_Y + p[1], oz + p[2]);
+                net.minecraft.world.level.block.entity.BlockEntity be = lvl.getBlockEntity(at);
+                if (be == null) continue;
+                CompoundTag d = e.contains("Data") ? e.getCompound("Data").copy() : e.copy();   // v3 : v2
+                for (String k : new String[]{"Pos", "Id", "id", "x", "y", "z", "Items", "LootTable", "LootTableSeed", "Book", "item", "RecordItem"}) d.remove(k);
+                try {
+                    be.loadWithComponents(d, lvl.registryAccess());
+                    be.setChanged();
+                    BlockState st = lvl.getBlockState(at);
+                    lvl.sendBlockUpdated(at, st, st, Block.UPDATE_CLIENTS);
+                    entities++;
+                } catch (Exception ex) {
+                    Nxile.LOG.warn("[nxile-haven] block entity at {} skipped: {}", at.toShortString(), ex.toString());
+                }
+            }
+            lvl.setChunkForced(cx, cz, false);
+        }
+
+        /** The station and portal spots from the metadata, moved to Haven coordinates (y as stored, plus BASE_Y). */
+        CompoundTag layout() {
+            CompoundTag out = new CompoundTag();
+            for (String k : new String[]{"stations", "portals"}) {
+                CompoundTag in = meta.getCompound(k.equals("stations") ? "NxileStations" : "NxilePortals"), o = new CompoundTag();
+                for (String t : in.getAllKeys()) {
+                    int[] a = in.getIntArray(t).clone();
+                    if (a.length < 3) continue;
+                    a[0] += ox;
+                    a[1] += BASE_Y;
+                    a[2] += oz;
+                    o.putIntArray(t, a);
+                }
+                out.put(k, o);
+            }
+            return out;
         }
 
         void release() {
-            for (int cx = minCx; cx <= maxCx; cx++)
-                for (int cz = minCz; cz <= maxCz; cz++) lvl.setChunkForced(cx, cz, false);
+            if (chunk >= 0 && chunk < chunks()) {
+                int span = maxCx - minCx + 1;
+                lvl.setChunkForced(minCx + chunk % span, minCz + chunk / span, false);
+            }
         }
     }
 

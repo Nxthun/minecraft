@@ -84,6 +84,9 @@ public final class Portals extends SavedData {
     /** Placed portals: type -> base block (centre of the plinth, ground level) and the way it faces. */
     private final Map<Type, BlockPos> base = new HashMap<>();
     private final Map<Type, Direction> facing = new HashMap<>();
+    /** The town's own spot per type (from the schematic layout): `auto` puts an arch back there. */
+    private final Map<Type, BlockPos> home = new HashMap<>();
+    private final Map<Type, Direction> homeFacing = new HashMap<>();
 
     public static Portals get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(Portals::new, Portals::load, null), "nxile_portals");
@@ -97,6 +100,16 @@ public final class Portals extends SavedData {
                 Type ty = Type.valueOf(c.getString("type"));
                 p.base.put(ty, BlockPos.of(c.getLong("pos")));
                 p.facing.put(ty, Direction.from2DDataValue(c.getInt("facing")));
+            } catch (IllegalArgumentException ignored) {
+                // a type that no longer exists
+            }
+        }
+        for (Tag t : tag.getList("homes", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            try {
+                Type ty = Type.valueOf(c.getString("type"));
+                p.home.put(ty, BlockPos.of(c.getLong("pos")));
+                p.homeFacing.put(ty, Direction.from2DDataValue(c.getInt("facing")));
             } catch (IllegalArgumentException ignored) {
                 // a type that no longer exists
             }
@@ -115,10 +128,35 @@ public final class Portals extends SavedData {
             l.add(c);
         });
         tag.put("portals", l);
+        ListTag h = new ListTag();
+        home.forEach((t, pos) -> {
+            CompoundTag c = new CompoundTag();
+            c.putString("type", t.name());
+            c.putLong("pos", pos.asLong());
+            c.putInt("facing", homeFacing.get(t).get2DDataValue());
+            h.add(c);
+        });
+        tag.put("homes", h);
         return tag;
     }
 
     // ---------------------------------------------------------------- placing
+
+    /** After the paste: the town's own portal spots ({type id: [x,y,z,facing]}, floor block, facing as a 2D data value). */
+    static void placeFixed(ServerLevel lvl, net.minecraft.nbt.CompoundTag fixed) {
+        Portals ps = get(lvl.getServer());
+        for (Type t : Type.values()) {
+            int[] a = fixed.getIntArray(t.id());
+            if (a.length < 4 || ps.base.containsKey(t)) continue;
+            BlockPos at = new BlockPos(a[0], a[1], a[2]);
+            Direction f = Direction.from2DDataValue(a[3]);
+            ps.home.put(t, at);
+            ps.homeFacing.put(t, f);
+            ps.build(lvl, t, at, f);
+            Nxile.LOG.info("[nxile-portal] placed {} at {} facing {} (town spot)", t.id(), at.toShortString(), f);
+        }
+        lvl.getServer().overworld().getDataStorage().save();
+    }
 
     /** On start: any portal type not placed yet goes on a clear spot near the Haven spawn. */
     static void placeMissing(ServerLevel lvl, BlockPos spawn) {
@@ -166,6 +204,16 @@ public final class Portals extends SavedData {
         BlockPos old = ps.base.get(t);
         Direction oldF = ps.facing.get(t);
         ps.remove(lvl, t);
+        BlockPos h = ps.home.get(t);
+        boolean free = h != null;
+        for (Map.Entry<Type, BlockPos> o : ps.base.entrySet())
+            if (h != null && Math.abs(o.getValue().getX() - h.getX()) < 9 && Math.abs(o.getValue().getZ() - h.getZ()) < 9) free = false;
+        if (free) {   // a town: its own spot, the search would pick an alley or clear a fallback through the buildings
+            ps.build(lvl, t, h, ps.homeFacing.get(t));
+            Nxile.LOG.info("[nxile-portal] placed {} at {} facing {} (auto, town spot, was {} {})", t.id(), h.toShortString(),
+                    ps.homeFacing.get(t), old == null ? "-" : old.toShortString(), oldF);
+            return t.title + " portal placed at " + h.toShortString() + ", its town spot.";
+        }
         BlockPos at = ps.findSpot(lvl, spawn, t);
         Direction f = towards(at, spawn);
         ps.build(lvl, t, at, f);
@@ -208,7 +256,7 @@ public final class Portals extends SavedData {
                 if (Math.abs(b.getY() - spawn.getY()) > 6) continue;
                 boolean near = false;
                 for (BlockPos o : base.values()) if (o.distSqr(b) < 144) near = true;
-                if (near || !clear(lvl, b, towards(b, spawn)) || !walkwayClear(lvl, b, spawn)) continue;
+                if (near || !clear(lvl, b, towards(b, spawn)) || !approachClear(lvl, b, towards(b, spawn)) || !walkwayClear(lvl, b, spawn)) continue;
                 return b;
             }
         // nothing clear: each type gets its own side of the spawn (east, west, south, ...) and the space is cleared
@@ -222,6 +270,29 @@ public final class Portals extends SavedData {
             if (!near) return b;
         }
         return spawn.relative(Direction.EAST, 14 + 12 * type.ordinal()).below();
+    }
+
+    /** Players can walk up to the arch: 3 wide, 2 to 4 blocks in front, solid dry ground within a block of the
+     *  plinth and two blocks of head room (in a town the footprint can be clear while a fountain or wall is in front). */
+    private static boolean approachClear(ServerLevel lvl, BlockPos b, Direction f) {
+        Direction r = f.getClockWise();
+        for (int w = -1; w <= 1; w++)
+            for (int d = 2; d <= 4; d++) {
+                BlockPos g = b.relative(r, w).relative(f, d);
+                boolean ok = false;
+                for (int dy = -1; dy <= 1 && !ok; dy++) {
+                    BlockPos fl = g.above(dy);
+                    ok = lvl.getBlockState(fl).isSolid() && lvl.getFluidState(fl.above()).isEmpty()
+                            && passable(lvl, fl.above()) && passable(lvl, fl.above(2));
+                }
+                if (!ok) return false;
+            }
+        return true;
+    }
+
+    private static boolean passable(ServerLevel lvl, BlockPos p) {
+        BlockState s = lvl.getBlockState(p);
+        return (s.isAir() || s.canBeReplaced()) && s.getFluidState().isEmpty();
     }
 
     private static boolean clear(ServerLevel lvl, BlockPos b, Direction f) {
