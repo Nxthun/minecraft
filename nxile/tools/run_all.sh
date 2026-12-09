@@ -12,7 +12,7 @@ for f in glob.glob("server/world/ftbessentials/playerdata/*.snbt"):
     if t!=s: open(f,"w").write(t)
 PY
 }
-down; rm -rf server/world/dimensions/nxile/farm_realm server/world/data/nxile_farm_realm.dat server/config/nxile/banners.json server/config/nxile/shop.json
+down; rm -rf server/world/dimensions/nxile/farm_realm server/world/data/nxile_farm_realm.dat server/config/nxile/banners.json server/config/nxile/shop.json server/config/nxile/rifts.json
 NAME=NxileTestA bash ingame_check.sh up > up.log 2>&1; echo "## portal (up: $(tail -1 up.log))"; bash portal_tests.sh > portal.log 2>&1; clean portal.log | grep -v "^PASS"; echo "portal PASS: $(grep -c ^PASS portal.log)"
 echo "## gacha"; bash gacha_tests.sh > gacha.log 2>&1; clean gacha.log | grep -v "^PASS"; echo "gacha PASS: $(grep -c ^PASS gacha.log)"
 grep -h "nxile-farm\] plot\|unknown item\|loaded 4 banners" server/logs/latest.log | cut -c60-200
@@ -21,4 +21,5 @@ grep -h "nxile-farm\] plot" server/logs/latest.log | cut -c60-200
 down; clear_back; NAME=NxileTestA bash ingame_check.sh up > up.log 2>&1; echo "## party/wallet (up: $(tail -1 up.log))"; SKIP_DAILY=1 bash party_tests.sh > party.log 2>&1; clean party.log | grep -v "^PASS"; echo "party PASS: $(grep -c ^PASS party.log)"
 echo "## travel/ultimine/graves"; bash travel_tests.sh > travel.log 2>&1; clean travel.log | grep -v "^PASS"; echo "travel PASS: $(grep -c ^PASS travel.log)"
 echo "## combat (roll, Better Combat, Iron's scroll)"; bash combat_tests.sh > combat.log 2>&1; clean combat.log | grep -v "^PASS"; echo "combat PASS: $(grep -c ^PASS combat.log)"
+echo "## rifts (contents per rank)"; bash rift_tests.sh > rift.log 2>&1; clean rift.log | grep -v "^PASS"; echo "rift PASS: $(grep -c ^PASS rift.log)"
 down; echo "all stopped"

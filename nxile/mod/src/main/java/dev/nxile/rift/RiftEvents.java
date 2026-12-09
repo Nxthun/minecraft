@@ -86,6 +86,9 @@ public final class RiftEvents {
     public static void onDeath(LivingDeathEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !inRift(p)) return;
         e.setCanceled(true);
+        var src = e.getSource();
+        Nxile.LOG.info("[nxile-rift] {} overwhelmed by {} ({})", p.getGameProfile().getName(), src.getMsgId(),
+                src.getEntity() != null ? net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(src.getEntity().getType()) : "no attacker");
         p.setHealth(p.getMaxHealth() / 2);
         p.removeAllEffects();
         p.clearFire();
@@ -136,6 +139,12 @@ public final class RiftEvents {
                                 .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(RiftRanks.RANKS, b))
                                 .executes(c -> openHere(c.getSource().getPlayerOrException(),
                                         com.mojang.brigadier.arguments.StringArgumentType.getString(c, "rank").toUpperCase(java.util.Locale.ROOT)))))
+                .then(Commands.literal("reload").requires(s -> s.hasPermission(2)).executes(c -> {
+                    String err = RiftContent.reload();
+                    if (err == null) c.getSource().sendSuccess(() -> Component.literal("Rift contents reloaded."), true);
+                    else c.getSource().sendFailure(Component.literal(err));
+                    return err == null ? 1 : 0;
+                }))
                 .then(Commands.literal("closeall").requires(s -> s.hasPermission(2)).executes(c -> {
                     Rifts r = Rifts.get(c.getSource().getServer());
                     int n = 0;
