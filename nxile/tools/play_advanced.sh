@@ -49,9 +49,9 @@ shot 01-riftlock "trying a rift above my rank"
 
 note "== coin dupe attempts"
 W0=$(bal)
-R "give $P numismatics:sun 1" >/dev/null; sleep 3
-note "wallet after receiving 1 sun item: $W0 -> $(bal) (sun item left: $(R "clear $P numismatics:sun 0" | grep -o 'Found [0-9]*\|No items'))"
-note "drop coins and pick up again (Q)"; R "give $P numismatics:cog 5" >/dev/null; sleep 2; CLA key q >/dev/null; sleep 3
+R "give $P nxile:nx_coin 4096" >/dev/null; sleep 3
+note "wallet after receiving 1 sun item: $W0 -> $(bal) (sun item left: $(R "clear $P nxile:nx_coin 0" | grep -o 'Found [0-9]*\|No items'))"
+note "drop coins and pick up again (Q)"; R "give $P nxile:nx_coin 320" >/dev/null; sleep 2; CLA key q >/dev/null; sleep 3
 note "wallet now: $(bal)"
 
 note "== claims and griefing"

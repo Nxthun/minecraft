@@ -25,7 +25,7 @@ CLB launch --name $B --server 127.0.0.1:25941 --xmx 6G >/dev/null || echo "FAIL 
 
 echo "=== config"
 check "banners.json written on first start" "banners" "$(ls $S/config/nxile/ 2>&1)"
-check "4 banners loaded, no unknown items" "loaded 4 banners .* (0 unknown items)" "$(grep 'nxile-gacha\] loaded' $LOG | tail -1)"
+check "4 banners loaded, no unknown items" "loaded 4 banners .* (0 unknown items)" "$(grep -a -h 'nxile-gacha\] loaded' $LOG $S/logs/debug.log 2>/dev/null | head -1)"
 check "reload command" "Banners reloaded: armory, companions, wardrobe, premium" "$(R "nxile banner reload")"
 cp $S/config/nxile/banners.json /tmp/nx_banners.bak
 sed -i '0,/"item": "simplyswords:iron_longsword"}/s//"item": "simplyswords:iron_longsword", "dye": "#zz"}/' $S/config/nxile/banners.json
@@ -35,7 +35,7 @@ check "the good config is still live" "Banners reloaded" "$(R "nxile banner relo
 
 echo "=== single pulls, wallet and treasury (A in the Haven)"
 R "execute as $A run hub" "clear $A" "effect give $A resistance 1200 4 true" >/dev/null; sleep 2
-R "give $A numismatics:sun 10" >/dev/null; sleep 1
+R "give $A nxile:nx_coin 8192" "give $A nxile:nx_coin 8192" "give $A nxile:nx_coin 8192" "give $A nxile:nx_coin 8192" "give $A nxile:nx_coin 8192" >/dev/null; sleep 1
 w=$(W $A); t=$(TR); n0=$(glines $A armory)
 R "execute as $A run nxile banner armory pull" >/dev/null; sleep 1
 eq "armory pull takes 128" -128 $(( $(W $A) - w )); w=$(W $A)
@@ -110,7 +110,7 @@ R "execute as $A run nxile banner armory pull" >/dev/null; sleep 1
 eq "no charge outside the Haven" 0 $(( $(W $A) - w ))
 
 echo "=== companion egg: a pet tamed to the puller"
-R "clear $A" "give $A numismatics:crown 4" >/dev/null; sleep 1; w=$(W $A)
+R "clear $A" "give $A nxile:nx_coin 2048" >/dev/null; sleep 1; w=$(W $A)
 R "execute as $A run hub" >/dev/null; sleep 2
 EGG=""
 for i in $(seq 1 14); do   # an egg is rare or better (~32% a pull): 14 pulls miss ~0.5% of the time
@@ -152,7 +152,7 @@ else
 fi
 
 echo "=== premium: rank gate"
-R "execute as $A run hub" "clear $A" "give $A numismatics:sun 2" >/dev/null; sleep 2; w=$(W $A)
+R "execute as $A run hub" "clear $A" "give $A nxile:nx_coin 8192" >/dev/null; sleep 2; w=$(W $A)
 R "execute as $A run nxile banner premium pull" >/dev/null; sleep 1
 PR=$(R "execute as $A run nxile profile" 2>&1 | head -3 | tr '\n' ' ')
 echo "INFO profile: $PR"
@@ -163,7 +163,7 @@ R "execute as $A run nxile banner premium pull" >/dev/null; sleep 1
 eq "premium pull at Rank C+ takes 512" -512 $(( $(W $A) - w ))
 
 echo "=== hidden pity: 120 armory pulls always hold a legendary"
-R "clear $A" "give $A numismatics:sun 4" >/dev/null; sleep 1
+R "clear $A" "give $A nxile:nx_coin 8192" "give $A nxile:nx_coin 8192" >/dev/null; sleep 1
 L0=$(grep -c "nxile-gacha\] $A armory tier 3" $LOG); E0=$(grep -c "nxile-gacha\] $A armory tier [23]" $LOG)
 for i in $(seq 1 12); do R "execute as $A run nxile banner armory pull10" "clear $A" >/dev/null; done; sleep 1
 L=$(( $(grep -c "nxile-gacha\] $A armory tier 3" $LOG) - L0 )); E=$(( $(grep -c "nxile-gacha\] $A armory tier [23]" $LOG) - E0 ))

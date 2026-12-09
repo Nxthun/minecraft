@@ -40,11 +40,11 @@ R "nxile xp $P 5 noncombat" "execute as $P run nxile profile"
 sec "daily claim + treasury (P2)"
 R "execute as $P run nxile daily" "execute as $P run nxile daily"
 R "nxile treasury"
-check "daily pays once (1 cog carried)" "Found 1 matching" "$(R "clear $P numismatics:cog 0")"
-R "clear $P numismatics:sun 0" "clear $P numismatics:crown 0" "clear $P numismatics:cog 0" "clear $P numismatics:sprocket 0" "clear $P numismatics:bevel 0" "clear $P numismatics:spur 0"
+check "daily pays once (1 cog carried)" "Found 1 matching" "$(R "clear $P nxile:nx_coin 0")"
+R "clear $P nxile:nx_coin 0" "clear $P nxile:nx_coin 0" "clear $P nxile:nx_coin 0" "clear $P nxile:nx_coin 0" "clear $P nxile:nx_coin 0" "clear $P nxile:nx_coin 0"
 
 sec "wardrobe (P4)"
-R "give $P numismatics:cog 12"
+R "give $P nxile:nx_coin 768"
 for i in 1 2 3 4 5 6 7 8 9 10; do R "execute as $P run nxile wardrobe" >/dev/null; done
 grep "nxile-gacha" $LOG | tail -10 | sed 's/.*nxile-gacha\] //'
 R "nxile treasury"

@@ -57,7 +57,7 @@ for r in recs:
 sec('UNCRAFTABLE: an ingredient matches no item', sorted(dead))
 
 # 3. economy: coins, nxile items, waystone blocks, things the treasury buys
-eco = sorted(f"{r['id']} -> {r['out']}" for r in recs if r.get('out', '').split(':')[0] in ('numismatics', 'nxile')
+eco = sorted(f"{r['id']} -> {r['out']}" for r in recs if r.get('out', '').split(':')[0] in ('nxile',)
              and r['out'].split(':')[1] in ('spur', 'bevel', 'sprocket', 'cog', 'crown', 'sun') or r.get('out', '').startswith('nxile:'))
 sec('recipes that make coins or nxile items', eco)
 wsre = re.compile(r'^waystones:(([a-z_]+_)?waystone|[a-z_]+_sharestone|[a-z_]+_portstone|warp_plate)$')

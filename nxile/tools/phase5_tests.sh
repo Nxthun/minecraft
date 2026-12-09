@@ -23,11 +23,11 @@ done
 check "owner kills counted (3)" "3" "$(R "data get entity $P SelectedItem.components.\"minecraft:custom_data\".nxile_evolving.kills")"
 
 echo "=== armory"
-R "give $P numismatics:cog 4" >/dev/null
+R "give $P nxile:nx_coin 256" >/dev/null
 R "execute as $P run nxile armory" "execute as $P run nxile armory" >/dev/null
 grep "armory tier" $LOG | tail -2 | sed 's/.*nxile-gacha\] //'
 check "armory pulls logged (2)" "2" "$(grep -c "$P armory tier" $LOG)"
-check "armory took 4 cogs" "No items" "$(R "clear $P numismatics:cog 0")"
+check "armory took 4 cogs" "No items" "$(R "clear $P nxile:nx_coin 0")"
 
 echo "=== rank locks"
 R "execute in minecraft:the_nether run tp $P 0 100 0" >/dev/null; sleep 2
