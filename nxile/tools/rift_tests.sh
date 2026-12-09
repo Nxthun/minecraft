@@ -97,6 +97,12 @@ run_rank(){
   check "$L: boss $BNAME ($BOSS) spawns" "Test passed" "$boss_ok"
   check "$L: the boss is named $BNAME" "boss $BNAME ($BOSS)" "$boss_line"
   check "$L: rift cleared" "1" "$done_"
+  # Phase 16: a clear pays round(base * (1 + 0.25 * modifiers)) rift tokens, base E 1 D 2 C 4 B 7 A 11 S 16
+  local tl tok mods base want; tl=$(tail -n +$((L0+1)) $LOG | grep -a "$A earned [0-9]* rift tokens" | tail -1)
+  tok=$(echo "$tl" | sed -n 's/.* earned \([0-9]*\) rift.*/\1/p'); mods=$(echo "$tl" | sed -n "s/.* for rank $RK with \([0-9]*\) modifiers.*/\1/p")
+  base=$(echo "E1 D2 C4 B7 A11 S16" | tr ' ' '\n' | sed -n "s/^$RK//p")
+  want=$(awk "BEGIN{if (\"$mods\" == \"\") print \"no rank $RK line\"; else print int($base * (1 + 0.25 * $mods) + 0.5)}")
+  eq "$L: the clear paid rift tokens (rank $RK, ${mods:-?} modifiers)" "$want" "$tok"
   check "$L: chest uses loot table $TABLE" "$TABLE" "$(R "$RD data get block $OX $((OY+1)) $OZ LootTable")"
   R "execute as $A run nxile rift leave" >/dev/null; sleep 2
   check "$L: back out of the rift" "overworld" "$(DIM $A)"
@@ -109,7 +115,11 @@ for RK in ${RANKS:-E D C B A S}; do   # RANKS="S" bash rift_tests.sh: one rank
   # the table itself: loot insert reports the stacks it rolled (equal items merge in the chest afterwards): at least 3
   R "$O setblock $X $Y $((Z+4)) minecraft:chest" >/dev/null
   check "$RK: loot table nxile:rift/$rk fills a chest" "Dropped \([3-9]\|1[0-9]\) items" "$(R "$O loot insert $X $Y $((Z+4)) loot nxile:rift/$rk")"
-  echo "INFO chest: $(R "$O data get block $X $Y $((Z+4)) Items" | grep -o 'id: "[a-z_0-9:]*"' | sed 's/id: "//; s/"//' | tr '\n' ' ')"
+  ITEMS=$(R "$O data get block $X $Y $((Z+4)) Items" | grep -o 'id: "[a-z_0-9:]*"' | sed 's/id: "//; s/"//' | tr '\n' ' ')
+  echo "INFO chest: $ITEMS"
+  # Phase 16: boss chests from C up always hold the awakening material(s) of their rank
+  for mat in $(echo "C:rift_ember B:rift_ember B:abyssal_core A:abyssal_core A:sovereign_sigil S:sovereign_sigil" | tr ' ' '\n' | sed -n "s/^$RK://p"); do
+    check "$RK: the chest holds nxile:$mat" "nxile:$mat" "$ITEMS"; done
   R "$O setblock $X $Y $((Z+4)) minecraft:air" >/dev/null
 done
 

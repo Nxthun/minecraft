@@ -131,7 +131,8 @@ public final class Hunter {
                 .append(Component.literal("Rank " + rank(d.level)).withStyle(rankColor(d.level), ChatFormatting.BOLD))
                 .append(Component.literal("  Level " + d.level + "  XP " + next
                         + "\nRested bonus: " + d.rested + "   Non-combat XP left today: " + ncLeft
-                        + "\nDaily streak: " + d.streak + (d.claimDay == day ? " (claimed today)" : " (claim ready: /nxile daily)"))
+                        + "\nDaily streak: " + d.streak + (d.claimDay == day ? " (claimed today)" : " (claim ready: /nxile daily)")
+                        + "\nRift tokens: " + d.tokens)
                         .withStyle(ChatFormatting.GRAY));
     }
 }

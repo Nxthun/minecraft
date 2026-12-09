@@ -3,6 +3,7 @@ package dev.nxile.rift;
 import net.minecraft.world.Difficulty;
 import dev.nxile.Coins;
 import dev.nxile.Hunter;
+import dev.nxile.HunterData;
 import dev.nxile.NxAttachments;
 import dev.nxile.Nxile;
 import dev.nxile.Treasury;
@@ -611,8 +612,14 @@ public final class Rifts extends SavedData {
             int got = Hunter.add(p, xp, Hunter.Source.ADMIN, "Rift clear");
             long paid = t.withdraw(Math.round(spurs * t.payoutFactor()));
             Coins.give(p, paid);
-            p.sendSystemMessage(Component.literal("Rift cleared: +" + got + " Hunter XP, " + Coins.format(paid)
-                    + ". Loot the chest; the rift closes in 2 minutes.").withStyle(ChatFormatting.GOLD));
+            int tok = RiftRanks.tokens(in.rankIdx, in.mods.size());
+            HunterData hd = Hunter.data(p);
+            hd.tokens += tok;
+            p.setData(NxAttachments.HUNTER, hd);
+            Nxile.LOG.info("[nxile-rift] {} earned {} rift tokens (now {}) for rank {} with {} modifiers", p.getGameProfile().getName(),
+                    tok, hd.tokens, in.rank, in.mods.size());
+            p.sendSystemMessage(Component.literal("Rift cleared: +" + got + " Hunter XP, " + Coins.format(paid) + ", +" + tok
+                    + " rift token" + (tok == 1 ? "" : "s") + ". Loot the chest; the rift closes in 2 minutes.").withStyle(ChatFormatting.GOLD));
             p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.6f, 1f);
         }
         BlockPos c = in.origin.offset(0, 1, 0);
