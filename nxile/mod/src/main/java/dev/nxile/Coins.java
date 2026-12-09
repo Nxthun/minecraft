@@ -5,13 +5,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import dev.ithundxr.createnumismatics.Numismatics;
-import dev.ithundxr.createnumismatics.content.backend.BankAccount;
 
-/** Coins live in a wallet (the player's Numismatics bank account); coin items are paid in on pickup. Numismatics coins: Sun 4096, Crown 512, Cog 64, Sprocket 16, Bevel 8, Spur 1 (values in spurs). */
+/**
+ * Nx Coins (owner, 2026-12-08: our own wallet, no Numismatics). The balance is a per-player attachment (NxAttachments.WALLET,
+ * kept through death). The only coin item is nxile:nx_coin (worth 1); any that reaches a player is paid into the wallet (Wallet).
+ */
 public final class Coins {
-    private static final String[] IDS = {"sun", "crown", "cog", "sprocket", "bevel", "spur"};
-    private static final long[] VALUES = {4096, 512, 64, 16, 8, 1};
+    public static final ResourceLocation COIN_ID = ResourceLocation.fromNamespaceAndPath(Nxile.MODID, "nx_coin");
 
     private Coins() {}
 
@@ -20,52 +20,35 @@ public final class Coins {
     }
 
     public static boolean isCoin(Item item) {
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
-        if (!"numismatics".equals(id.getNamespace())) return false;
-        for (String c : IDS) if (c.equals(id.getPath())) return true;
-        return false;
+        return COIN_ID.equals(BuiltInRegistries.ITEM.getKey(item));
     }
 
-    /** The wallet is the player's Numismatics bank account, so card vendors and bank terminals see the same balance. */
-    public static BankAccount account(ServerPlayer p) {
-        return Numismatics.BANK.getAccount(p);
-    }
-
-    /** Wallet balance in spurs. */
+    /** Wallet balance in Nx Coins. */
     public static long balance(ServerPlayer p) {
-        return account(p).getBalance();
+        return p.getData(NxAttachments.WALLET);
     }
 
-    /** Pays {@code spurs} into the player's wallet (no coin items are made). */
-    public static void give(ServerPlayer p, long spurs) {
-        if (spurs <= 0) return;
-        BankAccount acc = account(p);
-        while (spurs > Integer.MAX_VALUE) {   // deposit takes an int; never drop the rest
-            acc.deposit(Integer.MAX_VALUE);
-            spurs -= Integer.MAX_VALUE;
-        }
-        acc.deposit((int) spurs);
-        acc.markDirty();
+    /** Pays {@code amount} into the player's wallet (no coin items are made). Saturates instead of overflowing. */
+    public static void give(ServerPlayer p, long amount) {
+        if (amount <= 0) return;
+        long b = balance(p);
+        p.setData(NxAttachments.WALLET, b > Long.MAX_VALUE - amount ? Long.MAX_VALUE : b + amount);
     }
 
-    /** Takes {@code spurs} from the wallet. Nothing is taken unless the wallet holds enough. Returns true when paid. */
-    public static boolean take(ServerPlayer p, long spurs) {
-        if (spurs <= 0) return true;
-        BankAccount acc = account(p);
-        if (spurs > Integer.MAX_VALUE || acc.getBalance() < spurs) return false;
-        boolean ok = acc.deduct((int) spurs, false);
-        if (ok) acc.markDirty();
-        return ok;
+    /** Takes {@code amount} from the wallet. Nothing is taken unless the wallet holds enough. Returns true when paid. */
+    public static boolean take(ServerPlayer p, long amount) {
+        if (amount <= 0) return true;
+        long b = balance(p);
+        if (b < amount) return false;
+        p.setData(NxAttachments.WALLET, b - amount);
+        return true;
     }
 
     public static long value(ItemStack s) {
-        if (s.isEmpty() || !isCoin(s)) return 0;
-        String path = BuiltInRegistries.ITEM.getKey(s.getItem()).getPath();
-        for (int i = 0; i < IDS.length; i++) if (IDS[i].equals(path)) return VALUES[i] * s.getCount();
-        return 0;
+        return s.isEmpty() || !isCoin(s) ? 0 : s.getCount();
     }
 
-    /** The currency's name for players (owner, 2026-12-07): one number, "1,997 Nx Coins". 1 Nx Coin = 1 Numismatics spur. */
+    /** The currency's name for players (owner, 2026-12-07): one number, "1,997 Nx Coins". */
     public static final String NAME = "Nx Coins";
 
     public static String format(long amount) {

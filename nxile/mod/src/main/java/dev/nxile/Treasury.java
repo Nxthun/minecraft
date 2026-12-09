@@ -7,7 +7,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /**
  * The server treasury (locked decision 7): every coin spent goes in, every coin paid out comes from it.
- * Balance is in spurs (Numismatics' smallest coin). Fixed supply: it starts at START and only moves.
+ * Balance is in Nx Coins. Fixed supply: it starts at START and only moves.
  */
 public final class Treasury extends SavedData {
     public static final long START = 2_000_000L;
