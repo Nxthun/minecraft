@@ -1,6 +1,11 @@
 """Check every mod in pack-src/mods.txt for a NeoForge 1.21.1 build.
 
 Usage: python resolve.py            -> writes pack-src/resolved.json and pack-src/resolve-report.md
+       python resolve.py --update KEY [KEY ...]   also moves these mods (and libraries, by slug) to their newest build
+       python resolve.py --update-all             moves every mod to its newest build (test the whole pack after!)
+Versions are pinned: a mod already in resolved.json keeps its file unless named in --update, its flags in
+mods.txt changed, or it had no usable build last time. Only new mods are looked up. (Dec 8: an unasked
+update to Sodium 0.8.15 broke Iceberg and crashed the client.)
 Modrinth first (public API); lines starting with cf: use the cfwidget mirror of CurseForge.
 Picks the newest release build, else beta, else alpha (flagged). Follows required dependencies of Modrinth
 mods only (cfwidget gives no dependency data: add CurseForge mods' libraries to mods.txt by hand).
@@ -117,35 +122,72 @@ def resolve_cf(slug, name, pin):
             "file": f["name"], "version": f.get("display", f["name"]), "date": f["uploaded_at"][:10], "deps": []}
 
 
+BAD = ("not-found", "no-1.21.1-neoforge")
+
+
+def args(argv):
+    if "--update-all" in argv:
+        return True, set()
+    if "--update" in argv:
+        keys = set(argv[argv.index("--update") + 1:])
+        if not keys:
+            sys.exit("--update needs at least one mods.txt key or library slug")
+        return False, keys
+    if len(argv) > 1:
+        sys.exit(__doc__)
+    return False, set()
+
+
+def kept(old, key, flags, update_all, update):
+    """The previous record for key, if it may be reused unchanged (pinned). flags=None: libraries, flags not compared."""
+    o = old.get(key)
+    if update_all or key in update or not o or o.get("status") in BAD or (flags is not None and o.get("flags", {}) != flags):
+        return None
+    return dict(o)
+
+
 def main():
+    update_all, update = args(sys.argv)
+    old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
+    # every old record, listed or not: a mod dropped from mods.txt but still required stays pinned as a library
+    old_by_pid = {r["project_id"]: k for k, r in old.items() if r.get("project_id")}
     mods = parse()
-    res, by_pid = {}, {}
+    unknown = update - {m["key"] for m in mods} - set(old)
+    if unknown:
+        sys.exit(f"--update: not in mods.txt or resolved.json: {sorted(unknown)}")
+    res, by_pid, moved = {}, {}, 0
     for i, m in enumerate(mods):
         key = m["key"]
-        r = resolve_cf(key[3:], m["name"], m["flags"].get("pin")) if key.startswith("cf:") else \
-            resolve_mr(key, m["name"], m["flags"].get("pin"))
+        r = kept(old, key, m["flags"], update_all, update)
+        if r is None:
+            moved += 1
+            r = resolve_cf(key[3:], m["name"], m["flags"].get("pin")) if key.startswith("cf:") else \
+                resolve_mr(key, m["name"], m["flags"].get("pin"))
+            time.sleep(0.15)
         r.update(name=m["name"], flags=m["flags"], listed=True)
         res[key] = r
         if r.get("project_id"):
             by_pid[r["project_id"]] = key
         print(f"[{i+1}/{len(mods)}] {key}: {r['status']} {r.get('version', '')}", flush=True)
-        time.sleep(0.15)
     # required dependencies not in the list
-    queue = [d for r in res.values() for d in r.get("deps", [])]
+    queue = [d for r in res.values() for d in r.get("deps", []) if d not in SKIP_DEPS]
     while queue:
         pid = queue.pop()
         if pid in by_pid:
             continue
-        r = resolve_mr(pid, pid, None)
+        r = kept(old, old_by_pid[pid], None, update_all, update) if pid in old_by_pid else None
+        if r is None:
+            moved += 1
+            r = resolve_mr(pid, pid, None)
+            time.sleep(0.15)
         key = r.get("slug", pid)
         r.update(name=r.get("title", pid), flags={}, listed=False)
         res[key] = r; by_pid[pid] = key
         print(f"[dep] {key}: {r['status']} {r.get('version', '')}", flush=True)
-        queue += r.get("deps", [])
-        time.sleep(0.15)
+        queue += [d for d in r.get("deps", []) if d not in SKIP_DEPS]
     for r in res.values():
         r["required_by"] = sorted(k for k, o in res.items() if r.get("project_id") in o.get("deps", []))
-    OUT.write_text(json.dumps(res, indent=1, sort_keys=True), encoding="utf-8", newline="\n")
+    OUT.write_text(json.dumps(res, indent=1, sort_keys=True, ensure_ascii=False), encoding="utf-8", newline="\n")
 
     groups = {}
     for k, r in res.items():
@@ -165,6 +207,7 @@ def main():
         lines.append("")
     REPORT.write_text("\n".join(lines), encoding="utf-8", newline="\n")
     print({st: len(v) for st, v in groups.items()})
+    print(f"looked up {moved}, kept pinned {len(res) - moved}")
 
 
 if __name__ == "__main__":
