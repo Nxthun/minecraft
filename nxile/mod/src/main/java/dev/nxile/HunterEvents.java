@@ -41,7 +41,7 @@ public final class HunterEvents {
         if (!(victim instanceof Enemy)) return;
         int xp = Math.max(1, Math.round(victim.getMaxHealth() / 2f));
         if (victim.getType().is(BOSSES)) xp *= 3;
-        Hunter.add(killer, Math.min(xp, 2000), Hunter.Source.COMBAT);
+        Hunter.add(killer, Math.min(xp, 2000), Hunter.Source.COMBAT, victim.getType().getDescription().getString());
     }
 
     /** Non-combat XP (capped per day): ores and mature crops broken by hand. */
@@ -50,8 +50,8 @@ public final class HunterEvents {
         if (e.isCanceled()) return;   // a claim or the Haven refused the break: no XP
         if (!(e.getPlayer() instanceof ServerPlayer p) || p instanceof FakePlayer || p.isCreative()) return;
         BlockState s = e.getState();
-        if (s.is(Tags.Blocks.ORES)) Hunter.add(p, 3, Hunter.Source.NONCOMBAT);
-        else if (s.getBlock() instanceof CropBlock crop && crop.isMaxAge(s)) Hunter.add(p, 1, Hunter.Source.NONCOMBAT);
+        if (s.is(Tags.Blocks.ORES)) Hunter.add(p, 3, Hunter.Source.NONCOMBAT, "Mining");
+        else if (s.getBlock() instanceof CropBlock crop && crop.isMaxAge(s)) Hunter.add(p, 1, Hunter.Source.NONCOMBAT, "Harvest");
     }
 
     /** Non-combat XP for real advancements (exploration, firsts); recipe unlocks have no display and give nothing. */
@@ -61,7 +61,7 @@ public final class HunterEvents {
         // roots and silent advancements are granted on join by many mods; only announced, non-root ones count
         if (a.value().parent().isEmpty() || a.value().display().isEmpty() || !a.value().display().get().shouldAnnounceChat()
                 || !(e.getEntity() instanceof ServerPlayer p)) return;
-        Hunter.add(p, 15, Hunter.Source.NONCOMBAT);
+        Hunter.add(p, 15, Hunter.Source.NONCOMBAT, "Advancement");
     }
 
     /** lastSeen every 5 minutes, so a server crash does not count the whole session as offline (rested XP). */

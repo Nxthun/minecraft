@@ -96,6 +96,9 @@ public final class Rifts extends SavedData {
         int partyAtStart;
         int rankIdx;
         int waves = WAVES;
+        int waveSize;        // mobs spawned for the current wave (HUD bar)
+        int sentWave = -1;   // the wave last sent to the HUD
+        String bossName;     // the boss that really spawned (a broken roster falls back to the Crypt Warden)
         List<RiftRanks.Modifier> mods = new ArrayList<>();
     }
 
@@ -184,8 +187,12 @@ public final class Rifts extends SavedData {
         server.getPlayerList().broadcastSystemMessage(msg, false);
         server.getPlayerList().broadcastSystemMessage(Component.literal(wp).withStyle(ChatFormatting.DARK_GRAY)
                 .withStyle(s -> s.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, r.pos.getX() + " " + r.pos.getY() + " " + r.pos.getZ()))), false);
-        for (ServerPlayer p : server.getPlayerList().getPlayers())
+        int need = RiftRanks.index(r.rank);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.playNotifySound(SoundEvents.END_PORTAL_SPAWN, SoundSource.AMBIENT, 0.4f, 1.4f);
+            boolean can = need <= Hunter.rankIndex(Hunter.data(p).level) + 2 || p.hasPermissions(2);
+            dev.nxile.HudNet.riftAlert(p, r.rank, r.pos.getX(), r.pos.getZ(), can);
+        }
     }
 
     static String direction(int dx, int dz) {
@@ -327,6 +334,7 @@ public final class Rifts extends SavedData {
     /** Sends a player back to where they entered from and restores their game mode. */
     public static void leave(ServerPlayer p, String msg) {
         for (Instance in : INSTANCES.values()) in.players.remove(p.getUUID());
+        dev.nxile.HudNet.riftEnd(p);
         CompoundTag ret = p.getData(NxAttachments.RIFT_RETURN);
         MinecraftServer server = p.getServer();
         ServerLevel to = null;
@@ -446,7 +454,10 @@ public final class Rifts extends SavedData {
             return e == null || !e.isAlive();
         });
         if (in.wave == 0) {
-            if (now - in.started < 20 * 6) return false;   // a few seconds for the party to gather
+            if (now - in.started < 20 * 6) {   // a few seconds for the party to gather; the HUD says "get ready"
+                if (in.sentWave != 0 || now % 20 == 0) hud(server, in, now);
+                return false;
+            }
             in.partyAtStart = in.players.size();
             nextWave(lvl, in);
         } else if (in.wave <= in.waves + 1 && in.mobs.isEmpty()) {
@@ -458,7 +469,20 @@ public final class Rifts extends SavedData {
             }
             return true;
         }
+        if (in.wave != in.sentWave || now % 20 == 0) hud(server, in, now);
         return false;
+    }
+
+    /** The pinned HUD tracker for everyone in the room: wave, mobs left, time left, the boss. */
+    private static void hud(MinecraftServer server, Instance in, long now) {
+        if (in.wave != in.sentWave) { in.waveSize = in.mobs.size(); in.sentWave = in.wave; }
+        RiftContent.Rank rc = RiftContent.rank(in.rankIdx);
+        String boss = in.bossName != null ? in.bossName : rc != null && rc.bossName() != null ? rc.bossName() : "Crypt Warden";
+        long left = in.wave > in.waves + 1 ? 0 : TIME_LIMIT - (now - in.started);
+        for (UUID u : in.players) {
+            ServerPlayer p = server.getPlayerList().getPlayer(u);
+            if (p != null) dev.nxile.HudNet.riftState(p, in.rank, in.wave, in.waves, in.mobs.size(), Math.max(in.waveSize, in.mobs.size()), left, boss);
+        }
     }
 
     private void nextWave(ServerLevel lvl, Instance in) {
@@ -484,6 +508,7 @@ public final class Rifts extends SavedData {
             boolean custom = rc != null && rc.boss() != null
                     && spawnMob(lvl, in, rc.boss().type(), true, rc.boss().health(), rc.bossName());
             String name = custom ? rc.bossName() : "Crypt Warden";   // no valid boss configured: the built-in warden
+            in.bossName = name;
             EntityType<?> bt = custom ? rc.boss().type() : EntityType.WITHER_SKELETON;
             if (!custom) spawnMob(lvl, in, bt, true, 0, name);
             for (int i = 0; i < party; i++) {
@@ -583,7 +608,7 @@ public final class Rifts extends SavedData {
         for (UUID u : in.players) {
             ServerPlayer p = server.getPlayerList().getPlayer(u);
             if (p == null) continue;
-            int got = Hunter.add(p, xp, Hunter.Source.ADMIN);
+            int got = Hunter.add(p, xp, Hunter.Source.ADMIN, "Rift clear");
             long paid = t.withdraw(Math.round(spurs * t.payoutFactor()));
             Coins.give(p, paid);
             p.sendSystemMessage(Component.literal("Rift cleared: +" + got + " Hunter XP, " + Coins.format(paid)
