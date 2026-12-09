@@ -27,12 +27,6 @@
  },
  "items": [
   {
-   "item": "create:andesite_alloy",
-   "price": 0,
-   "kind": "other",
-   "cap": 1
-  },
-  {
    "item": "minecraft:nether_star",
    "price": 1024,
    "kind": "boss",

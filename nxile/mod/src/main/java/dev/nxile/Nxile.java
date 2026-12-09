@@ -14,6 +14,10 @@ public final class Nxile {
     /** Display-only items (the Haven gate vortex and halo models); hidden from recipe viewers, never given out. */
     public static final net.neoforged.neoforge.registries.DeferredRegister.Items ITEMS = net.neoforged.neoforge.registries.DeferredRegister.createItems(MODID);
 
+    /** The Nx Coin: paid straight into the wallet whenever a player gets one (Wallet). Loot and rewards can drop it. */
+    public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> NX_COIN =
+            ITEMS.registerSimpleItem("nx_coin", new net.minecraft.world.item.Item.Properties().stacksTo(99).rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+
     static {
         for (String g : new String[]{"farm", "wilds"}) {
             for (String part : new String[]{"core", "veil", "ringa", "ringb", "ringc", "rune0", "rune1", "rune2", "rune3", "ground", "glow"})

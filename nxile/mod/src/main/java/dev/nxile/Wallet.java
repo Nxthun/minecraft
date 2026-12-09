@@ -94,7 +94,7 @@ public final class Wallet {
             v += Coins.value(cursor);
             p.containerMenu.setCarried(ItemStack.EMPTY);
         }
-        if (v > 0) Nxile.LOG.info("[nxile-coins] {} left creative: {} spurs of coin items removed, not paid", p.getGameProfile().getName(), v);
+        if (v > 0) Nxile.LOG.info("[nxile-coins] {} left creative: {} Nx Coin items removed, not paid", p.getGameProfile().getName(), v);
     }
 
     private static long sweep(Container c) {
@@ -130,10 +130,10 @@ public final class Wallet {
         return v;
     }
 
-    private static void paid(ServerPlayer p, long spurs) {
-        Coins.give(p, spurs);
-        Nxile.LOG.info("[nxile-coins] {} wallet +{} spurs (coin items), balance {}", p.getGameProfile().getName(), spurs, Coins.balance(p));
-        p.displayClientMessage(Component.literal("+" + Coins.format(spurs) + " to wallet  ·  " + Coins.format(Coins.balance(p)))
+    private static void paid(ServerPlayer p, long amount) {
+        Coins.give(p, amount);
+        Nxile.LOG.info("[nxile-coins] {} wallet +{} (coin items), balance {}", p.getGameProfile().getName(), amount, Coins.balance(p));
+        p.displayClientMessage(Component.literal("+" + Coins.format(amount) + " to wallet  ·  " + Coins.format(Coins.balance(p)))
                 .withStyle(ChatFormatting.GOLD), true);
         p.playNotifySound(SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 0.4f, 1.6f);
     }

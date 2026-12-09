@@ -22,5 +22,9 @@ public final class NxAttachments {
     public static final Supplier<AttachmentType<net.minecraft.nbt.CompoundTag>> FLAGS = REG.register("flags",
             () -> AttachmentType.builder(() -> new net.minecraft.nbt.CompoundTag()).serialize(net.minecraft.nbt.CompoundTag.CODEC).copyOnDeath().build());
 
+    /** Nx Coin wallet balance. Survives death; saved with the player. */
+    public static final Supplier<AttachmentType<Long>> WALLET = REG.register("wallet",
+            () -> AttachmentType.builder(() -> 0L).serialize(com.mojang.serialization.Codec.LONG).copyOnDeath().build());
+
     private NxAttachments() {}
 }

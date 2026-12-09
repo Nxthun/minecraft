@@ -93,7 +93,16 @@ public final class NxCommands {
                             long b = Coins.balance(p);
                             c.getSource().sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " wallet " + b + " Nx Coins"), false);
                             return (int) Math.min(Integer.MAX_VALUE, b);
-                        })))
+                        })
+                                // admin/test tool: sets a balance directly, outside the treasury (it is not a payout)
+                                .then(Commands.literal("set").then(Commands.argument("amount", LongArgumentType.longArg(0, 1_000_000_000L)).executes(c -> {
+                                    ServerPlayer p = EntityArgument.getPlayer(c, "player");
+                                    long a = LongArgumentType.getLong(c, "amount");
+                                    p.setData(NxAttachments.WALLET, a);
+                                    Nxile.LOG.info("[nxile-coins] {} wallet set to {} by {}", p.getGameProfile().getName(), a, c.getSource().getTextName());
+                                    c.getSource().sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " wallet " + a + " Nx Coins"), true);
+                                    return 1;
+                                })))))
                 .then(Commands.literal("xp").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .then(Commands.argument("amount", IntegerArgumentType.integer(1, 100000))
