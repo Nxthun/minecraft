@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Phase 9 measurements on altair (main test world, stress area from stress_build.py at 1192..1320 x 1192..1304).
+# Phase 9/10 measurements on altair (main test world; stress area inside 1184..1320 x 1184..1304: Create machines from
+# stress_build.py for the Dec 8 baseline, the tech factory from stress_build_tech.py since Dec 9).
 # Server: tick ms with the stress area unloaded (S0), loaded (S1), and loaded + 3 more force-loaded areas + a
 # spectator flying through new terrain (S2, "4 players"). Client: F3 screenshots (FPS + memory) at spawn, the
 # stress area and a mountain, with DH on, DH off (F6) and DH + shaders (F9). Output: wg/p9-*-$TAG.txt, shots p9-*.png.
@@ -50,7 +51,7 @@ spot(){ # name x y z tx ty tz
   R "$O tp $A $2 $3 $4 facing $5 $6 $7" >/dev/null; sleep 2; CLA wait-ready --settle 20 >/dev/null; }
 shotset(){ # preset
   spot spawn 0 120 40 0 90 -60; CLA screenshot p9-$1-spawn.png >/dev/null
-  spot stress 1256 190 1335 1256 158 1250; CLA screenshot p9-$1-stress.png >/dev/null
+  spot stress 1215 178 1290 1215 160 1228; CLA screenshot p9-$1-stress.png >/dev/null
   spot mountain 0 260 400 0 120 0; CLA screenshot p9-$1-mountain.png >/dev/null; }
 shotset dh_on
 CLA key F6 >/dev/null; sleep 5; shotset dh_off
