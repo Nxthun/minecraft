@@ -32,7 +32,7 @@ GROUPS = {
 }
 
 # never bought (price 0), listed first so a later tag can't catch them: cheap to make from worthless blocks
-NEVER = [("create:andesite_alloy", 0, 1)]
+NEVER = []
 
 # (id, price, cap or group)
 BOSS = [
@@ -185,7 +185,7 @@ def main():
                 if len(sample[e["kind"]]) < 6:
                     sample[e["kind"]].append(f'{r["id"]}={e["price"]}')
                 break
-    if any(r["id"].startswith("numismatics:") and any(
+    if any(r["id"] == "nxile:nx_coin" and any(
             (r["id"] in tags[e["item"][1:]]) if e["item"].startswith("#") else r["id"] == e["item"] for e in out) for r in rows):
         sys.exit("a coin item matched the list")
     doc = {

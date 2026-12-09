@@ -13,7 +13,7 @@ FAILS=0
 check(){ if printf '%s' "$3" | grep -q -- "$2"; then echo "PASS $1"; else echo "FAIL $1 (wanted: $2) got: $(printf '%s' "$3" | tail -1 | cut -c1-120)"; FAILS=$((FAILS+1)); fi; }
 eq(){ if [ "$2" = "$3" ]; then echo "PASS $1 ($3)"; else echo "FAIL $1 (wanted $2, got $3)"; FAILS=$((FAILS+1)); fi; }
 W(){ R "nxile wallet $1" | sed -n 's/.* wallet \([0-9]*\) Nx Coins.*/\1/p'; }
-nocoin(){ R "clear $1 numismatics:cog 0" "clear $1 numismatics:sprocket 0" "clear $1 numismatics:spur 0" | grep -c "No items"; }
+nocoin(){ R "clear $1 nxile:nx_coin 0" "clear $1 nxile:nx_coin 0" "clear $1 nxile:nx_coin 0" | grep -c "No items"; }
 
 echo "=== second client (B) starting in the background"
 mkdir -p $T/lclient2/run $T/lclient2/shots
@@ -24,24 +24,24 @@ CLB launch --name $B --server 127.0.0.1:25941 --xmx 6G >/dev/null || echo "FAIL 
 echo "=== wallet (A)"
 R "execute as $A run hub" "clear $A" "effect give $A resistance 600 4 true" >/dev/null; sleep 2
 w=$(W $A); echo "start wallet $w"
-R "give $A numismatics:cog 3" >/dev/null; sleep 1
+R "give $A nxile:nx_coin 192" >/dev/null; sleep 1
 n=$(W $A); eq "/give 3 cogs -> wallet +192" 192 $((n-w)); w=$n
 eq "no coin items carried after /give" 3 "$(nocoin $A)"
-R "execute at $A run summon item ~ ~ ~ {Item:{id:\"numismatics:sprocket\",count:2},PickupDelay:0s}" >/dev/null; sleep 2
+R "execute at $A run summon item ~ ~ ~ {Item:{id:\"nxile:nx_coin\",count:32},PickupDelay:0s}" >/dev/null; sleep 2
 n=$(W $A); eq "ground pickup 2 sprockets -> +32" 32 $((n-w)); w=$n
 R "give $A minecraft:cobblestone 2304" >/dev/null; sleep 1
-R "execute at $A run summon item ~ ~ ~ {Item:{id:\"numismatics:spur\",count:5},PickupDelay:0s}" >/dev/null; sleep 2
+R "execute at $A run summon item ~ ~ ~ {Item:{id:\"nxile:nx_coin\",count:5},PickupDelay:0s}" >/dev/null; sleep 2
 n=$(W $A); eq "pickup with a full inventory -> +5" 5 $((n-w)); w=$n
-eq "no coin item left on the ground" "" "$(R "execute if entity @e[type=item,nbt={Item:{id:\"numismatics:spur\"}}]" | grep -o 'count: [0-9]*')"
+eq "no coin item left on the ground" "" "$(R "execute if entity @e[type=item,nbt={Item:{id:\"nxile:nx_coin\"}}]" | grep -o 'count: [0-9]*')"
 R "clear $A minecraft:cobblestone" >/dev/null
-R "give $A minecraft:shulker_box[container=[{slot:0,item:{id:\"numismatics:cog\",count:2}},{slot:4,item:{id:\"minecraft:diamond\",count:1}}]]" >/dev/null; sleep 3
-n=$(W $A); eq "coins inside a carried shulker -> +128" 128 $((n-w)); w=$n
-INV=$(R "data get entity $A Inventory"); check "shulker keeps its diamond" "minecraft:diamond" "$INV"; eq "shulker has no cogs left" 0 "$(printf '%s' "$INV" | grep -c numismatics)"
+R "give $A minecraft:shulker_box[container=[{slot:0,item:{id:\"nxile:nx_coin\",count:64}},{slot:4,item:{id:\"minecraft:diamond\",count:1}}]]" >/dev/null; sleep 3
+n=$(W $A); eq "coins inside a carried shulker -> +64" 64 $((n-w)); w=$n
+INV=$(R "data get entity $A Inventory"); check "shulker keeps its diamond" "minecraft:diamond" "$INV"; eq "shulker has no cogs left" 0 "$(printf '%s' "$INV" | grep -c nx_coin)"
 R "clear $A" >/dev/null
 R "execute as $A run nxile daily" >/dev/null; sleep 1
 n=$(W $A); [ -n "${SKIP_DAILY:-}" ] && n=$((w+1)); [ $((n-w)) -gt 0 ] && echo "PASS daily claim paid into the wallet (+$((n-w)))" || { echo "FAIL daily claim (+$((n-w)))"; FAILS=$((FAILS+1)); }; w=$n
 eq "daily left no coin items" 3 "$(nocoin $A)"
-R "give $A numismatics:cog 2" >/dev/null; sleep 1; w=$(W $A)
+R "give $A nxile:nx_coin 128" >/dev/null; sleep 1; w=$(W $A)
 R "execute as $A run nxile armory" >/dev/null; sleep 1
 n=$(W $A); eq "Armory pull takes 128 from the wallet" -128 $((n-w)); w=$n
 
@@ -49,7 +49,7 @@ echo "=== take coins out of a barrel with the mouse (A)"
 R "execute in minecraft:overworld run tp $A -67.5 103 -299.5 0 0" >/dev/null; CLA wait-ready --expect-load 15 >/dev/null
 R "execute at $A run fill ~-2 ~ ~1 ~2 ~2 ~3 air" >/dev/null
 # a barrel, not a chest: its open=true block state tells us the click really opened it (the slow test client drops clicks)
-R "execute at $A run setblock ~ ~1 ~2 minecraft:barrel[facing=north]{Items:[{Slot:0b,id:\"numismatics:cog\",count:4},{Slot:1b,id:\"numismatics:sprocket\",count:3}]}" >/dev/null
+R "execute at $A run setblock ~ ~1 ~2 minecraft:barrel[facing=north]{Items:[{Slot:0b,id:\"nxile:nx_coin\",count:64},{Slot:1b,id:\"nxile:nx_coin\",count:48}]}" >/dev/null
 CLA key 9 >/dev/null; sleep 1
 for i in 1 2 3 4 5; do CLA click 0.5 0.5 --button right --no-move >/dev/null; sleep 2
   R "execute at $A if block ~ ~1 ~2 minecraft:barrel[open=true]" | grep -q passed && break; done
@@ -59,7 +59,7 @@ CLA click 0.331 0.2625 --shift >/dev/null; sleep 1      # shift-click slot 0 int
 CLA click 0.373 0.2625 >/dev/null; sleep 1              # pick slot 1 up onto the cursor
 CLA screenshot chest-after.png >/dev/null
 CLA key ESC >/dev/null; sleep 1
-n=$(W $A); eq "coins taken from a barrel (shift-click + cursor) -> +304" 304 $((n-w)); w=$n
+n=$(W $A); eq "coins taken from a barrel (shift-click + cursor) -> +112" 112 $((n-w)); w=$n
 check "barrel is empty" "data: \[\]" "$(R "execute at $A run data get block ~ ~1 ~2 Items")"
 R "execute at $A run setblock ~ ~1 ~2 air" >/dev/null
 
@@ -72,15 +72,15 @@ check "both players online" "2 of" "$(R list)"
 echo "=== wallet edge cases (fresh review fixes)"
 UA=$(R "data get entity $A UUID" | sed -n 's/.*\[I; *\([-0-9, ]*\)\].*/\1/p')
 w=$(W $B)
-R "execute at $B run summon item ~ ~ ~ {Item:{id:\"numismatics:cog\",count:1},PickupDelay:0s,Owner:[I;$UA]}" >/dev/null; sleep 2
+R "execute at $B run summon item ~ ~ ~ {Item:{id:\"nxile:nx_coin\",count:64},PickupDelay:0s,Owner:[I;$UA]}" >/dev/null; sleep 2
 eq "coin meant for A is not paid to B" 0 $(( $(W $B) - w ))
-R "kill @e[type=item,nbt={Item:{id:\"numismatics:cog\"}}]" >/dev/null
+R "kill @e[type=item,nbt={Item:{id:\"nxile:nx_coin\"}}]" >/dev/null
 R "gamemode creative $A" >/dev/null; w=$(W $A)
-R "give $A numismatics:sun 1" >/dev/null; sleep 1
+R "give $A nxile:nx_coin 4096" >/dev/null; sleep 1
 eq "creative coins are not money" 0 $(( $(W $A) - w ))
 R "gamemode survival $A" >/dev/null; sleep 1
 eq "creative coins still not money after going back to survival" 0 $(( $(W $A) - w ))
-eq "creative coins removed on leaving creative" 1 "$(R "clear $A numismatics:sun 0" | grep -c "No items")"
+eq "creative coins removed on leaving creative" 1 "$(R "clear $A nxile:nx_coin 0" | grep -c "No items")"
 
 open_rift(){
   R "nxile rift closeall" "execute in minecraft:overworld run tp $A -67.5 103 -299.5 0 0" >/dev/null; sleep 2

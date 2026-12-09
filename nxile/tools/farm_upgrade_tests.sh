@@ -33,13 +33,13 @@ X(){ echo "$((CX+$1))"; }; Z(){ echo "$((CZ+$1))"; }
 echo "INFO plot centre $CX $CZ, H=$H"
 
 echo "=== coins: refused when short"
-R "numismatics deduct $A $(W $A)" >/dev/null; sleep 1
+R "nxile wallet $A set 0" >/dev/null; sleep 1
 w0=$(W $A)
 R "execute as $A run nxile farm buy dig" >/dev/null; sleep 1
 check "dig refused with an empty wallet (wallet $w0)" "dig 12;" "$(stats)"
 
 echo "=== biome: first pick free, change costs 128"
-R "give $A numismatics:sun 2" >/dev/null; sleep 2; w1=$(W $A); echo "INFO wallet after 2 suns: $w1"
+R "give $A nxile:nx_coin 8192" >/dev/null; sleep 2; w1=$(W $A); echo "INFO wallet after 2 suns: $w1"
 R "execute as $A run nxile farm biome desert" >/dev/null
 waitlog "plot 0 biome desert" 30 && echo "PASS desert painted" || { echo "FAIL desert never painted"; FAILS=$((FAILS+1)); }
 check "plot centre is desert" "Test passed" "$(biome "$(X 0) $H $(Z 0)" minecraft:desert)"

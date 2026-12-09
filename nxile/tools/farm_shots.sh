@@ -11,7 +11,7 @@ R(){ python3 $T/rcon.py "$@" | tr -d '\r'; }
 A=NxileTestA; F=nxile:farm_realm; LOG=$S/logs/latest.log
 waitlog(){ for i in $(seq 1 $2); do grep -q "$1" $LOG && return 0; sleep 1; done; return 1; }
 R "effect give $A resistance 2400 4 true" "effect give $A night_vision 2400 0 true" "clear $A" "weather clear" "time set noon" >/dev/null
-R "numismatics deduct $A $(R "nxile wallet $A" | sed -n 's/.* wallet \([0-9]*\) Nx Coins.*/\1/p')" "give $A numismatics:crown 6" >/dev/null
+R "nxile wallet $A set 0" "give $A nxile:nx_coin 3072" >/dev/null
 R "execute as $A run nxile farm" >/dev/null
 waitlog "nxile-farm\] built plot 0" 240 || { echo "plot never built"; exit 1; }
 sleep 3; CLA screenshot farm-arrival-prompt.png >/dev/null && echo "shot arrival"
