@@ -25,10 +25,11 @@ topsd(){ CLA screenshot _probe.png >/dev/null; python3 -c "
 from PIL import Image, ImageStat; im=Image.open('$T/lclient/shots/_probe.png').convert('L'); w,h=im.size
 print(int(ImageStat.Stat(im.crop((0,0,w,h//6))).stddev[0]))"; }
 # close whatever screen is open (a chat line left open by a lost key, a book): ESC; if that opened the pause menu
-# instead (the top of the screen went from sharp to blurred), ESC again. The 4 fps client can take a second or more
+# instead (the top of the screen went from sharp to blurred; falling-leaf particles drawn over the menu can lift
+# its spread to ~20, hence < 25), ESC again. The 4 fps client can take a second or more
 # to draw the blur, so watch for up to ~4 s.
 calm(){ local s0 s1 i; s0=$(topsd); CLA key ESC >/dev/null
-  for i in 1 2 3 4 5 6; do sleep 0.4; s1=$(topsd); if [ "$s1" -lt 15 ] && [ $((s1 * 10)) -lt $((s0 * 6)) ]; then CLA key ESC >/dev/null; sleep 1; return 0; fi; done; return 0; }
+  for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.4; s1=$(topsd); if [ "$s1" -lt 25 ] && [ $((s1 * 10)) -lt $((s0 * 6)) ]; then CLA key ESC >/dev/null; sleep 1; return 0; fi; done; return 0; }
 say(){ calm; CLA key t >/dev/null; sleep 0.7; CLA key "text:$1" >/dev/null; sleep 0.3; CLA key ENTER >/dev/null; sleep ${2:-2}; }
 h(){ awk "BEGIN{print $1+0.5}"; }
 CLOGB=$T/lclient2/game/logs/latest.log
@@ -77,7 +78,7 @@ POS(){ R "data get entity $A Pos" | grep -o '\[.*\]'; }
 here
 
 p0=$(topsd); CLA key ESC >/dev/null; sleep 2.5; p1=$(topsd); CLA key ESC >/dev/null; sleep 1.5; p2=$(topsd)
-echo "INFO top-of-screen spread: in the world $p0, pause menu $p1, after closing it $p2 (calm needs pause < 15)"
+echo "INFO top-of-screen spread: in the world $p0, pause menu $p1, after closing it $p2 (calm needs pause < 25 and under 60% of the world)"
 echo "=== homes: 2 per player"
 m=$(mark); say "/sethome one"; say "/sethome two"; R "execute in minecraft:overworld run tp $A $(h $((X+2))) $Y $(h $Z)" >/dev/null; sleep 1; say "/sethome three" 3
 OUT=$(chat $m); echo "INFO home replies: $(printf '%s' "$OUT" | tr '\n' '|' | cut -c1-300)"
@@ -220,23 +221,27 @@ mine(){ R "item replace entity $A weapon.mainhand with minecraft:diamond_pickaxe
 R "execute in minecraft:overworld run tp $A $(h $X) $Y $(h $Z) 180 0" "nxile ultimine lock $A" >/dev/null
 check "a player who never did the quest (B) is locked" " locked$" "$(R "nxile ultimine status $B")"
 check "A locked again for the test" " locked$" "$(R "nxile ultimine status $A")"
-col minecraft:stone; mine; n=$(left minecraft:stone); echo "INFO stone left after locked ultimine: $n"
+# a click that changes nothing at all was lost (a menu still open): no Ultimine outcome leaves the whole column or
+# makes no path, so those results get one more try
+mine_left(){ local n; col $1; mine; n=$(left $1)
+  [ "$n" = 5 ] && { echo "INFO nothing broke (click lost?), trying once more" >&2; col $1; mine; n=$(left $1); }; echo $n; }
+n=$(mine_left minecraft:stone); echo "INFO stone left after locked ultimine: $n"
 eq "locked: Ultimine breaks only the one block" 4 "$n"
 paths(){ R "execute in minecraft:overworld run fill $((X-1)) $((Y-1)) $((Z-2)) $((X+1)) $((Y-1)) $((Z-2)) minecraft:grass_block" "item replace entity $A weapon.mainhand with minecraft:diamond_shovel" >/dev/null
   R "execute in minecraft:overworld run fill $X $Y $((Z-2)) $X $((Y+4)) $((Z-2)) minecraft:air" >/dev/null; here 180 40; calm
   CLA click 0.5 0.5 --button right --no-move --with-key grave --hold 0.3 >/dev/null; sleep 2
   R "execute in minecraft:overworld run fill $((X-1)) $((Y-1)) $((Z-2)) $((X+1)) $((Y-1)) $((Z-2)) minecraft:stone_bricks replace minecraft:dirt_path" | grep -o 'filled [0-9]*' | grep -o '[0-9]*' || echo 0; }
-n=$(paths); echo "INFO paths made while locked: $n"
+n=$(paths); [ "$n" = 0 ] && { echo "INFO no path made (click lost?), trying once more"; n=$(paths); }; echo "INFO paths made while locked: $n"
 eq "locked: Ultimine right-click (shovel paths) makes just one path" 1 "$n"
 R "nxile ultimine unlock $A" >/dev/null
 check "Ultimine now unlocked" "unlocked" "$(R "nxile ultimine status $A")"
-col minecraft:stone; mine; n=$(left minecraft:stone); echo "INFO stone left after unlocked ultimine: $n"
+n=$(mine_left minecraft:stone); echo "INFO stone left after unlocked ultimine: $n"
 eq "unlocked: the whole 5-block stone column goes" 0 "$n"
-n=$(paths); echo "INFO paths made unlocked: $n"
+n=$(paths); [ "$n" = 0 ] && { echo "INFO no path made (click lost?), trying once more"; n=$(paths); }; echo "INFO paths made unlocked: $n"
 eq "unlocked: Ultimine right-click makes the whole row of paths" 3 "$n"
-col minecraft:oak_planks; R "item replace entity $A weapon.mainhand with minecraft:diamond_axe" >/dev/null; here 180 0; calm
-CLA click 0.5 0.5 --no-move --with-key grave --hold 2.5 >/dev/null; sleep 2
-n=$(left minecraft:oak_planks); echo "INFO planks left: $n"
+chop(){ col minecraft:oak_planks; R "item replace entity $A weapon.mainhand with minecraft:diamond_axe" >/dev/null; here 180 0; calm
+  CLA click 0.5 0.5 --no-move --with-key grave --hold 2.5 >/dev/null; sleep 2; left minecraft:oak_planks; }
+n=$(chop); [ "$n" = 5 ] && { echo "INFO no plank broke (click lost?), trying once more"; n=$(chop); }; echo "INFO planks left: $n"
 eq "planks are not on the allowlist (only one breaks)" 4 "$n"
 check "Ultimine limit is 32" "max_blocks: 32" "$(grep -o 'max_blocks: [0-9]*' $S/config/ftbultimine-server.snbt)"
 check "Many Hands quest unlocks Ultimine" "nxile ultimine unlock {p}" "$(cat $S/config/ftbquests/quests/chapters/welcome.snbt)"
@@ -246,7 +251,10 @@ carry(){ R "execute in minecraft:overworld run fill $X $Y $((Z-2)) $X $((Y+4)) $
   here 180 29; calm; CLA click 0.5 0.5 --button right --shift --no-move >/dev/null; sleep 2
   R "execute in minecraft:overworld if block $X $Y $((Z-2)) $1"; }
 clearfront
-OUT=$(carry minecraft:furnace); check "control first (same aim): a furnace can be carried" "failed" "$OUT"
+OUT=$(carry minecraft:furnace)
+# one retry: a menu left open by a missed ESC swallows the click (seen Dec 9 with leaf particles over the pause menu)
+printf '%s' "$OUT" | grep -q failed || { echo "INFO furnace not carried on the first click, trying once more"; OUT=$(carry minecraft:furnace); }
+check "control first (same aim): a furnace can be carried" "failed" "$OUT"
 here 180 60; CLA click 0.5 0.5 --button right --no-move >/dev/null; sleep 3   # put it down on the floor
 check "control: the carried furnace was put down" "filled 1" "$(R "execute in minecraft:overworld run fill $((X-6)) $Y $((Z-6)) $((X+6)) $((Y+3)) $((Z+6)) minecraft:air replace minecraft:furnace")"
 for b in minecraft:chest minecraft:barrel minecraft:spawner; do
