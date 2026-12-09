@@ -4682,8 +4682,7 @@
   "name": "Sophisticated Backpacks",
   "project_id": "TyCTlI4b",
   "required_by": [
-   "backpack-side-gui",
-   "sophisticated-backpacks-create-integration"
+   "backpack-side-gui"
   ],
   "server_side": "required",
   "sha1": "d3382e0fc287858d5485cc01875e8fa98fae6c6a",
@@ -4708,7 +4707,6 @@
   "project_id": "nmoqTijg",
   "required_by": [
    "sophisticated-backpacks",
-   "sophisticated-backpacks-create-integration",
    "sophisticated-storage"
   ],
   "server_side": "required",
@@ -4859,7 +4857,9 @@
   "listed": true,
   "name": "Starcatcher",
   "project_id": "h2jXvxNR",
-  "required_by": [],
+  "required_by": [
+   "starcatchers-delight"
+  ],
   "server_side": "required",
   "sha1": "160a6fd24a4dac04a9185efeb261cd8846895dcc",
   "sha512": "30f9dd7b0072df00de4f05d225d50ab33b6f28190d2641726c238a76ae528734c5dbb9667aa562d7c517d39b1e7846255b25e6e71d407d244d3802ae41d62587",
