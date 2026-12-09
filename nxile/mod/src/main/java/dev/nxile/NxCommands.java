@@ -109,6 +109,17 @@ public final class NxCommands {
                                         .executes(c -> xp(c, Hunter.Source.ADMIN))
                                         .then(Commands.literal("noncombat").executes(c -> xp(c, Hunter.Source.NONCOMBAT)))
                                         .then(Commands.literal("combat").executes(c -> xp(c, Hunter.Source.COMBAT))))))
+                .then(Commands.literal("level").requires(s -> s.hasPermission(2))   // test setup: set a Hunter Level, XP 0 (skill points already given stay)
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .then(Commands.argument("level", IntegerArgumentType.integer(1, Hunter.MAX_LEVEL)).executes(c -> {
+                                    ServerPlayer p = EntityArgument.getPlayer(c, "player");
+                                    HunterData hd = Hunter.data(p);
+                                    hd.level = IntegerArgumentType.getInteger(c, "level");
+                                    hd.xp = 0;
+                                    p.setData(NxAttachments.HUNTER, hd);
+                                    c.getSource().sendSuccess(() -> Component.literal("Set " + p.getGameProfile().getName() + " to Hunter Level " + hd.level), true);
+                                    return hd.level;
+                                }))))
                 .then(Commands.literal("pay").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .then(Commands.argument("amount", LongArgumentType.longArg(1, 1_000_000))

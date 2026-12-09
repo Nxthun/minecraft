@@ -61,6 +61,11 @@ public final class Hunter {
     }
 
     public static int add(ServerPlayer p, int amount, Source src) {
+        return add(p, amount, src, src == Source.COMBAT ? "Kill" : src == Source.NONCOMBAT ? "Skill" : "Admin");
+    }
+
+    /** Adds Hunter XP; {@code what} names the source on the HUD ("Zombie", "Mining"). */
+    public static int add(ServerPlayer p, int amount, Source src, String what) {
         if (amount <= 0 || p.getServer() == null) return 0;
         HunterData d = data(p);
         if (d.level >= MAX_LEVEL) return 0;   // before the daily room and rested pool are spent
@@ -86,8 +91,7 @@ public final class Hunter {
             d.level++;
         }
         if (d.level >= MAX_LEVEL) d.xp = 0;
-        p.displayClientMessage(Component.literal("+" + total + " Hunter XP" + (bonus > 0 ? " (rested)" : ""))
-                .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        HudNet.xp(p, total, what, d);   // the HUD's XP card (was an action-bar line)
         if (d.level > before) onLevelUp(p, before, d);
         p.setData(NxAttachments.HUNTER, d);
         return total;
@@ -95,9 +99,7 @@ public final class Hunter {
 
     private static void onLevelUp(ServerPlayer p, int before, HunterData d) {
         syncSkillPoints(p, d);
-        p.connection.send(new ClientboundSetTitlesAnimationPacket(5, 50, 15));
-        p.connection.send(new ClientboundSetTitleTextPacket(Component.literal("LEVEL UP").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD)));
-        p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("Hunter Level " + d.level)));
+        HudNet.levelUp(p, before, d.level, rankIndex(d.level) > rankIndex(before));   // the HUD's level card (was a title)
         p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.2f);
         if (rankIndex(d.level) > rankIndex(before)) {
             MinecraftServer s = p.getServer();

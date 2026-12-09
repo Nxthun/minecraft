@@ -1,0 +1,3 @@
+silkscreen.ttf: Silkscreen Regular, Copyright 2001 The Silkscreen Project Authors (Jason Kottke).
+Licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
+Used for the Nxile HUD font (assets/nxile/font/hud.json). The font is not sold by itself.
