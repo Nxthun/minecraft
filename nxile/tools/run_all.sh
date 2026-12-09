@@ -28,4 +28,5 @@ echo "## rift rules (claims gap, E-C top-up, lifetimes, fake players)"; bash rul
 echo "## party sync (rank reach alone/in a party, catch-up XP)"; bash sync_tests.sh > sync.log 2>&1; clean sync.log | grep -v "^PASS"; echo "sync PASS: $(grep -c ^PASS sync.log)"
 echo "## loot weights (relics and RPG gear thinned in chests, boss loot kept)"; bash loot_tests.sh > loot.log 2>&1; clean loot.log | grep -v "^PASS"; echo "loot PASS: $(grep -c ^PASS loot.log)"
 echo "## Better Combat coverage (every melee weapon has attributes)"; bash weapon_tests.sh > weapon.log 2>&1; clean weapon.log | grep -v "^PASS"; echo "weapon PASS: $(grep -c ^PASS weapon.log)"
+echo "## hostile density (night, near the vanilla cap)"; bash spawn_tests.sh > spawn.log 2>&1; clean spawn.log | grep -v -e "^PASS" -e "^INFO spot"; echo "spawn PASS: $(grep -c ^PASS spawn.log)"
 down; echo "all stopped"
