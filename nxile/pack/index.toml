@@ -117,6 +117,10 @@ file = "config/punchy_moves/tutorial_seen_v1"
 hash = "47a8dea66db04a6f2a18b6e27ef53a56f2122c0733e67f3908f1485fe1d4547f"
 
 [[files]]
+file = "config/rpg_series/loot_equipment_v2.json"
+hash = "8fd5b9ff2e2c237eb341e9ef7d883b42837a9289d8e9bd937e6fc5c7fa7703bd"
+
+[[files]]
 file = "config/tectonic.json"
 hash = "4ca98e904c477be3b0ae8e11b6db11a0cf434405cc14fa2357e0a35fa76515a7"
 
@@ -127,6 +131,10 @@ hash = "a1c5d2dc608258d29706f184dd4bb329e7abd152fa76d66d334b0786c5e38f8c"
 [[files]]
 file = "config/yigd.json"
 hash = "71d292b326e58469980e281001a15224a2752ee3a8631b37bacffcb15f5cbfbd"
+
+[[files]]
+file = "kubejs/data/relics/loot_modifiers/relic_loot.json"
+hash = "ade07e2bb8cd44415018a10d279947d94411d9ea7eae6d9daad7f8e335837dec"
 
 [[files]]
 file = "kubejs/server_scripts/nxile_coins.js"
@@ -921,7 +929,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "54c5b86e811d1cc18f253a8621b9c527bb1882ce2c44b3a215156fa7fb81d376"
+hash = "1acaff8206947fd32768b14f93aa63a2ea9cb0f93216b4dfc2f3cbfb3afa91e6"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"

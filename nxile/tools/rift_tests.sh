@@ -120,6 +120,8 @@ for RK in ${RANKS:-E D C B A S}; do   # RANKS="S" bash rift_tests.sh: one rank
   # Phase 16: boss chests from C up always hold the awakening material(s) of their rank
   for mat in $(echo "C:rift_ember B:rift_ember B:abyssal_core A:abyssal_core A:sovereign_sigil S:sovereign_sigil" | tr ' ' '\n' | sed -n "s/^$RK://p"); do
     check "$RK: the chest holds nxile:$mat" "nxile:$mat" "$ITEMS"; done
+  # Phase 19: the S boss chest always holds a relic (B 25 %, A 50 %); the best relics come from bosses and rifts
+  [ "$RK" = S ] && check "S: the chest holds a relic" "relics:" "$ITEMS"
   R "$O setblock $X $Y $((Z+4)) minecraft:air" >/dev/null
 done
 
