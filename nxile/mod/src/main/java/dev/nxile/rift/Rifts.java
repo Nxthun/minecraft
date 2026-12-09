@@ -203,8 +203,9 @@ public final class Rifts extends SavedData {
         int need = RiftRanks.index(r.rank);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.playNotifySound(SoundEvents.END_PORTAL_SPAWN, SoundSource.AMBIENT, 0.4f, 1.4f);
-            boolean can = need <= Hunter.rankIndex(Hunter.data(p).level) + 2 || p.hasPermissions(2);
+            boolean can = need <= Hunter.rankIndex(Hunter.data(p).level) + Parties.reach(p) || p.hasPermissions(2);
             dev.nxile.HudNet.riftAlert(p, r.rank, r.pos.getX(), r.pos.getZ(), can);
+            Nxile.LOG.info("[nxile-rift] alert #{} to {}: {}", r.id, p.getGameProfile().getName(), can ? "can enter" : "too dangerous");
         }
     }
 
@@ -293,10 +294,13 @@ public final class Rifts extends SavedData {
             p.sendSystemMessage(Component.literal("Rifts are sealed on Peaceful.").withStyle(ChatFormatting.GRAY));
             return;
         }
-        int own = Hunter.rankIndex(Hunter.data(p).level), need = RiftRanks.index(r.rank);
-        if (need > own + 2 && !p.hasPermissions(2)) {
-            p.sendSystemMessage(Component.literal("A " + r.rank + "-Rank rift is too dangerous: you can enter rifts up to 2 ranks above your own ("
-                    + Hunter.rank(Hunter.data(p).level) + ").").withStyle(ChatFormatting.RED));
+        int own = Hunter.rankIndex(Hunter.data(p).level), need = RiftRanks.index(r.rank), reach = Parties.reach(p);
+        if (need > own + reach && !p.hasPermissions(2)) {   // party sync: alone 1 rank up, with a party member online 2
+            p.sendSystemMessage(Component.literal("A " + r.rank + "-Rank rift is too dangerous: "
+                    + (reach >= 2 ? "even in a party you can enter rifts up to 2 ranks above your own ("
+                    : "without a party member online you can enter rifts 1 rank above your own (") + Hunter.rank(Hunter.data(p).level) + ")"
+                    + (reach >= 2 ? "." : "; join a party for 2."))
+                    .withStyle(ChatFormatting.RED));
             return;
         }
         Instance in = r.instance >= 0 ? INSTANCES.get(r.instance) : null;
@@ -623,7 +627,11 @@ public final class Rifts extends SavedData {
         for (UUID u : in.players) {
             ServerPlayer p = server.getPlayerList().getPlayer(u);
             if (p == null) continue;
-            int got = Hunter.add(p, xp, Hunter.Source.ADMIN, "Rift clear");
+            // party sync catch-up: in a clear with 2+ players inside, +50 % XP per rank the player is below the rift
+            int gap = in.players.size() >= 2 ? Math.max(0, in.rankIdx - Hunter.rankIndex(Hunter.data(p).level)) : 0;
+            double factor = 1 + 0.5 * Math.min(2, gap);
+            if (gap > 0) Nxile.LOG.info("[nxile-rift] {} catch-up x{}", p.getGameProfile().getName(), factor);
+            int got = Hunter.add(p, (int) Math.round(xp * factor), Hunter.Source.ADMIN, gap > 0 ? "Rift clear (catch-up)" : "Rift clear");
             long paid = t.withdraw(Math.round(spurs * t.payoutFactor()));
             Coins.give(p, paid);
             int tok = RiftRanks.tokens(in.rankIdx, in.mods.size());
@@ -632,7 +640,8 @@ public final class Rifts extends SavedData {
             p.setData(NxAttachments.HUNTER, hd);
             Nxile.LOG.info("[nxile-rift] {} earned {} rift tokens (now {}) for rank {} with {} modifiers", p.getGameProfile().getName(),
                     tok, hd.tokens, in.rank, in.mods.size());
-            p.sendSystemMessage(Component.literal("Rift cleared: +" + got + " Hunter XP, " + Coins.format(paid) + ", +" + tok
+            p.sendSystemMessage(Component.literal("Rift cleared: +" + got + " Hunter XP" + (gap > 0 ? " (+" + 50 * Math.min(2, gap) + " % catch-up)" : "")
+                    + ", " + Coins.format(paid) + ", +" + tok
                     + " rift token" + (tok == 1 ? "" : "s") + ". Loot the chest; the rift closes in 2 minutes.").withStyle(ChatFormatting.GOLD));
             p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.6f, 1f);
         }

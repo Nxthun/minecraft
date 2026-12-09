@@ -83,7 +83,7 @@ def sheet(out):
 
 
 TIPS = ["TIP: RIFT RANK GROWS WITH DISTANCE FROM SPAWN.",
-        "TIP: YOU MAY ENTER RIFTS UP TO TWO RANKS ABOVE YOUR OWN.",
+        "TIP: ENTER RIFTS 1 RANK ABOVE YOURS ALONE, 2 IN A PARTY.",
         "TIP: CLAIM YOUR DAILY COINS EACH DAY TO GROW YOUR STREAK.",
         "TIP: YOUR GRAVE KEEPS YOUR ITEMS, AND ONLY YOU CAN OPEN IT."]
 BAR_Y = 150   # option A: top of the 4 px fill on the 480x270 grid; the bar is centred horizontally
