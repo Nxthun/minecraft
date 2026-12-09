@@ -8,7 +8,7 @@ key_key.aether.open_accessories.desc:key.keyboard.unknown
 key_key.apotheosis.open_world_tier_select:key.keyboard.unknown
 key_key.atmospherics.open:key.keyboard.unknown
 key_key.block_factorys_bosses.dodge_roll:key.keyboard.unknown
-key_key.deep_aether.slider_eye_ability:key.keyboard.e:ALT
+key_key.deep_aether.slider_eye_ability:key.mouse.5
 key_key.deep_aether.stratus_dash_ability.desc:key.keyboard.r:CONTROL
 key_key.deep_aether.toggle_skyjade_transparency:key.keyboard.unknown
 key_key.deeperdarker.boost:key.keyboard.comma
@@ -54,3 +54,12 @@ key_supplementaries.keybind.quiver:key.keyboard.unknown
 key_key.punchy.inspect:key.keyboard.unknown
 key_key.immersiveengineering.magnetEquip:key.keyboard.unknown
 key_key.shouldersurfing.toggle_first_person:key.keyboard.f4
+key_key.immersive_aircraft.boost:key.keyboard.left.control
+key_key.oritech.augment_screen:key.keyboard.semicolon
+key_pneumaticcraft.helmet.hack:key.keyboard.h:ALT
+key_pneumaticcraft.armor.options:key.keyboard.u:ALT
+key_pneumaticcraft.helmet.debugging.drone:key.keyboard.unknown
+key_framedblocks.key.update_cull:key.keyboard.unknown
+key_key.shouldersurfing.adjust_camera_in:key.keyboard.unknown
+key_key.shouldersurfing.adjust_camera_out:key.keyboard.unknown
+key_key.twilightforest.item_display_map_cycle:key.keyboard.end

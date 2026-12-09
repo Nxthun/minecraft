@@ -20,4 +20,5 @@ down; rm -rf server/world/dimensions/nxile/farm_realm server/world/data/nxile_fa
 grep -h "nxile-farm\] plot" server/logs/latest.log | cut -c60-200
 down; clear_back; NAME=NxileTestA bash ingame_check.sh up > up.log 2>&1; echo "## party/wallet (up: $(tail -1 up.log))"; SKIP_DAILY=1 bash party_tests.sh > party.log 2>&1; clean party.log | grep -v "^PASS"; echo "party PASS: $(grep -c ^PASS party.log)"
 echo "## travel/ultimine/graves"; bash travel_tests.sh > travel.log 2>&1; clean travel.log | grep -v "^PASS"; echo "travel PASS: $(grep -c ^PASS travel.log)"
+echo "## combat (roll, Better Combat, Iron's scroll)"; bash combat_tests.sh > combat.log 2>&1; clean combat.log | grep -v "^PASS"; echo "combat PASS: $(grep -c ^PASS combat.log)"
 down; echo "all stopped"
