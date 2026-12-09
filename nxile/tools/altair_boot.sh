@@ -24,6 +24,8 @@ PW=$?; kill $HTTP
 mkdir -p $T/held; mv $T/held/*.jar mods/ 2>/dev/null
 for pat in ${EXCLUDE:-}; do for j in mods/$pat*; do [ -f "$j" ] && mv "$j" $T/held/ && log "excluded $(basename "$j")"; done; done
 [ "${FRESH:-0}" = 1 ] && rm -rf world && log "fresh world"
+# PRESTART="commands": run in the server folder after the sync, before the start (config tweaks, world datapacks)
+[ -n "${PRESTART:-}" ] && { bash -c "$PRESTART" && log "prestart done" || log "prestart failed"; }
 log "mods on disk: $(ls mods | wc -l)"
 
 echo "eula=true" > eula.txt   # local test server only
@@ -40,6 +42,7 @@ motd=Nxile test
 view-distance=8
 simulation-distance=6
 spawn-protection=0
+max-tick-time=${MAXTICK:-60000}
 allow-flight=true
 EOF
 echo "-Xms4G -Xmx10G" > user_jvm_args.txt

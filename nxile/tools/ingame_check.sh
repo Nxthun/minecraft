@@ -24,6 +24,8 @@ up)
   [ -f $C/game/config/defaultoptions/options.txt ] && cp $C/game/config/defaultoptions/options.txt $C/game/options.txt
   [ $PW -ne 0 ] && { log "client packwiz failed"; tail -20 $C/game/packwiz.log; exit 3; }
   $CL install > /dev/null || exit 3
+  # CLIENT_PRESTART="commands": run after install (which resets options and shaders), before launch
+  [ -n "${CLIENT_PRESTART:-}" ] && { bash -c "$CLIENT_PRESTART" && log "client prestart done" || log "client prestart failed"; }
   $CL launch --name ${NAME:-NxileTest} --server 127.0.0.1:25941 --xmx ${XMX:-6G} || exit 5
   $CL wait-title --timeout 1200 || exit 5
   $CL wait-joined --timeout 900 || exit 5
