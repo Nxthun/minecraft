@@ -21,6 +21,42 @@ file = "config/enhancedai/server.toml"
 hash = "6172b3d8e025f7aef4813dcf75b2610ab3c5e8d15bb95e868012c08e7c7c1231"
 
 [[files]]
+file = "config/fancymenu/assets/nxile_loading_1.png"
+hash = "23659c224930269a244433309584b9fa22314f487ebca5a94d3d98eda289546c"
+
+[[files]]
+file = "config/fancymenu/assets/nxile_loading_2.png"
+hash = "2f893a0578c216dea71e91ed5d9379eaf16df6c9dd31b9e7c4dfaf96ab916313"
+
+[[files]]
+file = "config/fancymenu/assets/nxile_loading_3.png"
+hash = "4096928d9bf93ae45d861063bd52cd7493350cacad4deef9f18579275b2669b0"
+
+[[files]]
+file = "config/fancymenu/assets/nxile_loading_4.png"
+hash = "234d0f9fb1a541f42ecc81a85878520fbfaa300036ee73984a3c7ee9b7f61288"
+
+[[files]]
+file = "config/fancymenu/assets/nxile_loading_trough.png"
+hash = "3602d5c02f5b6ed351168cb80cb9dd2c7aac10d85ec34866bcf64e65a29e2cda"
+
+[[files]]
+file = "config/fancymenu/customization/nxile_loading_1_layout.txt"
+hash = "22b56b982bc2936e6cc92fb06d11ad2ab3266c41fb09a75fa72440e375e6c5ec"
+
+[[files]]
+file = "config/fancymenu/customization/nxile_loading_2_layout.txt"
+hash = "95a1b7e6a5610d8dd6b90ced07eaa18bc05bbbddb655e7929f59bb22e0f369e9"
+
+[[files]]
+file = "config/fancymenu/customization/nxile_loading_3_layout.txt"
+hash = "595621e07fdca10bf65c509eba2545c5d4235877bd78c0d1dafe6b9d6f99e5bb"
+
+[[files]]
+file = "config/fancymenu/customization/nxile_loading_4_layout.txt"
+hash = "f1ad0734bba3a72fbc71ec91e27b67298c5704d293fadeda49d00657f135a2de"
+
+[[files]]
 file = "config/fancymenu/options.txt"
 hash = "01384dc21b2674b9da92596efdefb1da87e0edf160ce97e8e815f0e065f93acf"
 
