@@ -128,6 +128,7 @@ OUT=$(tail -n +$((L + 1)) $LOG | grep -a "nxile-rift\] opened" | tail -1)
 read RX RY RZ <<< "$(echo "$OUT" | sed -n 's/.* at \(-\?[0-9]*\), \(-\?[0-9]*\), \(-\?[0-9]*\).*/\1 \2 \3/p')"
 R "$O fill $((RX-2)) $RY $((RZ-3)) $((RX+2)) $((RY+2)) $((RZ-1)) air" "$O tp $A $(h $RX) $RY $(awk "BEGIN{print $RZ-1.5}") 0 0" >/dev/null
 sleep 2; CLA wait-ready >/dev/null
+DHM=$(mark)   # client log mark: Distant Horizons in the rift (Phase 23)
 for i in 1 2 3 4 5; do DIM $A | grep -q rifts && break; CLA click 0.5 0.5 --button right --no-move >/dev/null; sleep 3; done
 D=$(DIM $A | grep -v '^>' | grep . | tail -1 | tr -d '"'); check "A is inside the rift" "^nxile:rifts$" "$D"
 # players are in adventure mode in rifts (the first barrier); the Ultimine gate is checked on its own: the same
@@ -138,5 +139,16 @@ check "inside a rift Ultimine is off for an unlocked player" "unlocked, off here
 R "gamemode survival $A" >/dev/null
 check "still off in survival inside the rift" "unlocked, off here (rift)" "$(R "nxile ultimine status $A" | grep -v "^>" | grep .)"
 R "item replace entity $A weapon.mainhand with minecraft:air" "execute as $A run nxile rift leave" >/dev/null; sleep 2
+sleep 3
+# Distant Horizons threw "lightMap is null" on every rift entry and then stayed off (Dec 9); now it is switched off
+# for the rift level and handed back after
+DHL=$(tail -n +$((DHM + 1)) $CLOG)
+check "Distant Horizons is switched off in the rift" "nxile-dh\] off in nxile:rifts: rendering now false" "$DHL"
+eq "no Distant Horizons render error in the rift" 0 "$(printf '%s' "$DHL" | grep -a -c 'lightMap" is null')"
+# handed back: the setting after the rift is the one the player had before it (logged as the overworld loaded)
+DV0=$(head -n $DHM $CLOG | grep -a "nxile-dh\] back on after" | tail -1 | sed -n 's/.*rendering now \([a-z]*\).*/\1/p')
+DV1=$(printf '%s\n' "$DHL" | grep -a "nxile-dh\] back on after minecraft:overworld" | tail -1 | sed -n 's/.*rendering now \([a-z]*\).*/\1/p')
+check "Distant Horizons setting known before the rift" "^\(true\|false\)$" "$DV0"
+eq "Distant Horizons is handed back after the rift (as before: $DV0)" "$DV0" "$DV1"
 check "back outside, Ultimine is on again" " unlocked$" "$(R "nxile ultimine status $A" | grep -v "^>" | grep .)"
 echo "RULES: $FAILS failures"
