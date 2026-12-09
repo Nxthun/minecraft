@@ -26,7 +26,7 @@ hash = "23659c224930269a244433309584b9fa22314f487ebca5a94d3d98eda289546c"
 
 [[files]]
 file = "config/fancymenu/assets/nxile_loading_2.png"
-hash = "2f893a0578c216dea71e91ed5d9379eaf16df6c9dd31b9e7c4dfaf96ab916313"
+hash = "0e9e62d9b410be3e99d6811f9308093afdd52db00fa642a4b108079927533193"
 
 [[files]]
 file = "config/fancymenu/assets/nxile_loading_3.png"
@@ -921,7 +921,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "2ad9657e6f96aaa173417860515447973934fe633c734e945a16463c01585e45"
+hash = "54c5b86e811d1cc18f253a8621b9c527bb1882ce2c44b3a215156fa7fb81d376"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"

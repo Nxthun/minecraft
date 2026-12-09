@@ -25,4 +25,5 @@ echo "## rifts (contents per rank)"; bash rift_tests.sh > rift.log 2>&1; clean r
 echo "## hud (System window: XP, level-up, rift alert, rift tracker)"; bash hud_tests.sh > hud.log 2>&1; clean hud.log | grep -v "^PASS"; echo "hud PASS: $(grep -c ^PASS hud.log)"
 echo "## awakening (rift shop, tokens, Hunter's Blade C to B)"; bash awaken_tests.sh > awaken.log 2>&1; clean awaken.log | grep -v "^PASS"; echo "awaken PASS: $(grep -c ^PASS awaken.log)"
 echo "## rift rules (claims gap, E-C top-up, lifetimes, fake players)"; bash rules_tests.sh > rules.log 2>&1; clean rules.log | grep -v "^PASS"; echo "rules PASS: $(grep -c ^PASS rules.log)"
+echo "## party sync (rank reach alone/in a party, catch-up XP)"; bash sync_tests.sh > sync.log 2>&1; clean sync.log | grep -v "^PASS"; echo "sync PASS: $(grep -c ^PASS sync.log)"
 down; echo "all stopped"

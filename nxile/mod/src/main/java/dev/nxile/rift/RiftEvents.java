@@ -175,6 +175,20 @@ public final class RiftEvents {
                                     c.getSource().sendSuccess(() -> Component.literal((on ? "claim " : "unclaim ") + p.chunkPosition() + (ok ? " ok" : " failed")), false);
                                     return ok ? 1 : 0;
                                 }))))
+                .then(Commands.literal("testparty").requires(s -> s.hasPermission(2))   // test: put member in owner's OPAC party
+                        .then(Commands.argument("owner", net.minecraft.commands.arguments.EntityArgument.player())
+                                .then(Commands.argument("member", net.minecraft.commands.arguments.GameProfileArgument.gameProfile())
+                                        .then(Commands.argument("on", com.mojang.brigadier.arguments.BoolArgumentType.bool()).executes(c -> {
+                                            ServerPlayer o = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "owner");
+                                            boolean on = com.mojang.brigadier.arguments.BoolArgumentType.getBool(c, "on");
+                                            boolean ok = true;
+                                            for (com.mojang.authlib.GameProfile m : net.minecraft.commands.arguments.GameProfileArgument.getGameProfiles(c, "member"))
+                                                ok &= Parties.link(o, m.getId(), m.getName(), on);
+                                            boolean done = ok;
+                                            c.getSource().sendSuccess(() -> Component.literal("party " + (on ? "join " : "leave ") + (done ? "ok" : "failed")
+                                                    + "; " + o.getGameProfile().getName() + " reach +" + Parties.reach(o)), false);
+                                            return ok ? 1 : 0;
+                                        })))))
                 .then(Commands.literal("fakehit").requires(s -> s.hasPermission(2))   // test: a fake player hits the targets for 6
                         .then(Commands.argument("targets", net.minecraft.commands.arguments.EntityArgument.entities()).executes(c -> {
                             int n = 0;
