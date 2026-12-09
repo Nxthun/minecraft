@@ -21,6 +21,11 @@ public final class UltimineGate {
         Nxile.LOG.info("[nxile] FTB Ultimine locked until the Many Hands quest");
     }
 
+    /** Locked FIX line 53: no Ultimine inside rifts, for anyone but creative admins. */
+    public static boolean allowed(ServerPlayer p) {
+        return p.isCreative() || unlocked(p) && p.level().dimension() != dev.nxile.rift.Rifts.DIM;
+    }
+
     public static boolean unlocked(ServerPlayer p) {
         return p.getData(NxAttachments.FLAGS).getBoolean("ultimine");
     }
@@ -49,12 +54,12 @@ public final class UltimineGate {
      *  FTB Ultimine's right-click features (bulk harvest, strip, till, path) never ask it. */
     @net.neoforged.bus.api.SubscribeEvent
     public static void onTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Pre e) {
-        if (installed && e.getEntity() instanceof ServerPlayer p && !p.isCreative() && !unlocked(p)) Hook.release(p);
+        if (installed && e.getEntity() instanceof ServerPlayer p && !allowed(p)) Hook.release(p);
     }
 
     @net.neoforged.bus.api.SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
     public static void onRightClick(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
-        if (installed && e.getEntity() instanceof ServerPlayer p && !p.isCreative() && !unlocked(p) && Hook.release(p)) e.setCanceled(true);
+        if (installed && e.getEntity() instanceof ServerPlayer p && !allowed(p) && Hook.release(p)) e.setCanceled(true);
     }
 
     /** Separate class so FTB Ultimine types load only when the mod is there. */
@@ -63,7 +68,7 @@ public final class UltimineGate {
             dev.ftb.mods.ftbultimine.RestrictionHandlerRegistry.INSTANCE.register(player -> {
                 // the client has no copy of the flag: it lets the server decide
                 if (!(player instanceof ServerPlayer p)) return true;
-                return p.isCreative() || unlocked(p);
+                return allowed(p);
             });
         }
 
