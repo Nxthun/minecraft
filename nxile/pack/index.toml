@@ -121,6 +121,10 @@ file = "config/rpg_series/loot_equipment_v2.json"
 hash = "8fd5b9ff2e2c237eb341e9ef7d883b42837a9289d8e9bd937e6fc5c7fa7703bd"
 
 [[files]]
+file = "config/simplebackups-common.toml"
+hash = "d04fb7fcfe434244f66f2b9b1331ab2ea2e5eea30893cc3e40f0c76db878a268"
+
+[[files]]
 file = "config/tectonic.json"
 hash = "4ca98e904c477be3b0ae8e11b6db11a0cf434405cc14fa2357e0a35fa76515a7"
 
@@ -929,7 +933,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "a4dc82a6f312732b8bc8767e6f276b946ad70cfa676b5bcbe0dcce3577244e4b"
+hash = "6b4d901ed78a4c954722135bc13258ebcfe44479d1818023a4fd3ef9707d48d6"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"

@@ -92,7 +92,7 @@ public final class NxCommands {
                                 .executes(c -> {
                                     ServerPlayer p = EntityArgument.getPlayer(c, "player");
                                     boolean u = UltimineGate.unlocked(p);
-                                    c.getSource().sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " ultimine " + (u ? "unlocked" : "locked")), false);
+                                    c.getSource().sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " ultimine " + (u ? (UltimineGate.allowed(p) ? "unlocked" : "unlocked, off here (rift)") : "locked")), false);
                                     return u ? 1 : 0;
                                 }))))
                 .then(Commands.literal("wallet").executes(c -> {

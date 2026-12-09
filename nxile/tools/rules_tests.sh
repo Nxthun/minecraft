@@ -35,10 +35,11 @@ O="execute in minecraft:overworld run"; PY=200
 P1X=-420; P1Z=380        # rank E ring (about 580 blocks from spawn)
 P2X=4100; P2Z=380        # rank B ring (3500-5000)
 WASOP=$(R "op $A" | grep -c "already")
-CLAIMED=0; CUR=""
+CLAIMED=0; CUR=""; U0=""
 restore(){ R "nxile rift auto off" "nxile rift closeall" "kill @e[tag=rrt]" >/dev/null
   [ "$CLAIMED" = 1 ] && R "$O tp $A $(h $P1X) $((PY+1)) $(h $P1Z)" "nxile rift testclaim $A false" >/dev/null
   [ -n "$CUR" ] && plat $CUR air
+  [ "$U0" = 0 ] && R "nxile ultimine lock $A" >/dev/null   # Ultimine was locked before the rift section
   [ "$WASOP" = 1 ] || R "deop $A" >/dev/null; }
 trap restore EXIT
 # a stone floor at y 200, 226 x 226 around (x, z): every natural spot (48-112 blocks out) lands on it. Four fills
@@ -58,6 +59,12 @@ CLA wait-ready --settle 3 >/dev/null
 
 echo "== claims: no natural rift within 64 blocks of a claim"
 goto $P1X $P1Z
+# goto builds the platform after the player has already dropped (seen Dec 9: A at y 120, one chunk south, so the
+# claim landed on another chunk). Stand on the platform first, and clear claims an earlier run left in the 3 x 3
+# chunks around it (the testclaim command claims the chunk under the player).
+for ox in -16 0 16; do for oz in -16 0 16; do
+  R "$O tp $A $(h $((P1X+ox))) $((PY+1)) $(h $((P1Z+oz)))" "nxile rift testclaim $A false" >/dev/null; done; done
+R "$O tp $A $(h $P1X) $((PY+1)) $(h $P1Z)" >/dev/null; sleep 2
 CLAIMED=1; check "the chunk under the player is claimed (OPAC API)" "ok" "$(R "nxile rift testclaim $A true")"
 CX=$(( P1X >> 4 )); CZ=$(( P1Z >> 4 ))
 L0=$(lines); near=""; n=0
@@ -110,4 +117,26 @@ eq "wither (c:bosses): no damage from a fake player" same "$(lt "$(hp rrt_boss)"
 R "damage @e[tag=rrt_mob,limit=1] 6 minecraft:player_attack by $A" >/dev/null; sleep 1
 eq "rift mob: a real player still hurts it" lower "$(lt "$(hp rrt_mob)" "$M0")"
 R "kill @e[tag=rrt]" >/dev/null
+echo "== no Ultimine inside rifts (line 53)"
+# A (Ultimine unlocked) enters an E rift: Ultimine is off there; it works again outside (travel_tests.sh checks it in use).
+U0=$(R "nxile ultimine status $A" | grep -c " unlocked$")
+R "nxile ultimine unlock $A" "gamemode survival $A" >/dev/null
+for i in $(seq 1 15); do R "nxile rift closeall" >/dev/null; R "nxile rift list" | grep -q "#[0-9]" || break; sleep 2; done
+R "$O tp $A -67.5 103 -299.5 0 0" >/dev/null; sleep 2
+L=$(lines); R "execute as $A at $A run nxile rift open E" >/dev/null; sleep 1
+OUT=$(tail -n +$((L + 1)) $LOG | grep -a "nxile-rift\] opened" | tail -1)
+read RX RY RZ <<< "$(echo "$OUT" | sed -n 's/.* at \(-\?[0-9]*\), \(-\?[0-9]*\), \(-\?[0-9]*\).*/\1 \2 \3/p')"
+R "$O fill $((RX-2)) $RY $((RZ-3)) $((RX+2)) $((RY+2)) $((RZ-1)) air" "$O tp $A $(h $RX) $RY $(awk "BEGIN{print $RZ-1.5}") 0 0" >/dev/null
+sleep 2; CLA wait-ready >/dev/null
+for i in 1 2 3 4 5; do DIM $A | grep -q rifts && break; CLA click 0.5 0.5 --button right --no-move >/dev/null; sleep 3; done
+D=$(DIM $A | grep -v '^>' | grep . | tail -1 | tr -d '"'); check "A is inside the rift" "^nxile:rifts$" "$D"
+# players are in adventure mode in rifts (the first barrier); the Ultimine gate is checked on its own: the same
+# allowed() test the Ultimine hook and the key release use, read through /nxile ultimine status. (A click test in the
+# rift room was tried four times on Dec 9: wave mobs walk into the line of sight and take the click.)
+check "rift players are in adventure mode" ": 2$" "$(R "data get entity $A playerGameType" | grep .)"
+check "inside a rift Ultimine is off for an unlocked player" "unlocked, off here (rift)" "$(R "nxile ultimine status $A" | grep -v "^>" | grep .)"
+R "gamemode survival $A" >/dev/null
+check "still off in survival inside the rift" "unlocked, off here (rift)" "$(R "nxile ultimine status $A" | grep -v "^>" | grep .)"
+R "item replace entity $A weapon.mainhand with minecraft:air" "execute as $A run nxile rift leave" >/dev/null; sleep 2
+check "back outside, Ultimine is on again" " unlocked$" "$(R "nxile ultimine status $A" | grep -v "^>" | grep .)"
 echo "RULES: $FAILS failures"
