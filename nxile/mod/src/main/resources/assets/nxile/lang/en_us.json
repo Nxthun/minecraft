@@ -27,5 +27,8 @@
   "item.nxile.gate_rune3_wilds": "Gate display part (rune3 wilds)",
   "item.nxile.gate_ground_wilds": "Gate display part (ground wilds)",
   "item.nxile.gate_glow_wilds": "Gate display part (glow wilds)",
-  "item.nxile.nx_coin": "Nx Coin"
+  "item.nxile.nx_coin": "Nx Coin",
+  "item.nxile.rift_ember": "Rift Ember",
+  "item.nxile.abyssal_core": "Abyssal Core",
+  "item.nxile.sovereign_sigil": "Sovereign Sigil"
 }

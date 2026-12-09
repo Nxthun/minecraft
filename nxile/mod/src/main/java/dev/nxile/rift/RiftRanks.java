@@ -45,6 +45,12 @@ public final class RiftRanks {
 
     public static int xp(int r, int mods) { return (int) Math.round(150 * (1 + r * 1.5) * (1 + 0.25 * mods)); }
 
+    /** Rift tokens per clear, each party member in full: E 1, D 2, C 4, B 7, A 11, S 16, +25 % per modifier. */
+    public static int tokens(int r, int mods) {
+        int[] base = {1, 2, 4, 7, 11, 16};
+        return (int) Math.round(base[Math.max(0, Math.min(5, r))] * (1 + 0.25 * mods));
+    }
+
     public static long spurs(int r, int mods) { return Math.round(96 * (1 + r * 2.0) * (1 + 0.25 * mods)); }
 
     public static List<Modifier> roll(int r, RandomSource rnd) {

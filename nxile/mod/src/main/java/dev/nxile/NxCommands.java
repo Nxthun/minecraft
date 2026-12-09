@@ -69,6 +69,20 @@ public final class NxCommands {
                     return 1;
                 }))
                 .then(Commands.literal("daily").executes(NxCommands::daily))
+                .then(Commands.literal("awaken").executes(c -> Evolving.awaken(c.getSource().getPlayerOrException())))
+                .then(Commands.literal("riftshop").executes(c -> dev.nxile.rift.RiftShop.list(c.getSource().getPlayerOrException()))
+                        .then(Commands.literal("buy").then(Commands.argument("item", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(dev.nxile.rift.RiftShop.ids(), b))
+                                .executes(c -> dev.nxile.rift.RiftShop.buy(c.getSource().getPlayerOrException(),
+                                        com.mojang.brigadier.arguments.StringArgumentType.getString(c, "item"))))))
+                .then(Commands.literal("tokens").requires(s -> s.hasPermission(2))   // test setup and admin fixes
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .then(Commands.argument("amount", IntegerArgumentType.integer(-100000, 100000)).executes(c -> {
+                                    ServerPlayer p = EntityArgument.getPlayer(c, "player");
+                                    int now = dev.nxile.rift.RiftShop.addTokens(p, IntegerArgumentType.getInteger(c, "amount"));
+                                    c.getSource().sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " now has " + now + " rift tokens"), true);
+                                    return now;
+                                }))))
                 .then(Commands.literal("ultimine").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("unlock").then(Commands.argument("player", EntityArgument.player())
                                 .executes(c -> UltimineGate.unlock(EntityArgument.getPlayer(c, "player")))))

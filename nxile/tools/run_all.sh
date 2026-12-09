@@ -23,4 +23,5 @@ echo "## travel/ultimine/graves"; bash travel_tests.sh > travel.log 2>&1; clean 
 echo "## combat (roll, Better Combat, Iron's scroll)"; bash combat_tests.sh > combat.log 2>&1; clean combat.log | grep -v "^PASS"; echo "combat PASS: $(grep -c ^PASS combat.log)"
 echo "## rifts (contents per rank)"; bash rift_tests.sh > rift.log 2>&1; clean rift.log | grep -v "^PASS"; echo "rift PASS: $(grep -c ^PASS rift.log)"
 echo "## hud (System window: XP, level-up, rift alert, rift tracker)"; bash hud_tests.sh > hud.log 2>&1; clean hud.log | grep -v "^PASS"; echo "hud PASS: $(grep -c ^PASS hud.log)"
+echo "## awakening (rift shop, tokens, Hunter's Blade C to B)"; bash awaken_tests.sh > awaken.log 2>&1; clean awaken.log | grep -v "^PASS"; echo "awaken PASS: $(grep -c ^PASS awaken.log)"
 down; echo "all stopped"

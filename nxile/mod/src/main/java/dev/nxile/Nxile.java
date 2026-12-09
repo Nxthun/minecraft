@@ -18,6 +18,14 @@ public final class Nxile {
     public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> NX_COIN =
             ITEMS.registerSimpleItem("nx_coin", new net.minecraft.world.item.Item.Properties().stacksTo(99).rarity(net.minecraft.world.item.Rarity.UNCOMMON));
 
+    /** Awakening materials for the evolving weapons (design/awakening-v1.md): C to B, B to A, A to S. Tradeable. */
+    public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> RIFT_EMBER =
+            ITEMS.registerSimpleItem("rift_ember", new net.minecraft.world.item.Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+    public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> ABYSSAL_CORE =
+            ITEMS.registerSimpleItem("abyssal_core", new net.minecraft.world.item.Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE));
+    public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> SOVEREIGN_SIGIL =
+            ITEMS.registerSimpleItem("sovereign_sigil", new net.minecraft.world.item.Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC));
+
     static {
         for (String g : new String[]{"farm", "wilds"}) {
             for (String part : new String[]{"core", "veil", "ringa", "ringb", "ringc", "rune0", "rune1", "rune2", "rune3", "ground", "glow"})

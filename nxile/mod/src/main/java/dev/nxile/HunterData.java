@@ -14,7 +14,8 @@ public final class HunterData {
             Codec.LONG.optionalFieldOf("last_seen", 0L).forGetter(d -> d.lastSeen),
             Codec.LONG.optionalFieldOf("claim_day", -1L).forGetter(d -> d.claimDay),
             Codec.INT.optionalFieldOf("streak", 0).forGetter(d -> d.streak),
-            Codec.INT.optionalFieldOf("points_given", 0).forGetter(d -> d.pointsGiven)
+            Codec.INT.optionalFieldOf("points_given", 0).forGetter(d -> d.pointsGiven),
+            Codec.INT.optionalFieldOf("rift_tokens", 0).forGetter(d -> d.tokens)
     ).apply(i, HunterData::new));
 
     public int level = 1;
@@ -29,11 +30,13 @@ public final class HunterData {
     public int streak;
     /** Skill points already handed to Pufferfish's Skills (one per level above 1). */
     public int pointsGiven;
+    /** Rift tokens: earned per rift clear, spent in the rift shop. Bound to the player (design/awakening-v1.md). */
+    public int tokens;
 
     public HunterData() {}
 
-    private HunterData(int level, int xp, long ncDay, int ncXp, int rested, long lastSeen, long claimDay, int streak, int pointsGiven) {
+    private HunterData(int level, int xp, long ncDay, int ncXp, int rested, long lastSeen, long claimDay, int streak, int pointsGiven, int tokens) {
         this.level = level; this.xp = xp; this.ncDay = ncDay; this.ncXp = ncXp; this.rested = rested;
-        this.lastSeen = lastSeen; this.claimDay = claimDay; this.streak = streak; this.pointsGiven = pointsGiven;
+        this.lastSeen = lastSeen; this.claimDay = claimDay; this.streak = streak; this.pointsGiven = pointsGiven; this.tokens = tokens;
     }
 }
