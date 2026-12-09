@@ -81,6 +81,22 @@ public final class RiftEvents {
         if (e.getEntity() instanceof Player && inRift(e.getEntity()) && e.getSource().getEntity() instanceof Player) e.setCanceled(true);
     }
 
+    /**
+     * Rift mobs and bosses take no damage from fake players (deployers, auto-swords, contraptions; locked FIX). Bosses
+     * are entity types in the c:bosses tag; rift mobs carry the rift mob tag (their boss too).
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onFakeHit(LivingIncomingDamageEvent e) {
+        var src = e.getSource();
+        if (!(src.getEntity() instanceof net.neoforged.neoforge.common.util.FakePlayer)
+                && !(src.getDirectEntity() instanceof net.neoforged.neoforge.common.util.FakePlayer)) return;
+        var t = e.getEntity();
+        if (t.getTags().contains(Rifts.MOB_TAG) || t.getType().is(BOSSES)) e.setCanceled(true);
+    }
+
+    static final net.minecraft.tags.TagKey<net.minecraft.world.entity.EntityType<?>> BOSSES = net.minecraft.tags.TagKey.create(
+            net.minecraft.core.registries.Registries.ENTITY_TYPE, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "bosses"));
+
     /** Dying in a rift doesn't drop your items into a room that gets wiped: you're thrown out at half health. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onDeath(LivingDeathEvent e) {
@@ -145,6 +161,36 @@ public final class RiftEvents {
                     else c.getSource().sendFailure(Component.literal(err));
                     return err == null ? 1 : 0;
                 }))
+                .then(Commands.literal("auto").requires(s -> s.hasPermission(2))   // natural and top-up rifts on or off
+                        .then(Commands.literal("on").executes(c -> { Rifts.get(c.getSource().getServer()).setAutoOpen(true);
+                            c.getSource().sendSuccess(() -> Component.literal("Natural rifts on"), true); return 1; }))
+                        .then(Commands.literal("off").executes(c -> { Rifts.get(c.getSource().getServer()).setAutoOpen(false);
+                            c.getSource().sendSuccess(() -> Component.literal("Natural rifts off"), true); return 1; })))
+                .then(Commands.literal("testclaim").requires(s -> s.hasPermission(2))   // test: claim/unclaim the player's chunk via OPAC
+                        .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
+                                .then(Commands.argument("claim", com.mojang.brigadier.arguments.BoolArgumentType.bool()).executes(c -> {
+                                    ServerPlayer p = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player");
+                                    boolean on = com.mojang.brigadier.arguments.BoolArgumentType.getBool(c, "claim");
+                                    boolean ok = Claims.set(c.getSource().getServer(), p.serverLevel(), p.chunkPosition().x, p.chunkPosition().z, p.getUUID(), on);
+                                    c.getSource().sendSuccess(() -> Component.literal((on ? "claim " : "unclaim ") + p.chunkPosition() + (ok ? " ok" : " failed")), false);
+                                    return ok ? 1 : 0;
+                                }))))
+                .then(Commands.literal("fakehit").requires(s -> s.hasPermission(2))   // test: a fake player hits the targets for 6
+                        .then(Commands.argument("targets", net.minecraft.commands.arguments.EntityArgument.entities()).executes(c -> {
+                            int n = 0;
+                            for (Entity t : net.minecraft.commands.arguments.EntityArgument.getEntities(c, "targets")) {
+                                if (!(t.level() instanceof ServerLevel sl)) continue;
+                                var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(sl);
+                                if (t.hurt(sl.damageSources().playerAttack(fake), 6)) n++;
+                            }
+                            int hit = n;
+                            c.getSource().sendSuccess(() -> Component.literal("fake player hurt " + hit + " target(s)"), false);
+                            return hit;
+                        })))
+                .then(Commands.literal("natural").requires(s -> s.hasPermission(2))   // test and admin: run the natural spawn now
+                        .executes(c -> Rifts.get(c.getSource().getServer()).trySpawnNatural(c.getSource().getServer(), false) != null ? 1 : 0)
+                        .then(Commands.literal("low")
+                                .executes(c -> Rifts.get(c.getSource().getServer()).trySpawnNatural(c.getSource().getServer(), true) != null ? 1 : 0)))
                 .then(Commands.literal("closeall").requires(s -> s.hasPermission(2)).executes(c -> {
                     Rifts r = Rifts.get(c.getSource().getServer());
                     int n = 0;
