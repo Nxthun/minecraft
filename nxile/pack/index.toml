@@ -45,6 +45,10 @@ file = "config/ftbultimine-server.snbt"
 hash = "a62fb0e3872247c060c9f29cbb4a635b205fec8cdd71c59c2aac632c28401d56"
 
 [[files]]
+file = "config/jade/jade.json"
+hash = "f3d9ed2a5d6ee2e502e4870e5073c3001dbbf784546f464037d0a3cb537597d0"
+
+[[files]]
 file = "config/openpartiesandclaims-server.toml"
 hash = "610233ba7bcd97f8e2766afde8bd5bc5c6d47ae7d361680267e5fb1757c270f0"
 
