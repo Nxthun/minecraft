@@ -29,7 +29,7 @@ up)
   $CL launch --name ${NAME:-NxileTest} --server 127.0.0.1:25941 --xmx ${XMX:-6G} || exit 5
   $CL wait-title --timeout 1200 || exit 5
   $CL wait-joined --timeout 900 || exit 5
-  python3 $T/rcon.py "op ${NAME:-NxileTest}" "gamemode survival ${NAME:-NxileTest}" "time set day" "weather clear"
+  python3 $T/rcon.py "op ${NAME:-NxileTest}" "gamemode survival ${NAME:-NxileTest}" "time set day" "weather clear" "nxile rift auto off"
   log "joined"
   ;;
 down)

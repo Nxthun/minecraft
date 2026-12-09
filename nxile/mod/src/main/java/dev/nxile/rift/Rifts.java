@@ -40,6 +40,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.neoforged.neoforge.event.EventHooks;
@@ -66,6 +67,9 @@ public final class Rifts extends SavedData {
     public static final int MAX_OPEN = 3;
     public static final long RIFT_LIFETIME = 20L * 60 * 60;     // 1 hour if nobody clears it
     public static final long SPAWN_EVERY = 20L * 60 * 20;       // try to open a rift every 20 minutes
+    public static final long TOPUP_EVERY = 20L * 60 * 2;        // keep MIN_LOW E-C rifts open: check every 2 minutes
+    public static final int MIN_LOW = 2;
+    public static final int CLAIM_GAP = 64;                     // no natural rift within 64 blocks of a claim
     public static final long TIME_LIMIT = 20L * 60 * 15;        // 15 minutes inside
     public static final long EXIT_AFTER_CLEAR = 20L * 120;      // 2 minutes to loot, then everyone is sent out
     public static final int WAVES = 3;
@@ -106,6 +110,12 @@ public final class Rifts extends SavedData {
     private final Map<Integer, Rift> rifts = new LinkedHashMap<>();
     private int nextId = 1;
     private long lastSpawnTry;
+    /** /nxile rift auto off stops natural and top-up rifts (admins; the test harness turns it off). Saved. */
+    private boolean autoOpen = true;
+
+    public boolean autoOpen() { return autoOpen; }
+
+    public void setAutoOpen(boolean on) { autoOpen = on; setDirty(); }
     private static final Map<Integer, Instance> INSTANCES = new LinkedHashMap<>();
 
     /** The rifts open in the overworld right now. */
@@ -120,6 +130,7 @@ public final class Rifts extends SavedData {
     private static Rifts load(CompoundTag tag, HolderLookup.Provider provider) {
         Rifts r = new Rifts();
         r.nextId = Math.max(1, tag.getInt("next_id"));
+        r.autoOpen = !tag.contains("auto_open") || tag.getBoolean("auto_open");
         for (Tag t : tag.getList("rifts", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
             Rift rift = new Rift();
@@ -135,6 +146,7 @@ public final class Rifts extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
         tag.putInt("next_id", nextId);
+        tag.putBoolean("auto_open", autoOpen);
         ListTag list = new ListTag();
         for (Rift rift : rifts.values()) {
             CompoundTag c = new CompoundTag();
@@ -158,12 +170,12 @@ public final class Rifts extends SavedData {
         r.id = nextId++;
         r.pos = pos;
         r.rank = rank;
-        r.expires = ow.getGameTime() + RIFT_LIFETIME;
+        r.expires = ow.getGameTime() + lifetime(rank);
         rifts.put(r.id, r);
         setDirty();
         spawnMarker(ow, r);
         announce(server, r);
-        Nxile.LOG.info("[nxile-rift] opened #{} rank {} at {}", r.id, rank, pos.toShortString());
+        Nxile.LOG.info("[nxile-rift] opened #{} rank {} at {} (open {} min)", r.id, rank, pos.toShortString(), lifetime(rank) / 1200);
         return r;
     }
 
@@ -184,7 +196,7 @@ public final class Rifts extends SavedData {
                 .append(Component.literal("An " + r.rank + "-Rank rift opened " + dist + " blocks " + dir + " of spawn at "
                         + r.pos.getX() + ", " + r.pos.getY() + ", " + r.pos.getZ() + ". Parties of up to " + MAX_PARTY + ".")
                         .withStyle(s -> s.withBold(false).withColor(ChatFormatting.LIGHT_PURPLE)
-                                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Closes in 60 minutes if nobody clears it")))));
+                                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Closes in " + lifetime(r.rank) / 1200 + " minutes if nobody clears it")))));
         server.getPlayerList().broadcastSystemMessage(msg, false);
         server.getPlayerList().broadcastSystemMessage(Component.literal(wp).withStyle(ChatFormatting.DARK_GRAY)
                 .withStyle(s -> s.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, r.pos.getX() + " " + r.pos.getY() + " " + r.pos.getZ()))), false);
@@ -424,10 +436,12 @@ public final class Rifts extends SavedData {
                         + r.pos.getX() + ", " + r.pos.getZ() + " collapsed.").withStyle(ChatFormatting.DARK_PURPLE), false);
             }
         if (lastSpawnTry == 0) lastSpawnTry = now;   // first natural rift 20 min after start, not on every restart
+        if (!autoOpen) { lastSpawnTry = now; return; }   // switching back on waits a full interval
         if (now - lastSpawnTry >= SPAWN_EVERY) {
             lastSpawnTry = now;
-            trySpawnNatural(server);
+            trySpawnNatural(server, false);
         }
+        if (now % TOPUP_EVERY == 0 && lowOpen() < MIN_LOW && rifts.size() < MAX_OPEN + MIN_LOW) trySpawnNatural(server, true);
     }
 
     /** @return true when the instance should be wiped. */
@@ -645,12 +659,25 @@ public final class Rifts extends SavedData {
     }
 
     /** Natural spawning: near a random overworld player, 48-112 blocks away, on loaded ground that isn't water. */
-    private void trySpawnNatural(MinecraftServer server) {
-        if (rifts.size() >= MAX_OPEN) return;
+    /** Open E-C rifts right now (locked FIX: a minimum number of E-C rifts is always open). */
+    public long lowOpen() {
+        return rifts.values().stream().filter(r -> r.instance < 0 && RiftRanks.index(r.rank) <= 2).count();
+    }
+
+    /**
+     * Opens a rift near a random online player (gates only open while a player is online, locked FIX). With
+     * {@code low} the rank is capped at C, for the E-C minimum; otherwise it follows the distance from spawn.
+     * Never inside an OPAC claim or within 64 blocks of one; the hub is its own dimension, so never there.
+     * @return the rift opened, or null.
+     */
+    public Rift trySpawnNatural(MinecraftServer server, boolean low) {
+        if (!low && rifts.size() >= MAX_OPEN) return null;
         ServerLevel ow = server.overworld();
-        if (ow.getDifficulty() == Difficulty.PEACEFUL) return;
-        List<ServerPlayer> ps = ow.players().stream().filter(p -> !p.isSpectator()).toList();
-        if (ps.isEmpty()) return;
+        if (ow.getDifficulty() == Difficulty.PEACEFUL) return null;
+        // connected players only: the player list, not level.players(), which also holds other mods' fake players
+        List<ServerPlayer> ps = server.getPlayerList().getPlayers().stream()
+                .filter(p -> p.level() == ow && !p.isSpectator() && !(p instanceof FakePlayer)).toList();
+        if (ps.isEmpty()) return null;
         var rnd = ow.getRandom();
         for (int tries = 0; tries < 12; tries++) {
             ServerPlayer p = ps.get(rnd.nextInt(ps.size()));
@@ -662,9 +689,25 @@ public final class Rifts extends SavedData {
             BlockPos at = new BlockPos(x, y, z);
             if (!ow.getFluidState(at.below()).isEmpty() || !ow.getBlockState(at.below()).isSolid()) continue;
             if (rifts.values().stream().anyMatch(r -> r.pos.distSqr(at) < 128 * 128)) continue;
-            open(server, at, RiftRanks.byDistance(Math.sqrt(ow.getSharedSpawnPos().distSqr(at))));
-            return;
+            if (Claims.near(server, ow, at, CLAIM_GAP)) {
+                Nxile.LOG.info("[nxile-rift] skipped a spot at {}: within {} blocks of a claim", at.toShortString(), CLAIM_GAP);
+                continue;
+            }
+            String rank = RiftRanks.byDistance(Math.sqrt(ow.getSharedSpawnPos().distSqr(at)));
+            if (low && RiftRanks.index(rank) > 2) rank = "C";
+            Nxile.LOG.info("[nxile-rift] natural spot near {} ({}) at {}", p.getGameProfile().getName(), p.getClass().getSimpleName(), p.blockPosition().toShortString());
+            return open(server, at, rank);
         }
+        return null;
+    }
+
+    /** How long an unvisited rift stays open: low ranks last longer (locked FIX). */
+    public static long lifetime(String rank) {
+        return switch (RiftRanks.index(rank)) {
+            case 0, 1 -> 20L * 60 * 120;   // E, D: 2 hours
+            case 2 -> 20L * 60 * 90;       // C: 90 minutes
+            default -> RIFT_LIFETIME;      // B-S: 1 hour
+        };
     }
 
     /** Server stop: wipe running rooms and send everyone home so nobody wakes up in an empty void. */
