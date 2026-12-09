@@ -1,0 +1,220 @@
+{
+  "_note": "Rift contents per rank (Phase 13). mobs: weighted roster; health: replaces the rank health multiplier (use for strong modded mobs). boss: spawned after the last wave with its own name. loot: the reward chest's loot table. /nxile rift reload after editing.",
+  "ranks": {
+    "E": {
+      "theme": "Crypt dregs",
+      "mobs": [
+        {
+          "id": "minecraft:zombie",
+          "weight": 4
+        },
+        {
+          "id": "minecraft:skeleton",
+          "weight": 3
+        },
+        {
+          "id": "born_in_chaos_v1:decaying_zombie",
+          "weight": 4
+        },
+        {
+          "id": "born_in_chaos_v1:decrepit_skeleton",
+          "weight": 3
+        },
+        {
+          "id": "born_in_chaos_v1:bone_imp",
+          "weight": 2
+        },
+        {
+          "id": "minecraft:spider",
+          "weight": 2
+        }
+      ],
+      "boss": {
+        "id": "born_in_chaos_v1:bonescaller",
+        "name": "Bonescaller",
+        "health": 1.0
+      },
+      "loot": "nxile:rift/e"
+    },
+    "D": {
+      "theme": "Plague pit",
+      "mobs": [
+        {
+          "id": "born_in_chaos_v1:decaying_zombie",
+          "weight": 3
+        },
+        {
+          "id": "born_in_chaos_v1:barrel_zombie",
+          "weight": 3
+        },
+        {
+          "id": "born_in_chaos_v1:zombie_bruiser",
+          "weight": 2
+        },
+        {
+          "id": "born_in_chaos_v1:dread_hound",
+          "weight": 2
+        },
+        {
+          "id": "born_in_chaos_v1:skeleton_thrasher",
+          "weight": 2
+        },
+        {
+          "id": "minecraft:husk",
+          "weight": 2
+        }
+      ],
+      "boss": {
+        "id": "born_in_chaos_v1:mother_spider",
+        "name": "Brood Mother",
+        "health": 1.0
+      },
+      "loot": "nxile:rift/d"
+    },
+    "C": {
+      "theme": "Illager war camp",
+      "mobs": [
+        {
+          "id": "minecraft:vindicator",
+          "weight": 3
+        },
+        {
+          "id": "minecraft:pillager",
+          "weight": 2
+        },
+        {
+          "id": "illagerinvasion:basher",
+          "weight": 3
+        },
+        {
+          "id": "illagerinvasion:marauder",
+          "weight": 2
+        },
+        {
+          "id": "illagerinvasion:firecaller",
+          "weight": 1
+        },
+        {
+          "id": "illagerinvasion:provoker",
+          "weight": 1
+        }
+      ],
+      "boss": {
+        "id": "illagerinvasion:invoker",
+        "name": "The Invoker",
+        "health": 1.0
+      },
+      "loot": "nxile:rift/c"
+    },
+    "B": {
+      "theme": "Mage tower",
+      "mobs": [
+        {
+          "id": "irons_spellbooks:pyromancer",
+          "weight": 2
+        },
+        {
+          "id": "irons_spellbooks:cryomancer",
+          "weight": 2
+        },
+        {
+          "id": "irons_spellbooks:necromancer",
+          "weight": 2
+        },
+        {
+          "id": "irons_spellbooks:catacombs_zombie",
+          "weight": 3
+        },
+        {
+          "id": "illagerinvasion:sorcerer",
+          "weight": 1
+        },
+        {
+          "id": "minecraft:wither_skeleton",
+          "weight": 2
+        }
+      ],
+      "boss": {
+        "id": "legendary_monsters:haunted_knight",
+        "name": "Haunted Knight",
+        "health": 1.0
+      },
+      "loot": "nxile:rift/b"
+    },
+    "A": {
+      "theme": "Chaos keep",
+      "mobs": [
+        {
+          "id": "born_in_chaos_v1:fallen_chaos_knight",
+          "weight": 2,
+          "health": 1.5
+        },
+        {
+          "id": "born_in_chaos_v1:nightmare_stalker",
+          "weight": 1,
+          "health": 1.5
+        },
+        {
+          "id": "irons_spellbooks:magehunter_vindicator",
+          "weight": 2
+        },
+        {
+          "id": "irons_spellbooks:archevoker",
+          "weight": 1,
+          "health": 1.5
+        },
+        {
+          "id": "minecraft:wither_skeleton",
+          "weight": 3
+        },
+        {
+          "id": "minecraft:blaze",
+          "weight": 2
+        }
+      ],
+      "boss": {
+        "id": "irons_spellbooks:dead_king",
+        "name": "The Dead King",
+        "health": 1.0
+      },
+      "loot": "nxile:rift/a"
+    },
+    "S": {
+      "theme": "Ashen throne",
+      "mobs": [
+        {
+          "id": "born_in_chaos_v1:fallen_chaos_knight",
+          "weight": 2,
+          "health": 1.5
+        },
+        {
+          "id": "irons_spellbooks:cryomancer",
+          "weight": 1
+        },
+        {
+          "id": "irons_spellbooks:magehunter_vindicator",
+          "weight": 2
+        },
+        {
+          "id": "irons_spellbooks:archevoker",
+          "weight": 2,
+          "health": 1.5
+        },
+        {
+          "id": "minecraft:wither_skeleton",
+          "weight": 3
+        },
+        {
+          "id": "minecraft:blaze",
+          "weight": 2
+        }
+      ],
+      "boss": {
+        "id": "irons_spellbooks:fire_boss",
+        "name": "Tyros, the Ashen King",
+        "health": 1.0
+      },
+      "loot": "nxile:rift/s"
+    }
+  }
+}

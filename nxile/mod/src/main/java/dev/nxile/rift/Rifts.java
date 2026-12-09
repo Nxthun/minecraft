@@ -467,13 +467,33 @@ public final class Rifts extends SavedData {
         if (in.wave <= in.waves) {
             int n = 3 + 2 * in.wave + 2 * (party - 1);
             if (in.mods.contains(RiftRanks.Modifier.SWARMING)) n = n * 3 / 2;
-            for (int i = 0; i < n; i++) spawnMob(lvl, in, waveType(in.wave, i, in.rankIdx), false);
-            Nxile.LOG.info("[nxile-rift] rift {} wave {}: {} mobs for a party of {}", in.riftId, in.wave, n, party);
+            Map<String, Integer> kinds = new java.util.TreeMap<>();
+            for (int i = 0; i < n; i++) {
+                RiftContent.Pick pk = RiftContent.mob(in.rankIdx, lvl.getRandom());
+                EntityType<?> t = pk != null ? pk.type() : waveType(in.wave, i, in.rankIdx);
+                if (!spawnMob(lvl, in, t, false, pk != null ? pk.health() : 0, null)) {   // not a mob: the built-in wave
+                    t = waveType(in.wave, i, in.rankIdx);
+                    spawnMob(lvl, in, t, false, 0, null);
+                }
+                kinds.merge(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(t).toString(), 1, Integer::sum);
+            }
+            Nxile.LOG.info("[nxile-rift] rift {} wave {}: {} mobs for a party of {} {}", in.riftId, in.wave, n, party, kinds);
             title(lvl, in, "Wave " + in.wave + " / " + in.waves, ChatFormatting.LIGHT_PURPLE);
         } else if (in.wave == in.waves + 1) {
-            spawnMob(lvl, in, EntityType.WITHER_SKELETON, true);
-            for (int i = 0; i < party; i++) spawnMob(lvl, in, EntityType.SKELETON, false);
-            title(lvl, in, "The Crypt Warden", ChatFormatting.DARK_RED);
+            RiftContent.Rank rc = RiftContent.rank(in.rankIdx);
+            boolean custom = rc != null && rc.boss() != null
+                    && spawnMob(lvl, in, rc.boss().type(), true, rc.boss().health(), rc.bossName());
+            String name = custom ? rc.bossName() : "Crypt Warden";   // no valid boss configured: the built-in warden
+            EntityType<?> bt = custom ? rc.boss().type() : EntityType.WITHER_SKELETON;
+            if (!custom) spawnMob(lvl, in, bt, true, 0, name);
+            for (int i = 0; i < party; i++) {
+                RiftContent.Pick pk = RiftContent.mob(in.rankIdx, lvl.getRandom());
+                if (pk == null || !spawnMob(lvl, in, pk.type(), false, pk.health(), null))
+                    spawnMob(lvl, in, EntityType.SKELETON, false, 0, null);
+            }
+            Nxile.LOG.info("[nxile-rift] rift {} boss {} ({}) with {} escorts", in.riftId, name,
+                    net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(bt), party);
+            title(lvl, in, (custom ? "" : "The ") + name, ChatFormatting.DARK_RED);
         } else {
             in.cleared = lvl.getGameTime();
             reward(lvl, in);
@@ -496,9 +516,14 @@ public final class Rifts extends SavedData {
         return waveType(wave, i);
     }
 
-    private void spawnMob(ServerLevel lvl, Instance in, EntityType<? extends Mob> type, boolean boss) {
-        Mob m = type.create(lvl);
-        if (m == null) return;
+    /** Spawns one rift mob. {@code health} above 0 replaces the rank's health multiplier (strong modded mobs). */
+    private boolean spawnMob(ServerLevel lvl, Instance in, EntityType<?> type, boolean boss, double health, String bossName) {
+        Entity made = type.create(lvl);
+        if (!(made instanceof Mob m)) {
+            Nxile.LOG.warn("[nxile-rift] {} is not a mob; using a built-in one", net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type));
+            if (made != null) made.discard();
+            return false;
+        }
         var rnd = lvl.getRandom();
         int x, z;
         if (boss) {
@@ -515,7 +540,7 @@ public final class Rifts extends SavedData {
         EventHooks.finalizeMobSpawn(m, lvl, lvl.getCurrentDifficultyAt(p), MobSpawnType.EVENT, null);
         m.setPersistenceRequired();
         m.addTag(MOB_TAG);
-        double hp = RiftRanks.HEALTH[in.rankIdx] * (in.mods.contains(RiftRanks.Modifier.ELITE) ? 1.5 : 1.0);
+        double hp = (health > 0 ? health : RiftRanks.HEALTH[in.rankIdx]) * (in.mods.contains(RiftRanks.Modifier.ELITE) ? 1.5 : 1.0);
         scale(m, Attributes.MAX_HEALTH, "rank_health", hp - 1);
         scale(m, Attributes.ATTACK_DAMAGE, "rank_damage", RiftRanks.DAMAGE[in.rankIdx] - 1);
         if (in.mods.contains(RiftRanks.Modifier.FRENZIED)) scale(m, Attributes.MOVEMENT_SPEED, "frenzied", 0.3);
@@ -524,20 +549,23 @@ public final class Rifts extends SavedData {
                     ResourceLocation.fromNamespaceAndPath(Nxile.MODID, "armored"), 8, AttributeModifier.Operation.ADD_VALUE));
         m.setHealth(m.getMaxHealth());
         if (boss) {
-            m.setCustomName(Component.literal("Crypt Warden").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
+            m.setCustomName(Component.literal(bossName != null ? bossName : "Crypt Warden").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
             m.setCustomNameVisible(true);
             m.getAttribute(Attributes.MAX_HEALTH).addPermanentModifier(new AttributeModifier(
                     ResourceLocation.fromNamespaceAndPath(Nxile.MODID, "warden_health"), 60 + 20 * (in.partyAtStart - 1), AttributeModifier.Operation.ADD_VALUE));
             m.getAttribute(Attributes.ARMOR).addPermanentModifier(new AttributeModifier(
                     ResourceLocation.fromNamespaceAndPath(Nxile.MODID, "warden_armor"), 6, AttributeModifier.Operation.ADD_VALUE));
             m.setHealth(m.getMaxHealth());
-            m.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
-            m.setDropChance(EquipmentSlot.MAINHAND, 0f);
+            if (type == EntityType.WITHER_SKELETON) {   // the built-in Crypt Warden; modded bosses keep their own gear
+                m.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
+                m.setDropChance(EquipmentSlot.MAINHAND, 0f);
+            }
             m.setGlowingTag(true);
         }
         // nothing a rift mob drops in the room survives cleanup anyway; keep vanilla drops for the fun of it
         lvl.addFreshEntity(m);
         in.mobs.add(m.getUUID());
+        return true;
     }
 
     private static void scale(Mob m, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> a, String id, double amount) {
@@ -565,7 +593,12 @@ public final class Rifts extends SavedData {
         BlockPos c = in.origin.offset(0, 1, 0);
         lvl.setBlock(c, Blocks.CHEST.defaultBlockState(), 3);
         if (lvl.getBlockEntity(c) instanceof ChestBlockEntity chest)
-            chest.setLootTable(BuiltInLootTables.SIMPLE_DUNGEON, lvl.getRandom().nextLong());
+        {
+            RiftContent.Rank rc = RiftContent.rank(in.rankIdx);
+            var table = rc != null && rc.loot() != null ? rc.loot() : BuiltInLootTables.SIMPLE_DUNGEON;
+            chest.setLootTable(table, lvl.getRandom().nextLong());
+            Nxile.LOG.info("[nxile-rift] instance {} chest loot {}", in.slot, table.location());
+        }
         title(lvl, in, "Rift Cleared", ChatFormatting.GOLD);
         Nxile.LOG.info("[nxile-rift] instance {} cleared by {} player(s)", in.slot, in.players.size());
     }
