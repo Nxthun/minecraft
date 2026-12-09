@@ -51,30 +51,6 @@
   "version": "0.1.13",
   "version_id": "UB8bxpVn"
  },
- "ae2": {
-  "client_side": "required",
-  "date": "2026-11-18",
-  "deps": [
-   "Ck4E7v7R"
-  ],
-  "file": "appliedenergistics2-19.2.20.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Applied Energistics 2",
-  "project_id": "XxWD5pD3",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "6ea9ea3e1c036a1f036173f3f38d4f7badaf1d28",
-  "sha512": "5caab83d4f4134d0161f22307aaf642c6ba89756490a2170986b236efca9ce2b2aa95a1ba82d483227702369bc3cac7aaa4e45fec885059f8b5da4f0d30205b9",
-  "size": 8242323,
-  "slug": "ae2",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Applied Energistics 2",
-  "url": "https://cdn.modrinth.com/data/XxWD5pD3/versions/7Ac6mXbf/appliedenergistics2-19.2.20.jar",
-  "version": "19.2.20",
-  "version_id": "7Ac6mXbf"
- },
  "aether": {
   "client_side": "required",
   "date": "2025-09-28",
@@ -201,11 +177,11 @@
   "client_side": "required",
   "date": "2026-09-27",
   "deps": [
-   "tCkE8p2N",
    "nU0bVIaL",
-   "DGaH8Rh0",
    "DfxVkOAO",
-   "pL8MtgqY"
+   "pL8MtgqY",
+   "tCkE8p2N",
+   "DGaH8Rh0"
   ],
   "file": "Apotheosis-1.21.1-8.9.0.jar",
   "flags": {},
@@ -418,6 +394,7 @@
    "farmers-knives",
    "jamlib",
    "lets-do-vinery",
+   "oritech",
    "rightclickharvest",
    "shatterbyte-lib",
    "simply-swords",
@@ -520,7 +497,8 @@
   "name": "Athena",
   "project_id": "b1ZV3DIJ",
   "required_by": [
-   "chipped"
+   "chipped",
+   "oritech"
   ],
   "server_side": "unsupported",
   "sha1": "4bcbdf388bd5e387beca7c627224aac33584b55b",
@@ -658,8 +636,8 @@
   "client_side": "required",
   "date": "2026-10-08",
   "deps": [
-   "M1953qlQ",
-   "lhGA9TYQ"
+   "lhGA9TYQ",
+   "M1953qlQ"
   ],
   "file": "betterarcheology-neoforge-1.21.1-1.3.9.jar",
   "flags": {},
@@ -683,8 +661,8 @@
   "client_side": "required",
   "date": "2026-07-14",
   "deps": [
-   "gedNE4y2",
-   "9s6osm5g"
+   "9s6osm5g",
+   "gedNE4y2"
   ],
   "file": "bettercombat-neoforge-2.4.0+1.21.1.jar",
   "flags": {},
@@ -921,22 +899,6 @@
   "url": "https://cdn.modrinth.com/data/GkIc6rRo/versions/5wbxkBQ1/CerbonsAPI-NeoForge-1.21-1.3.0.jar",
   "version": "1.3.0",
   "version_id": "5wbxkBQ1"
- },
- "cf:1295197": {
-  "date": "2026-04-24",
-  "deps": [],
-  "file": "create_mekanism_improvements-3.0.0-neoforge-1.21.1.jar",
-  "file_id": 7979635,
-  "flags": {},
-  "listed": true,
-  "name": "Create: Mekanism Improvements",
-  "project_id": 1295197,
-  "required_by": [],
-  "slug": "create-mekanism-improvements",
-  "source": "curseforge",
-  "status": "ok",
-  "title": "Create: Mekanism Improvements",
-  "version": "create_mekanism_improvements-3.0.0-neoforge-1.21.1.jar"
  },
  "cf:227639": {
   "date": "2026-03-22",
@@ -1305,30 +1267,6 @@
   "version": "19.0.7",
   "version_id": "oxEkNE0l"
  },
- "copycats": {
-  "client_side": "required",
-  "date": "2026-11-08",
-  "deps": [
-   "LNytGWDc"
-  ],
-  "file": "copycats-3.0.11+mc.1.21.1-neoforge.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create: Copycats+",
-  "project_id": "UT2M39wf",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "020a921b43794bb2172d48a5e6ec4a4f56a681b9",
-  "sha512": "2487a341060483e670a9fe5f5b4994470c6a9b048c7be061451f859b1861eae4cd15dc75e693a4588942b7c07f56f67b689c8fc8a99de93cc8cf531536684c84",
-  "size": 1805121,
-  "slug": "copycats",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Create: Copycats+",
-  "url": "https://cdn.modrinth.com/data/UT2M39wf/versions/zLlVJXf0/copycats-3.0.11%2Bmc.1.21.1-neoforge.jar",
-  "version": "3.0.11+mc.1.21.1-neoforge",
-  "version_id": "zLlVJXf0"
- },
  "crate-delight": {
   "client_side": "required",
   "date": "2026-07-01",
@@ -1350,352 +1288,6 @@
   "url": "https://cdn.modrinth.com/data/9rlXSyLg/versions/8x7j76JV/cratedelight-26.07.01-1.21-neoforge.jar",
   "version": "26.07.01-1.21-neoforge",
   "version_id": "8x7j76JV"
- },
- "create": {
-  "client_side": "optional",
-  "date": "2026-04-21",
-  "deps": [],
-  "file": "create-1.21.1-6.0.10.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create 6.0.x",
-  "project_id": "LNytGWDc",
-  "required_by": [
-   "copycats",
-   "create-aeronautics",
-   "create-big-cannons",
-   "create-contraption-terminals",
-   "create-dragons-plus",
-   "create-enchantment-industry",
-   "create-garnished",
-   "create-ore-excavation",
-   "create-steam-n-rails-1.21.1",
-   "numismatics",
-   "slice-and-dice",
-   "sophisticated-backpacks-create-integration"
-  ],
-  "server_side": "required",
-  "sha1": "0e97e49837bed766e6f28a4c95b04885d6acc353",
-  "sha512": "11cc8fc049d2f67f6548c7abfada6b82a3adb5c7ca410a742de04bbca76e03862c518721b88d806f6e6d768a4d68531fdb903a85859b25d1484d550cc7bafd4b",
-  "size": 19123767,
-  "slug": "create",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Create",
-  "url": "https://cdn.modrinth.com/data/LNytGWDc/versions/UjX6dr61/create-1.21.1-6.0.10.jar",
-  "version": "6.0.10+mc1.21.1",
-  "version_id": "UjX6dr61"
- },
- "create-aeronautics": {
-  "client_side": "required",
-  "date": "2026-11-20",
-  "deps": [
-   "LNytGWDc",
-   "T9PomCSv"
-  ],
-  "file": "create-aeronautics-bundled-1.21.1-1.3.3.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create Aeronautics",
-  "project_id": "oWaK0Q19",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "fc2757dad6ac888fc7624865d8ad2d2e02fad8f3",
-  "sha512": "e28026fd6447b997f2c9b81c1d939094cf26c5c8572c6194b65282106f17257729efaecec670d0f2c84c6d7b2160102b08abb4e5822cf0fc01a4f4c74e5640a8",
-  "size": 33133981,
-  "slug": "create-aeronautics",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Create Aeronautics",
-  "url": "https://cdn.modrinth.com/data/oWaK0Q19/versions/demX2roU/create-aeronautics-bundled-1.21.1-1.3.3.jar",
-  "version": "1.3.3+mc1.21.1",
-  "version_id": "demX2roU"
- },
- "create-aeronautics-mekanism-compatibility": {
-  "client_side": "required",
-  "date": "2026-06-22",
-  "deps": [
-   "T9PomCSv",
-   "Ce6I4WUE"
-  ],
-  "file": "create_mekanism_compat-0.1.21.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create Aeronautics: Mekanism Compatibility",
-  "project_id": "4TghD0jp",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "048742b32d94daeba286e85d57ce6aa961f36280",
-  "sha512": "d4b95d140c8a8f8ddb8ef51f038381fe75fdd765e689450ef380005ca0439f0d50131e9c43d1a3eca27e71fb6303883dd6d4e511ee59b256d2191557bcaf8a20",
-  "size": 139829,
-  "slug": "create-aeronautics-mekanism-compatibility",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Create Aeronautics: Mekanism Compatibility",
-  "url": "https://cdn.modrinth.com/data/4TghD0jp/versions/fmumFNcF/create_mekanism_compat-0.1.21.jar",
-  "version": "0.1.21",
-  "version_id": "fmumFNcF"
- },
- "create-big-cannons": {
-  "client_side": "required",
-  "date": "2026-06-22",
-  "deps": [
-   "B3pb093D",
-   "LNytGWDc"
-  ],
-  "file": "createbigcannons-5.11.7+mc.1.21.1.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create Big Cannons",
-  "project_id": "GWp4jCJj",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "c90ee0b2142e2c58d233e150cb3a24c7cb07eb2d",
-  "sha512": "24f414dfbb973a0f4d9c9b2aa059edc7bed4d23b4f39eb1f7d23a1d6b437e3b5d64cca6e4b85ff7eb2815743fa711d54ad652bffe96d1eb1234544716006440d",
-  "size": 3771506,
-  "slug": "create-big-cannons",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Create Big Cannons",
-  "url": "https://cdn.modrinth.com/data/GWp4jCJj/versions/bOiDu0LS/createbigcannons-5.11.7%2Bmc.1.21.1.jar",
-  "version": "5.11.7",
-  "version_id": "bOiDu0LS"
- },
- "create-contraption-terminals": {
-  "client_side": "required",
-  "date": "2026-08-12",
-  "deps": [
-   "XZNI4Cpy",
-   "LNytGWDc"
-  ],
-  "file": "createcontraptionterminals-1.21-1.4.0.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create Contraption Terminals",
-  "project_id": "gOPAFzp0",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "ede963781ca5bf49c5117031087b8085043c7ab3",
-  "sha512": "7ee2c06c244223e6f8a49a80ce617f88983e57e68bb3d34f80a90989279e4982aad6914f44881e078db394bae4a2f2ce94e08f31b187e941fc1978f7951ad824",
-  "size": 91226,
-  "slug": "create-contraption-terminals",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Create Contraption Terminals",
-  "url": "https://cdn.modrinth.com/data/gOPAFzp0/versions/gBvq8zOa/createcontraptionterminals-1.21-1.4.0.jar",
-  "version": "1.21.1-1.4.0",
-  "version_id": "gBvq8zOa"
- },
- "create-deco": {
-  "client_side": "required",
-  "date": "2026-04-18",
-  "deps": [],
-  "file": "createdeco-2.1.3.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create Deco",
-  "project_id": "sMvUb4Rb",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "93d9eff58b46c6953e907d071e6be4e3ce07be38",
-  "sha512": "c536662f9d47ad57a37419165ded14835b23ad6c3e82a920298ecd7ee074244b0b6062ef9cc7ea4501ddd35919a840faccd7fc64e43eb8df31e12076681c3c0d",
-  "size": 3328498,
-  "slug": "create-deco",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Create Deco",
-  "url": "https://cdn.modrinth.com/data/sMvUb4Rb/versions/qrcMVoBD/createdeco-2.1.3.jar",
-  "version": "2.1.3",
-  "version_id": "qrcMVoBD"
- },
- "create-dragons-plus": {
-  "client_side": "required",
-  "date": "2026-09-17",
-  "deps": [
-   "LNytGWDc"
-  ],
-  "file": "CreateDragonsPlus-1.11.9.jar",
-  "flags": {},
-  "listed": false,
-  "name": "Create: Dragons Plus",
-  "project_id": "dzb1a5WV",
-  "required_by": [
-   "create-enchantment-industry"
-  ],
-  "server_side": "required",
-  "sha1": "67ffcb61207a7dbc6b1e70f0473ddbacb19d44eb",
-  "sha512": "43299e49afe7132515aa8ad545b8c9566d90f12cfb39456b3d6e1ebc8e03f05787fbc420e7cc9495df4d6b585d13e7a4c4c7385f82f20aeb829c9491b725af53",
-  "size": 1085674,
-  "slug": "create-dragons-plus",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Create: Dragons Plus",
-  "url": "https://cdn.modrinth.com/data/dzb1a5WV/versions/b0u9vk8C/CreateDragonsPlus-1.11.9.jar",
-  "version": "1.11.9",
-  "version_id": "b0u9vk8C"
- },
- "create-enchantment-industry": {
-  "client_side": "required",
-  "date": "2026-06-13",
-  "deps": [
-   "LNytGWDc",
-   "dzb1a5WV"
-  ],
-  "file": "create-enchantment-industry-2.4.2.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create: Enchantment Industry",
-  "project_id": "JWGBpFUP",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "4ad5c181c805a548e15892500b07c0c0f88f0734",
-  "sha512": "16bd3dcd82159d6793bd9cc24dcb911b90e838c67f781581afea8c6af21f53106ac54de7f2dffe1a8576cf8908e68658538a1c76d3c44691109a24bc60460436",
-  "size": 1283517,
-  "slug": "create-enchantment-industry",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Create: Enchantment Industry",
-  "url": "https://cdn.modrinth.com/data/JWGBpFUP/versions/qUpvzZ83/create-enchantment-industry-2.4.2.jar",
-  "version": "2.4.2",
-  "version_id": "qUpvzZ83"
- },
- "create-garnished": {
-  "client_side": "required",
-  "date": "2026-07-28",
-  "deps": [
-   "LNytGWDc"
-  ],
-  "file": "garnished-2.1.9.2+1.21.1-neoforged.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create: Garnished",
-  "project_id": "6e2SlzR4",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "93f86f9a2e3e23c8c20761f8d7acdd625ad49a6f",
-  "sha512": "fe29eb676d6534e0063d1b7468130ad298bd40ac4c9e6703aee622d504da3cdca943dce22a815921d6291bf2f08a431ae671d6d165aaa5d9b4a5bc540928f6b6",
-  "size": 3725336,
-  "slug": "create-garnished",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Create: Garnished",
-  "url": "https://cdn.modrinth.com/data/6e2SlzR4/versions/EKUHxs6i/garnished-2.1.9.2%2B1.21.1-neoforged.jar",
-  "version": "2.1.9.2+1.21.1-neoforged",
-  "version_id": "EKUHxs6i"
- },
- "create-ore-excavation": {
-  "client_side": "required",
-  "date": "2025-11-08",
-  "deps": [
-   "LNytGWDc"
-  ],
-  "file": "createoreexcavation-1.21-1.6.8.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create Ore Excavation",
-  "project_id": "ResbpANg",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "9a76b86ec7470d4bd7332f22d6e50a3693098c10",
-  "sha512": "844ae32ff0d22f4d3c83db3bae2f6edc0f74cd1a530f900bf18829838d5a354b1e439e52688416130d9fd9a52c3310458bbdbc7458f4c1c1d8ffb088ae802d32",
-  "size": 476990,
-  "slug": "create-ore-excavation",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Create Ore Excavation",
-  "url": "https://cdn.modrinth.com/data/ResbpANg/versions/tivxiPTo/createoreexcavation-1.21-1.6.8.jar",
-  "version": "1.21.1-1.6.8",
-  "version_id": "tivxiPTo"
- },
- "create-sable-nodupefix": {
-  "client_side": "unsupported",
-  "date": "2026-07-15",
-  "deps": [],
-  "file": "nodupefix-2.0.0.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create Sable NoDupeFix",
-  "project_id": "YAINbE5q",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "6d6ba50c0d64b550ecf4e2efe0fc8e9bae54b029",
-  "sha512": "4dacaf417e3970b46f2ab272f50d2f06adaa1cccef7fe87334a795dcf2a5f2495000645f0da89270e67ee6a9f74a122301c130922f6104e04542752f3c59c21b",
-  "size": 6181,
-  "slug": "create-sable-nodupefix",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Create Sable NoDupeFix",
-  "url": "https://cdn.modrinth.com/data/YAINbE5q/versions/vtFEjzCw/nodupefix-2.0.0.jar",
-  "version": "2.0.0",
-  "version_id": "vtFEjzCw"
- },
- "create-steam-n-rails-1.21.1": {
-  "client_side": "required",
-  "date": "2026-06-13",
-  "deps": [
-   "LNytGWDc"
-  ],
-  "file": "railways-0.2.1+neoforge-mc1.21.1.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create: Steam 'n' Rails",
-  "project_id": "L3Jv0QZI",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "f2d71927ef504b597a6c992d02118c1e6ee6e369",
-  "sha512": "dac8efb7c8b4b525114c2548bd2a8254d3b1e9e44664ba84b0f4e8467e1584029f8a219dd1ddf4389ab0a94e525183ee7753d33babdf319926cd63d2fc9cdffd",
-  "size": 12118736,
-  "slug": "create-steam-n-rails-1.21.1",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Steam 'n' Rails Neoforge",
-  "url": "https://cdn.modrinth.com/data/L3Jv0QZI/versions/HOPX5oro/railways-0.2.1%2Bneoforge-mc1.21.1.jar",
-  "version": "0.2.1+neoforge-mc1.21.1",
-  "version_id": "HOPX5oro"
- },
- "create_factory_logistics": {
-  "client_side": "required",
-  "date": "2026-10-05",
-  "deps": [],
-  "file": "create_factory_logistics-1.21.1-1.6.1-all.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create: Factory Logistics",
-  "project_id": "QMGO17gm",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "4bc1f1a2241e37152e19143f86843837827c0a7c",
-  "sha512": "c3b08e7fae0c6f47a4f576f4126b298dddf3b184a14b15c679dc8c238c9f0667bccca67a90388d28d9157216c383664baa6d9cf8213b3137093f1afb23ba19e0",
-  "size": 1303123,
-  "slug": "create_factory_logistics",
-  "source": "modrinth",
-  "status": "beta",
-  "title": "Create Factory Logistics",
-  "url": "https://cdn.modrinth.com/data/QMGO17gm/versions/6lav8Nc5/create_factory_logistics-1.21.1-1.6.1-all.jar",
-  "version": "1.6.1",
-  "version_id": "6lav8Nc5"
- },
- "createaddition": {
-  "client_side": "required",
-  "date": "2026-10-01",
-  "deps": [],
-  "file": "createaddition-1.7.2.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create Crafts & Additions",
-  "project_id": "kU1G12Nn",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "8e7158d3144b1ee97e58092fe006675b0e09f6d8",
-  "sha512": "f3a3ddb5600189da818fc71ea659d17f0d1097c5ad664433eed400b3ecc67d0f9305b348e5b7c5fd872d7a6e51330c7158b3181e77192c576c205a74dd0298ff",
-  "size": 1772844,
-  "slug": "createaddition",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Create Crafts & Additions",
-  "url": "https://cdn.modrinth.com/data/kU1G12Nn/versions/hsjVajlP/createaddition-1.7.2.jar",
-  "version": "neoforge-1.21.1-1.7.2",
-  "version_id": "hsjVajlP"
  },
  "creativecore": {
   "client_side": "required",
@@ -1916,33 +1508,33 @@
  },
  "distanthorizons": {
   "client_side": "optional",
-  "date": "2026-12-03",
+  "date": "2026-12-09",
   "deps": [],
-  "file": "DistantHorizons-3.4.0-1.21.1-fabric-neoforge.jar",
+  "file": "DistantHorizons-3.4.1-1.21.1-fabric-neoforge.jar",
   "flags": {},
   "listed": true,
   "name": "Distant Horizons",
   "project_id": "uCdwusMi",
   "required_by": [],
   "server_side": "optional",
-  "sha1": "2975f421a148cc2bee70db15ca97ed2bbde07126",
-  "sha512": "e2b075a4f5279c15bd221ec4ed146b62e1c71977af653706a6891dddd3644864779603cafda6f93be97ec9d7e274b6dcc224e5b0a9ba8774b55ad0ae58e281a6",
-  "size": 31246038,
+  "sha1": "6646ca07ee59ceb2545d3301e396a100401f4537",
+  "sha512": "42c3f6ccb2b29f32e6c11d148dc5c2dae1e88df5571968807d089187ba765eee01b20d201bb0771054a731011c680820b29865ad38a7a57c77c0a04fcc236935",
+  "size": 30175105,
   "slug": "distanthorizons",
   "source": "modrinth",
   "status": "ok",
   "title": "Distant Horizons",
-  "url": "https://cdn.modrinth.com/data/uCdwusMi/versions/NDESCE0g/DistantHorizons-3.4.0-1.21.1-fabric-neoforge.jar",
-  "version": "3.4.0-1.21.1",
-  "version_id": "NDESCE0g"
+  "url": "https://cdn.modrinth.com/data/uCdwusMi/versions/BoqqUsRP/DistantHorizons-3.4.1-1.21.1-fabric-neoforge.jar",
+  "version": "3.4.1-1.21.1",
+  "version_id": "BoqqUsRP"
  },
  "drippy-loading-screen": {
   "client_side": "required",
   "date": "2026-12-06",
   "deps": [
    "Wq5SjeWM",
-   "J81TRJWm",
-   "CVT4pFB2"
+   "CVT4pFB2",
+   "J81TRJWm"
   ],
   "file": "drippyloadingscreen_neoforge_3.2.0_MC_1.21.1.jar",
   "flags": {},
@@ -2054,8 +1646,8 @@
   "client_side": "required",
   "date": "2026-08-20",
   "deps": [
-   "uy4Cnpcm",
-   "aaRl8GiW"
+   "aaRl8GiW",
+   "uy4Cnpcm"
   ],
   "file": "enchdesc-neoforge-1.21.1-21.1.11.jar",
   "flags": {},
@@ -2520,6 +2112,28 @@
   "version": "5.6.0",
   "version_id": "7eF6sqOL"
  },
+ "framedblocks": {
+  "client_side": "required",
+  "date": "2026-10-11",
+  "deps": [],
+  "file": "FramedBlocks-10.6.3.jar",
+  "flags": {},
+  "listed": true,
+  "name": "Framed Blocks",
+  "project_id": "wbgfS34j",
+  "required_by": [],
+  "server_side": "required",
+  "sha1": "4e3d28804fdc2c0be4d71d444f18b85d2c863b01",
+  "sha512": "2ee94e3591e4b117d4dcece53e411788f89a1e752867af54ff56e9dac2391a3a1663489430fe706de820153bdf1ae6fda1bc01fe050ef5386cf01fc1d9b96917",
+  "size": 4306766,
+  "slug": "framedblocks",
+  "source": "modrinth",
+  "status": "ok",
+  "title": "FramedBlocks",
+  "url": "https://cdn.modrinth.com/data/wbgfS34j/versions/5g0Yxvfb/FramedBlocks-10.6.3.jar",
+  "version": "10.6.3",
+  "version_id": "5g0Yxvfb"
+ },
  "fwa": {
   "client_side": "required",
   "date": "2026-11-23",
@@ -2585,7 +2199,8 @@
    "bosses-of-mass-destruction-forge",
    "bossesrise",
    "cult-of-azazel",
-   "mowzies-mobs"
+   "mowzies-mobs",
+   "oritech"
   ],
   "server_side": "optional",
   "sha1": "56a92ca535021e7ebcc55c51617500d708416ca0",
@@ -2622,30 +2237,6 @@
   "url": "https://cdn.modrinth.com/data/s3dmwKy5/versions/S2TfWrZR/GlitchCore-neoforge-1.21.1-2.1.0.2.jar",
   "version": "2.1.0.2",
   "version_id": "S2TfWrZR"
- },
- "guideme": {
-  "client_side": "required",
-  "date": "2026-10-29",
-  "deps": [],
-  "file": "guideme-21.1.22.jar",
-  "flags": {},
-  "listed": false,
-  "name": "GuideME",
-  "project_id": "Ck4E7v7R",
-  "required_by": [
-   "ae2"
-  ],
-  "server_side": "required",
-  "sha1": "eb2f531c91566a0f119b4b3a3acd927b48b6b27e",
-  "sha512": "2a7b29143c1bef18375f221c337c6e744d04b79bc3cc10cadac46b7d6bb217ad78c51a3c33cd802b221cc7b38ff04a3f7064bd63d292e53bf9f3e09047eeda24",
-  "size": 9332340,
-  "slug": "guideme",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "GuideME",
-  "url": "https://cdn.modrinth.com/data/Ck4E7v7R/versions/QeYKsstN/guideme-21.1.22.jar",
-  "version": "21.1.22",
-  "version_id": "QeYKsstN"
  },
  "handcrafted": {
   "client_side": "required",
@@ -2740,6 +2331,28 @@
   "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/EJzmEPZV/ImmediatelyFast-NeoForge-1.6.15%2B1.21.1.jar",
   "version": "1.6.15+1.21.1-neoforge",
   "version_id": "EJzmEPZV"
+ },
+ "immersive-aircraft": {
+  "client_side": "required",
+  "date": "2026-10-17",
+  "deps": [],
+  "file": "immersive_aircraft-neoforge-1.7.0+1.21.1.jar",
+  "flags": {},
+  "listed": true,
+  "name": "Immersive Aircraft",
+  "project_id": "x3HZvrj6",
+  "required_by": [],
+  "server_side": "required",
+  "sha1": "5cf33cd634a88ec5728668bf13421645f11fbbe4",
+  "sha512": "a5dbd47dc22aaaeb7bc0151af98ae8b1c53b41e6fb14ada56586dc721142e51f95a681dff146f2f93df011e63ef74e6cc475be20124713ff2c4134cd2ce66294",
+  "size": 2543237,
+  "slug": "immersive-aircraft",
+  "source": "modrinth",
+  "status": "ok",
+  "title": "Immersive Aircraft",
+  "url": "https://cdn.modrinth.com/data/x3HZvrj6/versions/xO17G766/immersive_aircraft-neoforge-1.7.0%2B1.21.1.jar",
+  "version": "1.7.0+1.21.1",
+  "version_id": "xO17G766"
  },
  "immersive-armors": {
   "client_side": "required",
@@ -2856,28 +2469,6 @@
   "url": "https://cdn.modrinth.com/data/USZyvOJq/versions/Ah28k6l3/insanelib-2.5.7.1.jar",
   "version": "2.5.7.1",
   "version_id": "Ah28k6l3"
- },
- "interiors": {
-  "client_side": "required",
-  "date": "2026-01-29",
-  "deps": [],
-  "file": "interiors-1.21.1-neoforge-0.6.1.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create: Interiors",
-  "project_id": "r4Knci2k",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "a558777ef4510da2f4d32ca3da6ac7384c9a9940",
-  "sha512": "68b0d915e41fb0ce9d12a8c580d688a604770ded2b21e963058aa6d80cbc5661c481416d051a541395b5c79f461edcb658046e53cfcfb405179a450662ed01b5",
-  "size": 486912,
-  "slug": "interiors",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Create: Interiors",
-  "url": "https://cdn.modrinth.com/data/r4Knci2k/versions/gBrfZy6S/interiors-1.21.1-neoforge-0.6.1.jar",
-  "version": "0.6.1",
-  "version_id": "gBrfZy6S"
  },
  "inventory-profiles-next": {
   "client_side": "required",
@@ -3015,7 +2606,7 @@
   "slug": "jade",
   "source": "modrinth",
   "status": "ok",
-  "title": "Jade \ud83d\udd0d",
+  "title": "Jade 🔍",
   "url": "https://cdn.modrinth.com/data/nvQzSEkH/versions/eYz2YBGT/Jade-1.21.1-NeoForge-15.10.6.jar",
   "version": "15.10.6+neoforge",
   "version_id": "eYz2YBGT"
@@ -3051,8 +2642,8 @@
   "date": "2026-09-28",
   "deps": [
    "vvuO3ImH",
-   "LrYZi08Q",
    "8ooWzSQP",
+   "LrYZi08Q",
    "AqaIIO6D"
   ],
   "file": "jewelry-neoforge-2.5.1+1.21.1.jar",
@@ -3110,8 +2701,7 @@
   "required_by": [
    "fzzy-config",
    "inventory-profiles-next",
-   "libipn",
-   "slice-and-dice"
+   "libipn"
   ],
   "server_side": "optional",
   "sha1": "b1d5563f4e3db9ec4a4a2b371560aa171d6de237",
@@ -3129,8 +2719,8 @@
   "client_side": "optional",
   "date": "2026-11-01",
   "deps": [
-   "sk9knFPE",
-   "iHLDc0eo"
+   "iHLDc0eo",
+   "sk9knFPE"
   ],
   "file": "kubejs-neoforge-2101.7.2-build.381.jar",
   "flags": {},
@@ -3669,7 +3259,6 @@
   "name": "Mekanism",
   "project_id": "Ce6I4WUE",
   "required_by": [
-   "create-aeronautics-mekanism-compatibility",
    "mekanism-generators",
    "mekanism-tools"
   ],
@@ -4021,8 +3610,8 @@
   "client_side": "required",
   "date": "2026-04-26",
   "deps": [
-   "HIuqnQpi",
-   "hYykXjDp"
+   "hYykXjDp",
+   "HIuqnQpi"
   ],
   "file": "Nirvana Lib-neoforge-1.21.1-2.2.0.jar",
   "flags": {},
@@ -4088,30 +3677,6 @@
   "version": "1.2.14",
   "version_id": "3fv8O3xX"
  },
- "numismatics": {
-  "client_side": "required",
-  "date": "2026-08-27",
-  "deps": [
-   "LNytGWDc"
-  ],
-  "file": "CreateNumismatics-1.1.0+neoforge-mc1.21.1.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create: Numismatics",
-  "project_id": "Jdbbtt0i",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "5cd4817442ae95f886a2d31534166e9883ed4bb2",
-  "sha512": "f0a8e65828f4a36c500f4f2cad99dce89f4899711f3ebe4b8a691bf26a8be9ac8f83386507f87aaead712ab8c5f8a847cd06befb1927cb1f81de95f6cb6b7754",
-  "size": 1894517,
-  "slug": "numismatics",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Create: Numismatics",
-  "url": "https://cdn.modrinth.com/data/Jdbbtt0i/versions/kVi3TESX/CreateNumismatics-1.1.0%2Bneoforge-mc1.21.1.jar",
-  "version": "1.1.0+neoforge-mc1.21.1",
-  "version_id": "kVi3TESX"
- },
  "oceans-delight": {
   "client_side": "required",
   "date": "2026-04-17",
@@ -4156,6 +3721,32 @@
   "version": "neoforge-1.21.1-0.34.1",
   "version_id": "ZekDWLzZ"
  },
+ "oritech": {
+  "client_side": "required",
+  "date": "2026-11-28",
+  "deps": [
+   "8BmcQJ2H",
+   "b1ZV3DIJ",
+   "lhGA9TYQ"
+  ],
+  "file": "oritech-neoforge-1.21.1-1.2.14.jar",
+  "flags": {},
+  "listed": true,
+  "name": "Oritech",
+  "project_id": "4sYI62kA",
+  "required_by": [],
+  "server_side": "required",
+  "sha1": "f597244b7bfe23820f4b2ed9efc50fe3c32921eb",
+  "sha512": "e7ec278db2954c9a89300b3b4f1c0f96f45102c2b40ef9633a9bdaa1084c5abf5cbb6c42c606f2a69fbd2eb9d3f30eab3a08bdbd93167ac526de0a48aa00110a",
+  "size": 11180740,
+  "slug": "oritech",
+  "source": "modrinth",
+  "status": "ok",
+  "title": "Oritech",
+  "url": "https://cdn.modrinth.com/data/4sYI62kA/versions/tFKESmg1/oritech-neoforge-1.21.1-1.2.14.jar",
+  "version": "1.2.14",
+  "version_id": "tFKESmg1"
+ },
  "owo-lib": {
   "client_side": "required",
   "date": "2026-10-16",
@@ -4163,7 +3754,7 @@
   "file": "owo-lib-neoforge-0.12.15.6-beta.1+1.21.jar",
   "flags": {},
   "listed": false,
-  "name": "o\u03c9o (owo-lib)",
+  "name": "oωo (owo-lib)",
   "project_id": "ccKDOlHs",
   "required_by": [
    "accessories",
@@ -4177,7 +3768,7 @@
   "slug": "owo-lib",
   "source": "modrinth",
   "status": "beta",
-  "title": "o\u03c9o (owo-lib)",
+  "title": "oωo (owo-lib)",
   "url": "https://cdn.modrinth.com/data/ccKDOlHs/versions/wbdHEItB/owo-lib-neoforge-0.12.15.6-beta.1%2B1.21.jar",
   "version": "0.12.15.6-beta.1+1.21",
   "version_id": "wbdHEItB"
@@ -4250,6 +3841,28 @@
   "version": "0.4.0+mc1.21.1.neoforge",
   "version_id": "f7TdYdwi"
  },
+ "pipez": {
+  "client_side": "required",
+  "date": "2026-07-01",
+  "deps": [],
+  "file": "pipez-neoforge-1.21.1-1.2.31.jar",
+  "flags": {},
+  "listed": true,
+  "name": "Pipez",
+  "project_id": "iRmWy6ga",
+  "required_by": [],
+  "server_side": "required",
+  "sha1": "a5671f7e8d38dfc092ace4091250e8f9e1245e1e",
+  "sha512": "7291230b62104b73b04564d6d39ba18d11134a5713ee79242c7ae8885d07c4efb5f5d0ab75b8ff9aba3119ed8163d0c5488ad603a2db21b92dc35715b723ce5e",
+  "size": 456599,
+  "slug": "pipez",
+  "source": "modrinth",
+  "status": "beta",
+  "title": "Pipez",
+  "url": "https://cdn.modrinth.com/data/iRmWy6ga/versions/BPGKb8pi/pipez-neoforge-1.21.1-1.2.31.jar",
+  "version": "neoforge-1.21.1-1.2.31",
+  "version_id": "BPGKb8pi"
+ },
  "placebo": {
   "client_side": "optional",
   "date": "2026-10-13",
@@ -4302,6 +3915,28 @@
   "url": "https://cdn.modrinth.com/data/gedNE4y2/versions/HJZB6bmA/player-animation-lib-forge-2.0.4%2B1.21.1.jar",
   "version": "2.0.4+1.21.1-forge",
   "version_id": "HJZB6bmA"
+ },
+ "pneumaticcraft-repressurized": {
+  "client_side": "required",
+  "date": "2026-10-29",
+  "deps": [],
+  "file": "pneumaticcraft-repressurized-8.2.24+mc1.21.1.jar",
+  "flags": {},
+  "listed": true,
+  "name": "PneumaticCraft: Repressurized",
+  "project_id": "ncAcdgk7",
+  "required_by": [],
+  "server_side": "required",
+  "sha1": "bced402c1224d948554b1e8fcca2aa002c00864f",
+  "sha512": "e5610fba9678de94866ca7d934d748c4a7bdca1f199e4cdd6b983947014a9cadeaa837db16491e5496844041b0b2cadbf68f48c37e5cf25d09f6262014328f45",
+  "size": 11885688,
+  "slug": "pneumaticcraft-repressurized",
+  "source": "modrinth",
+  "status": "ok",
+  "title": "PneumaticCraft: Repressurized",
+  "url": "https://cdn.modrinth.com/data/ncAcdgk7/versions/C6xCLJPt/pneumaticcraft-repressurized-8.2.24%2Bmc1.21.1.jar",
+  "version": "8.2.24",
+  "version_id": "C6xCLJPt"
  },
  "polymorph": {
   "client_side": "required",
@@ -4375,9 +4010,9 @@
  },
  "punchy-fpa": {
   "client_side": "required",
-  "date": "2026-11-12",
+  "date": "2026-12-08",
   "deps": [],
-  "file": "punchy-3.2b-neoforge-1.21.1.jar",
+  "file": "punchy-3.2c-neoforge-1.21.1.jar",
   "flags": {},
   "listed": true,
   "name": "Punchy!",
@@ -4386,38 +4021,38 @@
    "bettercombatpunchyfix"
   ],
   "server_side": "unsupported",
-  "sha1": "a334fcb563a4a6a283305669ba5c9e8fbc7f6764",
-  "sha512": "6f8426512d5ba99e356a151f4c73f85e6d287e6e2c19756b88037f7cf443e758cf2cbfb7964ba8e00ccd3ecb5826b572302e20bf1236e7a6d1e9676d541feb3d",
-  "size": 4523878,
+  "sha1": "531ec97da41bab8212ba3dbae4525bfea9e908be",
+  "sha512": "6f51bcc3129dd5a858f468add9891138d9f698c365102821e112f1257012fa8a2b27fb67136f4ec8839577174e37c5cc2c45a0a315fd3474d72408c20b30182e",
+  "size": 4196618,
   "slug": "punchy-fpa",
   "source": "modrinth",
   "status": "ok",
   "title": "Punchy!",
-  "url": "https://cdn.modrinth.com/data/8aoMKplv/versions/aVZEe0j8/punchy-3.2b-neoforge-1.21.1.jar",
-  "version": "3.2b",
-  "version_id": "aVZEe0j8"
+  "url": "https://cdn.modrinth.com/data/8aoMKplv/versions/UdhuOSin/punchy-3.2c-neoforge-1.21.1.jar",
+  "version": "3.2c",
+  "version_id": "UdhuOSin"
  },
  "punchymoves": {
   "client_side": "unknown",
-  "date": "2026-11-21",
+  "date": "2026-12-08",
   "deps": [],
-  "file": "punchy-moves-1.0.9b-neoforge-1.21.1.jar",
+  "file": "punchy-moves-1.1-neoforge-1.21.1.jar",
   "flags": {},
   "listed": true,
   "name": "Punchy! Moves",
   "project_id": "mzgtK8pY",
   "required_by": [],
   "server_side": "unknown",
-  "sha1": "1e938b17657839a3d87044860bbe432c98f90141",
-  "sha512": "3170ba413202dafe3571d5023cdf3fa3e2b9ecf79decf03220a14dff453d76398b4e8eca24d17844269bc10b2111cadac36ed64b15ca0523b6730cc2855901ad",
-  "size": 1283504,
+  "sha1": "26d98904f3c93b619f9d7b58ed43e6f9e00f2c00",
+  "sha512": "07b9a5856b5b02ef6b6516125d4add6c95ef13e715939ce155c500761d40569abf0b83062ec191a8481dd7bd9e77fbed4d76fe30e6692a5762c603a63ae2140a",
+  "size": 1283500,
   "slug": "punchymoves",
   "source": "modrinth",
   "status": "beta",
   "title": "Punchy! Moves",
-  "url": "https://cdn.modrinth.com/data/mzgtK8pY/versions/8dHgPPh6/punchy-moves-1.0.9b-neoforge-1.21.1.jar",
-  "version": "1.0.9b",
-  "version_id": "8dHgPPh6"
+  "url": "https://cdn.modrinth.com/data/mzgtK8pY/versions/v5lZ9SXt/punchy-moves-1.1-neoforge-1.21.1.jar",
+  "version": "1.1",
+  "version_id": "v5lZ9SXt"
  },
  "puzzles-lib": {
   "client_side": "optional",
@@ -4491,6 +4126,28 @@
   "url": "https://cdn.modrinth.com/data/4QTKALKe/versions/f9Pjx6Ue/redomesticate-2.2.1%2B1.21.1-neoforge.jar",
   "version": "2.2.1+1.21.1-neoforge",
   "version_id": "f9Pjx6Ue"
+ },
+ "refined-storage": {
+  "client_side": "required",
+  "date": "2026-06-07",
+  "deps": [],
+  "file": "refinedstorage-neoforge-2.0.9.jar",
+  "flags": {},
+  "listed": true,
+  "name": "Refined Storage 2",
+  "project_id": "KDvYkUg3",
+  "required_by": [],
+  "server_side": "required",
+  "sha1": "59d8e734ccb6eaab4cdf04093c55872af7a3e23a",
+  "sha512": "b98a938b8af859f1952bfb35fb6db712835a7dead88fa15258ac0f4f06b26b08ebfa49fd9a35b2c81f7a745b3cd4370ced98c242d0fe7473ba019d92da8f6c57",
+  "size": 4360871,
+  "slug": "refined-storage",
+  "source": "modrinth",
+  "status": "ok",
+  "title": "Refined Storage",
+  "url": "https://cdn.modrinth.com/data/KDvYkUg3/versions/lHHiI26k/refinedstorage-neoforge-2.0.9.jar",
+  "version": "2.0.9",
+  "version_id": "lHHiI26k"
  },
  "regions-unexplored": {
   "client_side": "required",
@@ -4665,8 +4322,8 @@
   "date": "2026-09-26",
   "deps": [
    "onz2NN2n",
-   "LrYZi08Q",
-   "XvoWJaA2"
+   "XvoWJaA2",
+   "LrYZi08Q"
   ],
   "file": "rogues-neoforge-3.1.3+1.21.1.jar",
   "flags": {},
@@ -4685,30 +4342,6 @@
   "url": "https://cdn.modrinth.com/data/3MKqoGuP/versions/WxwS7HDW/rogues-neoforge-3.1.3%2B1.21.1.jar",
   "version": "3.1.3+1.21.1-neoforge",
   "version_id": "WxwS7HDW"
- },
- "rpl": {
-  "client_side": "required",
-  "date": "2026-02-07",
-  "deps": [],
-  "file": "ritchiesprojectilelib-2.1.2+mc.1.21.1-neoforge.jar",
-  "flags": {},
-  "listed": false,
-  "name": "Ritchie's Projectile Library",
-  "project_id": "B3pb093D",
-  "required_by": [
-   "create-big-cannons"
-  ],
-  "server_side": "required",
-  "sha1": "ec2e4996f8bee8714173e603e379fef8a6901765",
-  "sha512": "6d64c84505a5a8fbb96d106603065465c5a2314ec09636900c5c1a31014c12fa68f1a41e758313cbf0d6f95d9a1f53bd67339020f7d8db0e184c23f66aee0330",
-  "size": 76369,
-  "slug": "rpl",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Ritchie's Projectile Library",
-  "url": "https://cdn.modrinth.com/data/B3pb093D/versions/hZ6B2Z0x/ritchiesprojectilelib-2.1.2%2Bmc.1.21.1-neoforge.jar",
-  "version": "2.1.2",
-  "version_id": "hZ6B2Z0x"
  },
  "runiclib": {
   "client_side": "required",
@@ -4732,30 +4365,27 @@
   "version": "5.0.7",
   "version_id": "tk5EQpUG"
  },
- "sable": {
-  "client_side": "required",
-  "date": "2026-10-03",
+ "scalablelux": {
+  "client_side": "optional",
+  "date": "2025-09-01",
   "deps": [],
-  "file": "sable-neoforge-1.21.1-2.0.6.jar",
+  "file": "ScalableLux-0.1.0.1+neoforge.1cb1e91-all.jar",
   "flags": {},
   "listed": true,
-  "name": "Sable",
-  "project_id": "T9PomCSv",
-  "required_by": [
-   "create-aeronautics",
-   "create-aeronautics-mekanism-compatibility"
-  ],
-  "server_side": "required",
-  "sha1": "cf46f7e8c1511f170abcdbee739944f0540549bf",
-  "sha512": "76d293ce751a01cb9c095a3659b0a41e03e005480bc9d76dfdc73ec7c2eabf7923740c7b077921d42616673c496cd5143569f2085ddcebe174fd91d81e2a04b8",
-  "size": 12986135,
-  "slug": "sable",
+  "name": "ScalableLux",
+  "project_id": "Ps1zyz6x",
+  "required_by": [],
+  "server_side": "optional",
+  "sha1": "d087823f3aec9e1ba5d8ec9b2888c35f95c06d4e",
+  "sha512": "9378b6a70eca81b018121c01a1467c16245ee3f0bb3cfeece6e9045508ae18834256aed4a72d045df9fc3feca94f006518788260e47094173fa64c39d8450223",
+  "size": 176443,
+  "slug": "scalablelux",
   "source": "modrinth",
   "status": "ok",
-  "title": "Sable",
-  "url": "https://cdn.modrinth.com/data/T9PomCSv/versions/fg9dTRz9/sable-neoforge-1.21.1-2.0.6.jar",
-  "version": "2.0.6+mc1.21.1",
-  "version_id": "fg9dTRz9"
+  "title": "ScalableLux",
+  "url": "https://cdn.modrinth.com/data/Ps1zyz6x/versions/j10HNoNf/ScalableLux-0.1.0.1%2Bneoforge.1cb1e91-all.jar",
+  "version": "0.1.0.1+neoforge.1cb1e91",
+  "version_id": "j10HNoNf"
  },
  "searchables": {
   "client_side": "required",
@@ -4992,31 +4622,6 @@
   "version": "1.0.3",
   "version_id": "a6Zub3tW"
  },
- "slice-and-dice": {
-  "client_side": "required",
-  "date": "2026-09-20",
-  "deps": [
-   "LNytGWDc",
-   "ordsPcFz"
-  ],
-  "file": "sliceanddice-4.3.4-neoforge.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Create: Slice & Dice",
-  "project_id": "GmjmRQ0A",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "bfcb12d13465caf6743f200fbd755b72705011e4",
-  "sha512": "18fc9c70d2958ad6a0e7106ca2a5659d664fe9d5001a02afbd0c7d6980749764fcd90203abb2b9c6d7b1c8e564e421be04dfca1aeb25974371d7deeabf4b96a3",
-  "size": 1356389,
-  "slug": "slice-and-dice",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Create Slice & Dice",
-  "url": "https://cdn.modrinth.com/data/GmjmRQ0A/versions/D6mQaFRW/sliceanddice-4.3.4-neoforge.jar",
-  "version": "4.3.4",
-  "version_id": "D6mQaFRW"
- },
  "sodium": {
   "client_side": "required",
   "date": "2026-08-28",
@@ -5091,32 +4696,6 @@
   "url": "https://cdn.modrinth.com/data/TyCTlI4b/versions/YyJOvCFG/sophisticatedbackpacks-1.21.1-3.26.24.2269.jar",
   "version": "1.21.1-3.26.24.2269",
   "version_id": "YyJOvCFG"
- },
- "sophisticated-backpacks-create-integration": {
-  "client_side": "required",
-  "date": "2026-10-12",
-  "deps": [
-   "LNytGWDc",
-   "TyCTlI4b",
-   "nmoqTijg"
-  ],
-  "file": "sophisticatedbackpackscreateintegration-1.21.1-0.2.3.194.jar",
-  "flags": {},
-  "listed": true,
-  "name": "Sophisticated Backpacks Create Integration",
-  "project_id": "s85zLEDe",
-  "required_by": [],
-  "server_side": "required",
-  "sha1": "911bc3a5c440dc6894920ebd5a848ae8a5c47ec3",
-  "sha512": "b28d70f9db4e616accf8818f95ef7521eda0f56abca81141ea507b0a0fea7a4460a01df6e9e86aa9020369066e55157359e36ec3e65d0ffabf782a5f22f22c44",
-  "size": 94059,
-  "slug": "sophisticated-backpacks-create-integration",
-  "source": "modrinth",
-  "status": "ok",
-  "title": "Sophisticated Backpacks Create Integration",
-  "url": "https://cdn.modrinth.com/data/s85zLEDe/versions/PWwbiDmx/sophisticatedbackpackscreateintegration-1.21.1-0.2.3.194.jar",
-  "version": "1.21.1-0.2.3.194",
-  "version_id": "PWwbiDmx"
  },
  "sophisticated-core": {
   "client_side": "required",
@@ -5216,10 +4795,10 @@
   "client_side": "required",
   "date": "2026-09-29",
   "deps": [
-   "gedNE4y2",
-   "vvuO3ImH",
    "9s6osm5g",
-   "8ooWzSQP"
+   "gedNE4y2",
+   "8ooWzSQP",
+   "vvuO3ImH"
   ],
   "file": "spell_engine-neoforge-1.10.9+1.21.1.jar",
   "flags": {},
@@ -5280,9 +4859,7 @@
   "listed": true,
   "name": "Starcatcher",
   "project_id": "h2jXvxNR",
-  "required_by": [
-   "starcatchers-delight"
-  ],
+  "required_by": [],
   "server_side": "required",
   "sha1": "160a6fd24a4dac04a9185efeb261cd8846895dcc",
   "sha512": "30f9dd7b0072df00de4f05d225d50ab33b6f28190d2641726c238a76ae528734c5dbb9667aa562d7c517d39b1e7846255b25e6e71d407d244d3802ae41d62587",
@@ -5588,9 +5165,7 @@
   "listed": true,
   "name": "Tom's Simple Storage",
   "project_id": "XZNI4Cpy",
-  "required_by": [
-   "create-contraption-terminals"
-  ],
+  "required_by": [],
   "server_side": "required",
   "sha1": "592af3bc4768c804c4929af16961ca2a1a916942",
   "sha512": "53db61b4486616b3a78dfff83b58f9424dd9bf525ea3db4e444ff0403fb70aa9ab7fc097dff2f49665e480bce936b32be76b3051a5aff217898b2b94d846d30b",

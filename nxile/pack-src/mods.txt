@@ -4,48 +4,33 @@
 # Libraries are added by the resolver from each mod's required dependencies.
 
 ## Pillars and core
-create | Create 6.0.x
 sophisticated-backpacks | Sophisticated Backpacks
 sophisticated-core | Sophisticated Core
-sophisticated-backpacks-create-integration | Sophisticated Backpacks Create Integration
 sophisticated-storage | Sophisticated Storage
 irons-spells-n-spellbooks | Iron's Spells 'n Spellbooks
 cf:289412 | FTB Quests
 cf:404465 | FTB Library
 cf:404468 | FTB Teams
 kubejs | KubeJS
-numismatics | Create: Numismatics
-create-sable-nodupefix | Create Sable NoDupeFix
 skills | Pufferfish's Skills
 
-## Create add-ons
-create-aeronautics | Create Aeronautics
-sable | Sable
-create-steam-n-rails-1.21.1 | Create: Steam 'n' Rails
-slice-and-dice | Create: Slice & Dice
-createaddition | Create Crafts & Additions
-copycats | Create: Copycats+
-create-deco | Create Deco
-interiors | Create: Interiors
-create-garnished | Create: Garnished
-create-ore-excavation | Create Ore Excavation
-create-enchantment-industry | Create: Enchantment Industry
-create_factory_logistics | Create: Factory Logistics
-create-big-cannons | Create Big Cannons
-
 ## Tech and storage
+# Owner 2026-12-08: Create, its add-ons and AE2 removed (shader + Create crashes on NxEterna; owner dislikes AE2).
+# Ladder: Immersive Engineering + Pipez + Tom's Storage (start) -> Oritech + Refined Storage 2 (mid) -> Mekanism (late, QIO) -> PneumaticCraft (expert).
 mekanism | Mekanism
 mekanism-generators | Mekanism Generators
 mekanism-tools | Mekanism Tools
-cf:1295197 | Create: Mekanism Improvements
-create-aeronautics-mekanism-compatibility | Create Aeronautics: Mekanism Compatibility
 immersiveengineering | Immersive Engineering
+pipez | Pipez
+oritech | Oritech
+refined-storage | Refined Storage 2
+pneumaticcraft-repressurized | PneumaticCraft: Repressurized
+immersive-aircraft | Immersive Aircraft
 toms-storage | Tom's Simple Storage
-create-contraption-terminals | Create Contraption Terminals
 # NOT FOUND on Modrinth or CurseForge: dontcrashtom | DontCrashTom | test
-ae2 | Applied Energistics 2
 
 ## Building and decor
+framedblocks | Framed Blocks
 chipped | Chipped
 macaws-furniture | Macaw's Furniture
 macaws-roofs | Macaw's Roofs
@@ -237,6 +222,7 @@ iris | Iris
 distanthorizons | Distant Horizons
 ferrite-core | FerriteCore
 modernfix | ModernFix
+scalablelux | ScalableLux
 immediatelyfast | ImmediatelyFast
 entityculling | Entity Culling
 
