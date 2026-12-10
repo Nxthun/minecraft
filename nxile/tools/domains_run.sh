@@ -7,7 +7,7 @@
 # Ports 25941 (game) 25942 (rcon), 127.0.0.1 only. Stops only PIDs it recorded itself.
 set -u
 D=~/nxile-domains; TOOLS=$D/tools; O=minecraft:overworld; P=DomTest
-SEEDS=(x 20261210 8675309 4815162342 20261210 20261210)   # 4, 5: world-gen freeze fix checks (wgfix), seed 1 again
+SEEDS=(x 20261210 8675309 4815162342 20261210 20261210 20261210)   # 6: Domains P0   # 4, 5: world-gen freeze fix checks (wgfix), seed 1 again
 export NX_NEOFORGE=21.1.268 NX_DISPLAY=81 NX_LCLIENT=$D/lclient ALSOFT_DRIVERS=null
 NICE="nice -n 19 ionice -c3"
 log(){ echo "[$(date +%T)] $*"; }
@@ -64,6 +64,7 @@ EOF
     # both variants: RU in_structure predicates off (Lithostitched 1.8.1 deadlock in pregen, see domains_fixpack.py)
     [ "${NOFIX:-0}" = 1 ] || cp -r $D/fixpack $W/datapacks/domains-fix
     if [ $V = B ]; then cp $D/dl/reterraforged-preset-1.21.1.zip $W/datapacks/; fi
+    [ -n "${EXTRA_DP:-}" ] && cp -r "$EXTRA_DP" $W/datapacks/
   else FIRST=0; fi
   rm -f logs/latest.log
   START=$(date +%s)
@@ -214,6 +215,84 @@ wgfix) # world-gen freeze fix (Dec 10): A, world N (4 = fixed pack, 5 = Lithosti
   [ "${STALLED:-0}" = 1 ] || { R "nxile wgaudit" > $OUT/wgaudit-after.txt; cat $OUT/wgaudit-after.txt; }
   down; collect
   log "=== wgfix A$N finished";;
+p0) # Domains P0 (worldgen-plan-v1) on world A6: srvA/kubejs/data has the RU fix; EXTRA_DP = Lower Nether datapack
+  V=A; N=6; export NOFIX=1 OUTPFX=p0-
+  log "=== p0 boot 1"
+  up A 6 || exit $?
+  OW=minecraft:overworld; DA=nxile:domain/a; DB=nxile:domain/b
+  rss(){ ps -o rss= -p $(cat $D/server.pid) | awk '{printf "%d MB", $1/1024}'; }
+  mspt(){ sleep 30; R "tick query" | grep -oE "Average time per tick: [0-9.]+ms" | head -1; }
+  { echo "rss after boot: $(rss)"
+    R "nxile domain create a 0 0" "nxile domain create b 50000 50000" "nxile domain list"
+    echo "-- identical generation (Domain vs overworld, same x/z):"
+    R "nxile domain compare $DA $OW 60000 60000 3" "nxile domain compare $DB $OW 50000 50000 3"
+    echo "-- lower nether vs upper nether:"
+    R "nxile domain compare nxile:lower_nether minecraft:the_nether 0 0 3" "nxile domain compare nxile:lower_nether minecraft:the_nether 2000 -1500 3"
+    echo "-- structures in the lower nether:"
+    for st in minecraft:fortress minecraft:bastion_remnant; do t=$(date +%s%N); r=$(R "execute in nxile:lower_nether run locate structure $st"); echo "$st: $r ($(( ($(date +%s%N)-t)/1000000 )) ms)"; done
+    echo "-- scout (worker thread), MSPT during:"
+    R "nxile domain scout b minecraft:sunflower_plains 30000" "nxile domain scout b #regions_unexplored:all_overworld 30000" "nxile domain scout b #minecraft:is_ocean 30000"
+    R "tick query" | grep -oE "Average time per tick: [0-9.]+ms|P95: [0-9.]+ms" | tr '\n' ' '; echo
+    sleep 20; grep -a "\[domain\] scout" logs/latest.log | sed 's/.*\[domain\] //'
+    echo "-- load: 13x13 force-loaded chunks per area"
+    echo "idle: $(mspt) rss $(rss)"
+    R "execute in $OW run forceload add -96 -96 96 96" >/dev/null; echo "overworld area: $(mspt) rss $(rss)"
+    R "execute in $DA run forceload add -96 -96 96 96" "execute in $DB run forceload add 49904 49904 50096 50096" >/dev/null
+    echo "overworld + 2 Domain areas: $(mspt) rss $(rss)"
+    R "execute in $OW run forceload remove all" "execute in $DA run forceload remove all" "execute in $DB run forceload remove all" >/dev/null
+    R "execute in $DB run setblock 50000 250 50000 minecraft:gold_block"
+  } 2>&1 | tee $OUT/p0-1.txt
+  # Chunky r512 in Domain b
+  t0=$(date +%s); R "chunky world $DB" "chunky center 50000 50000" "chunky radius 512" "chunky shape square" "chunky start" "chunky confirm" >/dev/null
+  until grep -q "Task finished for $DB" logs/latest.log 2>/dev/null; do sleep 5; [ $(( $(date +%s) - t0 )) -gt 1500 ] && { echo "chunky timeout"; break; }; done
+  echo "chunky in $DB: $(( $(date +%s) - t0 )) s; $(grep -o "Task finished for $DB. Processed: [0-9]* chunks.*" logs/latest.log | tail -1)" | tee -a $OUT/p0-1.txt
+  # a real client enters a Domain
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client.txt 2>&1; then
+    R "op $P" "nxile domain tp b $P" | tee -a $OUT/p0-1.txt
+    sleep 10; CL wait-ready --settle 10 >> $OUT/client.txt 2>&1; CL screenshot $OUT/p0-client-domain.png >/dev/null
+    R "execute as $P run data get entity @s Dimension" "list" | tee -a $OUT/p0-1.txt
+    sleep 20; R "list" | tee -a $OUT/p0-1.txt
+    grep -aciE "exception|disconnect" $D/lclient/game/logs/latest.log | sed 's/^/client log exception|disconnect lines: /' | tee -a $OUT/p0-1.txt
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $OUT/p0-1.txt; CL stop >/dev/null 2>&1; fi
+  down; cp $SRV/logs/latest.log $OUT/latest-1.log
+  log "=== p0 boot 2 (restart)"
+  up A 6 || exit $?
+  { R "nxile domain list"
+    R "execute in $DB if block 50000 250 50000 minecraft:gold_block"
+    R "nxile domain compare $DA $OW 60000 60000 2"
+    R "nxile domain scout b #regions_unexplored:all_overworld 30000"; sleep 15
+    grep -a "\[domain\] scout" logs/latest.log | sed 's/.*\[domain\] //'
+    grep -a "\[domain\] rebuilt" logs/latest.log | sed 's/.*\[domain\] //'
+  } 2>&1 | tee $OUT/p0-2.txt
+  down; cp $SRV/logs/latest.log $OUT/latest-2.log
+  grep -aE "/ERROR\]" $OUT/latest-1.log $OUT/latest-2.log | grep -aiE "domain|nxile|lower_nether|dimension" | cut -c1-300 | head -20 > $OUT/p0-errors.txt
+  log "=== p0 finished";;
+p0persist) # P0: a block placed in Domain b survives a restart (chunk saved and reloaded, not regenerated)
+  V=A; N=6; export NOFIX=1 OUTPFX=p0-; DB=nxile:domain/b
+  up A 6 || exit $?
+  { R "execute in $DB run forceload add 50000 50000" "execute in $DB run setblock 50000 250 50000 minecraft:gold_block" \
+      "execute in $DB if block 50000 250 50000 minecraft:gold_block" "save-all flush"; } 2>&1 | tee $OUT/p0-persist.txt
+  down
+  up A 6 || exit $?
+  # the force-load mark is saved with the Domain: after a restart its chunk must be loaded again without re-adding it
+  { R "nxile domain list"; sleep 10
+    R "execute in $DB if block 50000 250 50000 minecraft:gold_block" "execute in $DB run forceload remove all"; } 2>&1 | tee -a $OUT/p0-persist.txt
+  down; log "=== p0persist finished";;
+p0border) # P0: a client in Domain b sees the Domain's border (west edge x 40000), not the overworld's. TAG names the shot.
+  V=A; N=6; export NOFIX=1 OUTPFX=p0-; DB=nxile:domain/b
+  up A 6 || exit $?
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-border.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-border.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-border.txt 2>&1; then
+    R "op $P" "gamemode spectator $P" "nxile domain tp b $P" "time set 6000" "weather clear" > /dev/null
+    sleep 8; CL wait-ready --settle 5 >/dev/null 2>&1
+    # 8 blocks inside the west edge (x 40000), 150 high, looking west and a little down: the border wall fills the view
+    R "execute in $DB run tp $P 40008 150 50000 90 20" | tee $OUT/p0-border-$TAG.txt
+    sleep 12; CL wait-ready --settle 8 >/dev/null 2>&1; CL key F1 >/dev/null; sleep 2
+    CL screenshot $OUT/p0-border-$TAG.png >/dev/null
+    R "nxile domain list" | tee -a $OUT/p0-border-$TAG.txt   # /worldborder only ever reports the overworld's border
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee $OUT/p0-border-$TAG.txt; CL stop >/dev/null 2>&1; fi
+  down; log "=== p0border finished";;
 down) down;;
 *) echo "usage: domains_run.sh world A|B 1|2|3 [shots] | wgfix 1|4|5 [scanonly] | down"; exit 1;;
 esac
