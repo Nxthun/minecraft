@@ -38,6 +38,7 @@ public final class Nxile {
         ITEMS.register(modBus);
         modBus.addListener(dev.nxile.haven.ShopNet::register);
         modBus.addListener(HudNet::register);
+        modBus.addListener(dev.nxile.phone.PhoneNet::register);
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> { AttributeCaps.apply(); UltimineGate.install(); }));
         LOG.info("Nxile loaded");
     }
