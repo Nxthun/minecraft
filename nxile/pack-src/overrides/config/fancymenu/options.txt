@@ -29,7 +29,7 @@ B:game_intro_ignore_animation_loops = 'true';
 B:show_custom_window_icon = 'false';
 S:custom_window_icon_macos = '';
 S:custom_window_icon_32 = '';
-S:custom_window_title = '';
+S:custom_window_title = 'Nxile';
 S:custom_window_icon_16 = '';
 
 

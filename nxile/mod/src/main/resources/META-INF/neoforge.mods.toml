@@ -6,6 +6,8 @@ license = "All rights reserved"
 modId = "nxile"
 version = "0.1.0"
 displayName = "Nxile"
+logoFile = "nxile_logo.png"
+logoBlur = false
 description = "Nxile: Hunter Level, treasury, daily claim, rifts and the rest of the Nxile server layer."
 authors = "Nxile"
 

@@ -22,19 +22,19 @@ hash = "6172b3d8e025f7aef4813dcf75b2610ab3c5e8d15bb95e868012c08e7c7c1231"
 
 [[files]]
 file = "config/fancymenu/assets/nxile_loading_1.png"
-hash = "23659c224930269a244433309584b9fa22314f487ebca5a94d3d98eda289546c"
+hash = "d2e902bce46c9bd768e77a13e730deed9aa2285edcf56db6daa0bd6e7bc48811"
 
 [[files]]
 file = "config/fancymenu/assets/nxile_loading_2.png"
-hash = "0e9e62d9b410be3e99d6811f9308093afdd52db00fa642a4b108079927533193"
+hash = "1ba7f4c91c27afd7d42635761def2d5116e801ac28350a3be7a32b135cfbddf5"
 
 [[files]]
 file = "config/fancymenu/assets/nxile_loading_3.png"
-hash = "4096928d9bf93ae45d861063bd52cd7493350cacad4deef9f18579275b2669b0"
+hash = "cdcc87c56807e83a3420f5807ec9a4d5ef71a3219ba0ab182e751fba89990580"
 
 [[files]]
 file = "config/fancymenu/assets/nxile_loading_4.png"
-hash = "234d0f9fb1a541f42ecc81a85878520fbfaa300036ee73984a3c7ee9b7f61288"
+hash = "fe90deb331e8e01696f9f1b49e0f1339fff9d053e7a22ae1befcf6e9e81b7f98"
 
 [[files]]
 file = "config/fancymenu/assets/nxile_loading_trough.png"
@@ -58,7 +58,7 @@ hash = "f1ad0734bba3a72fbc71ec91e27b67298c5704d293fadeda49d00657f135a2de"
 
 [[files]]
 file = "config/fancymenu/options.txt"
-hash = "01384dc21b2674b9da92596efdefb1da87e0edf160ce97e8e815f0e065f93acf"
+hash = "e5a0e8ccaa9b1ebc03b8aa2a4f9cf4f6ab8a134c1bd8679786e6809e750c7067"
 
 [[files]]
 file = "config/ftbessentials.snbt"
@@ -963,7 +963,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "5bad93a42b3f966f06d00a40be6c44f6bdb44c65e2fd7642d969ea06b61f7d8b"
+hash = "e198ec7401f8eeebf9a67b24fe5a4e45c3c919c5a0b7d48a30915cc51d819914"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"
@@ -1558,9 +1558,17 @@ file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/sprites/widget/te
 hash = "1fc04bdfd0105c7b1059c174bfe73cdaa34b628d4d0c907704e1076733653c4f"
 
 [[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/title/edition.png"
+hash = "33f8db349f495d1d9fcef45f03f9538f72f949ec8e922d21d3ca1306712ec83a"
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/title/minecraft.png"
+hash = "0cf478b64e186c9691d741f43ddb05b0bcc6d9b4fbc2834f85dbf10d01e5c339"
+
+[[files]]
 file = "resourcepacks/nxile-dark/pack.mcmeta"
 hash = "84edb565d588f48e165a8f87d970fbf1534cf5282f318ba3877600ee94fba3c7"
 
 [[files]]
 file = "resourcepacks/nxile-dark/pack.png"
-hash = "e986bdafb714fc61617169ad29e1f2cc1dc8cba1a7cd0dcdda08a38891fc0d74"
+hash = "5c3dbd3b6b50d17db9bb67012436f78641223ff6e330ecd1eb57ba793000dfa7"
