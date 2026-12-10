@@ -49,9 +49,9 @@ public final class Coins {
     }
 
     /** The currency's name for players (owner, 2026-12-07): one number, "1,997 Nx Coins". */
-    public static final String NAME = "Nx Coins";
+    public static final String NAME = "Shards";
 
     public static String format(long amount) {
-        return String.format(java.util.Locale.ROOT, "%,d", amount) + (amount == 1 ? " Nx Coin" : " " + NAME);
+        return String.format(java.util.Locale.ROOT, "%,d", amount) + (amount == 1 ? " Shard" : " " + NAME);
     }
 }

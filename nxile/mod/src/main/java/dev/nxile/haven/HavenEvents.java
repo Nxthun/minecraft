@@ -137,10 +137,11 @@ public final class HavenEvents {
         f.putBoolean("seen_haven", true);
         p.setData(NxAttachments.FLAGS, f);
         Haven.sendToHaven(p);
-        p.sendSystemMessage(Component.literal("Welcome to the Haven. The stations around you: Bank, Rift Board, Wardrobe and Armory banners, Stable, Farm Realm, Guild Hall, and the portal To the Wilds.")
-                .withStyle(ChatFormatting.GOLD));
-        p.sendSystemMessage(Component.literal("New here? Open the quest book (the book button in your inventory) for your first steps, or type /nxile help.")
-                .withStyle(ChatFormatting.YELLOW));
+        dev.nxile.Chat.info(p, "Welcome to the ", dev.nxile.Chat.hi(dev.nxile.Chat.Ch.SYSTEM, "Nexus"), ". Look around for the stations.",
+                dev.nxile.Chat.hover(dev.nxile.Chat.dim("  (which?)"),
+                        "Bank, Rift Board, Wardrobe and Armory banners, Stable, Farm Realm, Guild Hall, and the portal To the Wilds."));
+        dev.nxile.Chat.info(p, "New here? Open the quest book ", dev.nxile.Chat.dim("(the book button in your inventory)"), " or type ",
+                dev.nxile.Chat.suggest("/nxile help", "/nxile help", "Show the command list", false), ".");
     }
 
     static boolean protectedDim(Entity e) {
@@ -226,7 +227,7 @@ public final class HavenEvents {
 
     static int wildsCmd(ServerPlayer p, boolean random) {
         if (!protectedDim(p)) {
-            p.sendSystemMessage(Component.literal("The wild portal is in the Haven (/hub).").withStyle(ChatFormatting.GRAY));
+            dev.nxile.Chat.warn(p, "The wild portal is in the Nexus ", dev.nxile.Chat.dim("(/hub)"));
             return 0;
         }
         Stations.wilds(p, random);
@@ -239,7 +240,7 @@ public final class HavenEvents {
         d.register(Commands.literal("hub").executes(c -> {
             ServerPlayer p = c.getSource().getPlayerOrException();
             if (p.level().dimension() == Rifts.DIM) {
-                p.sendSystemMessage(Component.literal("Finish the rift or use /nxile rift leave first.").withStyle(ChatFormatting.GRAY));
+                dev.nxile.Chat.warn(p, "Finish the rift or use ", dev.nxile.Chat.dim("/nxile rift leave"), " first.");
                 return 0;
             }
             Haven.sendToHaven(p);
@@ -255,7 +256,7 @@ public final class HavenEvents {
                                     try {
                                         return Mounts.choose(p, Mounts.Base.valueOf(StringArgumentType.getString(c, "base").toUpperCase(Locale.ROOT)));
                                     } catch (IllegalArgumentException ex) {
-                                        p.sendSystemMessage(Component.literal("Bases: ground, climber, swimmer"));
+                                        dev.nxile.Chat.warn(p, "Bases: ", dev.nxile.Chat.dim("ground, climber, swimmer"));
                                         return 0;
                                     }
                                 })))
@@ -268,7 +269,7 @@ public final class HavenEvents {
                         .executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
                             if (!protectedDim(p)) {
-                                p.sendSystemMessage(Component.literal("Pull at the Wardrobe banner in the Haven (/hub).").withStyle(ChatFormatting.GRAY));
+                                dev.nxile.Chat.warn(p, "Pull at the Wardrobe banner in the Nexus ", dev.nxile.Chat.dim("(/hub)"));
                                 return 0;
                             }
                             return Banners.pull(p, "wardrobe", 1);
@@ -281,7 +282,7 @@ public final class HavenEvents {
                         .executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
                             if (!protectedDim(p)) {
-                                p.sendSystemMessage(Component.literal("Pull at the Armory banner in the Haven (/hub).").withStyle(ChatFormatting.GRAY));
+                                dev.nxile.Chat.warn(p, "Pull at the Armory banner in the Nexus ", dev.nxile.Chat.dim("(/hub)"));
                                 return 0;
                             }
                             return Banners.pull(p, "armory", 1);
@@ -369,7 +370,7 @@ public final class HavenEvents {
                             ServerPlayer p = c.getSource().getPlayerOrException();
                             if (!protectedDim(p)) return 0;
                             Haven.get(p.getServer()).setSpawn(p.blockPosition());
-                            c.getSource().sendSuccess(() -> Component.literal("Haven spawn set."), true);
+                            c.getSource().sendSuccess(() -> Component.literal("Nexus spawn set."), true);
                             return 1;
                         }))
                         .then(Commands.literal("station").then(Commands.argument("type", StringArgumentType.word())
@@ -400,7 +401,7 @@ public final class HavenEvents {
                                     }
                                     String err = Portals.move((ServerLevel) p.level(), t, p.blockPosition().below(), p.getDirection().getOpposite());
                                     if (err != null) {
-                                        p.sendSystemMessage(Component.literal(err).withStyle(ChatFormatting.RED));
+                                        dev.nxile.Chat.warn(p, err);
                                         return 0;
                                     }
                                     Portals.markInside(p, t);
@@ -422,7 +423,7 @@ public final class HavenEvents {
                                 }))))
                         .then(Commands.literal("status").executes(c -> {
                             Haven h = Haven.get(c.getSource().getServer());
-                            c.getSource().sendSuccess(() -> Component.literal("Haven built=" + h.built() + " pasting=" + Haven.pasting()
+                            c.getSource().sendSuccess(() -> Component.literal("Nexus built=" + h.built() + " pasting=" + Haven.pasting()
                                     + " spawn=" + h.spawn().toShortString()), false);
                             return 1;
                         }))));
@@ -431,7 +432,7 @@ public final class HavenEvents {
     /** Pulls happen at the banners in the Haven (the chat buttons from the odds list too). */
     private static int bannerPull(ServerPlayer p, String id, int n) {
         if (!protectedDim(p)) {
-            p.sendSystemMessage(Component.literal("Pull at the banners in the Haven (/hub).").withStyle(ChatFormatting.GRAY));
+            dev.nxile.Chat.warn(p, "Pull at the banners in the Nexus ", dev.nxile.Chat.dim("(/hub)"));
             return 0;
         }
         return Banners.pull(p, id, n);

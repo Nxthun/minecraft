@@ -91,9 +91,9 @@ public final class BoundMail extends SavedData {
         if (l.isEmpty()) m.mail.remove(p.getUUID());
         if (changed) m.setDirty();
         if (given > 0) {
-            p.sendSystemMessage(Component.literal(given == 1 ? "A bound item of yours came back to you." : given + " bound items of yours came back to you.").withStyle(ChatFormatting.GRAY));
+            dev.nxile.Chat.info(p, given == 1 ? "A bound item of yours came back to you." : given + " bound items of yours came back to you.");
         }
         if (!l.isEmpty() && p.tickCount % 1200 < 100)
-            p.sendSystemMessage(Component.literal(l.size() + " bound item(s) are waiting for you: make room in your inventory.").withStyle(ChatFormatting.YELLOW));
+            dev.nxile.Chat.warn(p, dev.nxile.Chat.hi(dev.nxile.Chat.Ch.SYSTEM, l.size() + " bound item(s)"), " waiting for you. Make room in your inventory.");
     }
 }

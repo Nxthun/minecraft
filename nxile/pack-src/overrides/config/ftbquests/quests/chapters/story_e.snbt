@@ -24,7 +24,7 @@
 			id: "31FF8B234FFE9059"
 			title: "Gate Hunter"
 			subtitle: "Clear an E-rank rift"
-			description: ["Rifts open in the wilds; the &bRift Board&r in the Haven and your map show where." "Clear the waves and the boss inside 15 minutes, then loot the chest."]
+			description: ["Rifts open in the wilds; the &bRift Board&r in the Nexus and your map show where." "Clear the waves and the boss inside 15 minutes, then loot the chest."]
 			icon: { id: "minecraft:ender_eye", count: 1 }
 			x: 2.0d
 			y: 0.0d

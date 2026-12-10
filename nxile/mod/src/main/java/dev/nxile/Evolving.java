@@ -120,12 +120,9 @@ public final class Evolving {
                 evolve(p, t, st);
                 return;
             }
-            p.sendSystemMessage(Component.literal("Your Hunter's Blade is ready to awaken: " + MATERIALS + " "
-                    + material(st).getDescription().getString() + "s, then ").withStyle(COLOR[st + 1])
-                    .append(Component.literal("[/nxile awaken]").withStyle(s -> s.withColor(ChatFormatting.GREEN)
-                            .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/nxile awaken"))
-                            .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
-                                    Component.literal("Spend " + MATERIALS + " " + material(st).getDescription().getString() + "s to awaken"))))));
+            Chat.send(p, Chat.Ch.HUNTER, "Your ", Chat.hi(Chat.Ch.HUNTER, "Hunter's Blade"), " is ready to awaken: ",
+                    Chat.hi(Chat.Ch.HUNTER, MATERIALS + " " + material(st).getDescription().getString() + "s"), "  ",
+                    Chat.button("Awaken", "/nxile awaken", "Spend " + MATERIALS + " " + material(st).getDescription().getString() + "s to awaken (/nxile awaken)"));
         }
         put(p, t);
     }
@@ -158,15 +155,15 @@ public final class Evolving {
     }
 
     static int refuse(ServerPlayer p, String why) {
-        p.sendSystemMessage(Component.literal(why).withStyle(ChatFormatting.GRAY));
+        Chat.warn(p, why);
         return 0;
     }
 
     static void evolve(ServerPlayer p, CompoundTag t, int st) {
         t.putInt("stage", st + 1);
         t.putInt("kills", 0);
-        p.sendSystemMessage(Component.literal("Your Hunter's Blade " + (st >= 2 ? "awakened" : "evolved") + " to rank "
-                + STAGE[st + 1] + "!").withStyle(COLOR[st + 1], ChatFormatting.BOLD));
+        Chat.send(p, Chat.Ch.HUNTER, "Your Hunter's Blade " + (st >= 2 ? "awakened" : "evolved") + " to rank ",
+                Component.literal(STAGE[st + 1]).withStyle(COLOR[st + 1], ChatFormatting.BOLD), "!");
         p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 0.8f);
         Nxile.LOG.info("[nxile] {}'s Hunter's Blade reached rank {}", p.getGameProfile().getName(), STAGE[st + 1]);
         put(p, t);

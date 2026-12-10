@@ -65,7 +65,7 @@ R "$O summon minecraft:zombie $(h $X) $Y $((Z+3)) {NoAI:1b,Tags:[\"awt\"]}" >/de
 M1=$(mark); R "damage @e[tag=awt,limit=1,sort=nearest,x=$X,y=$Y,z=$Z] 500 minecraft:player_attack by $A" >/dev/null; sleep 1
 eq "the kill counted (1200)" 1200 "$(held '.components."minecraft:custom_data".nxile_evolving.kills')"
 check "lore says ready to awaken" "Ready to awaken" "$(held '.components."minecraft:lore"')"
-check "chat offers a clickable [/nxile awaken]" "nxile awaken]" "$(tail -n +$((M1+1)) $CLOG | grep -a 'ready to awaken' | tail -1)"
+check "chat offers a clickable [Awaken] button" "[Awaken]" "$(tail -n +$((M1+1)) $CLOG | grep -a 'ready to awaken' | tail -1)"
 R "execute as $A run nxile awaken" >/dev/null
 eq "no awakening without embers" 2 "$(held '.components."minecraft:custom_data".nxile_evolving.stage')"
 R "give $A nxile:rift_ember 4" >/dev/null

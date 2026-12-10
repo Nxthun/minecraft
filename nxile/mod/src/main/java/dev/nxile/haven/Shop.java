@@ -3,6 +3,7 @@ package dev.nxile.haven;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.nxile.Chat;
 import dev.nxile.Coins;
 import dev.nxile.Hunter;
 import dev.nxile.NxAttachments;
@@ -243,9 +244,9 @@ public final class Shop {
     static int sellHand(ServerPlayer p) {
         ItemStack s = p.getMainHandItem();
         if (entryFor(s) == null) {
-            p.sendSystemMessage(Component.literal(s.isEmpty() ? "Hold what you want to sell."
+            Chat.warn(p, s.isEmpty() ? "Hold what you want to sell."
                     : Banners.boundTo(s) != null ? "Bound items are worth 0: the treasury doesn't buy them."
-                    : "Worth 0 Nx Coins: the treasury doesn't buy that. See /nxile shop.").withStyle(ChatFormatting.GRAY));
+                    : "Worth 0 Shards: the treasury doesn't buy that. See /nxile shop.");
             return 0;
         }
         CompoundTag sold = soldToday(p);
@@ -279,16 +280,20 @@ public final class Shop {
 
     private static void report(ServerPlayer p, long paid) {
         if (paid > 0)
-            p.sendSystemMessage(Component.literal("The treasury paid " + Coins.format(paid) + ". Wallet: " + Coins.format(Coins.balance(p)) + ".").withStyle(ChatFormatting.GOLD));
-        else p.sendSystemMessage(Component.literal("Nothing sold (nothing the treasury buys, today's limit for it is reached, or the treasury is empty).").withStyle(ChatFormatting.GRAY));
+            Chat.send(p, Chat.Ch.SHARD, "The treasury paid ", Chat.coins(paid), ". Wallet: ", Chat.coins(Coins.balance(p)), ".");
+        else Chat.warn(p, "Nothing sold. ", Chat.hover(Chat.dim("(why?)"),
+                "Nothing the treasury buys, today's limit for it is reached, or the treasury is empty."));
     }
 
     /** One line per kind (count and price range; hover lists the items), and clickable sell buttons. Exact prices show in item tooltips. */
     static void board(ServerPlayer p) {
         CompoundTag sold = soldToday(p);
         double f = Treasury.get(p.getServer()).payoutFactor();
-        p.sendSystemMessage(Component.literal("Treasury shop: it buys loot, fish, ores, farm goods and more. Every item's tooltip shows what it sells for; anything else is worth 0"
-                + (f < 1 ? " (treasury low: prices at " + Math.round(f * 100) + "%)" : "") + ". Each sale of the same item today pays a little less, up to a daily limit.").withStyle(ChatFormatting.GOLD));
+        p.sendSystemMessage(Chat.line(Chat.Ch.SHARD, Chat.hi(Chat.Ch.SHARD, "Treasury Shop"), "  buys loot, fish, ores and farm goods",
+                f < 1 ? Chat.dim("  (treasury low: prices at " + Math.round(f * 100) + "%)") : "",
+                Chat.hover(Chat.dim("  (how it works)"), "Every item's tooltip shows what it sells for; anything else is worth 0"
+                        + (f < 1 ? " (treasury low: prices at " + Math.round(f * 100) + "%)" : "")
+                        + ". Each sale of the same item today pays a little less, up to a daily limit.")));
         for (int k = 0; k < KINDS.length; k++) {
             List<Entry> es = new ArrayList<>();
             for (Entry e : ENTRIES) if (e.kind.equals(KINDS[k]) && e.price > 0) es.add(e);
@@ -304,16 +309,16 @@ public final class Shop {
                     hover.append(Component.literal("\n" + name(e) + ": " + (had >= e.cap ? "enough today" : price)).withStyle(had >= e.cap ? ChatFormatting.GRAY : ChatFormatting.WHITE));
             }
             int n = KIND_ITEMS.getOrDefault(KINDS[k], es.size());
-            String range = hi == 0 ? "enough sold today" : (lo == hi ? lo + "" : lo + "-" + hi) + " Nx Coins each";
+            String range = hi == 0 ? "enough sold today" : (lo == hi ? lo + "" : lo + "-" + hi) + " Shards each";
             if (es.size() > 40) hover.append(Component.literal("\n... and " + (es.size() - 40) + " more (see tooltips)").withStyle(ChatFormatting.GRAY));
-            p.sendSystemMessage(Component.literal(" " + KIND_NAMES[k] + ": ").withStyle(ChatFormatting.YELLOW)
-                    .append(Component.literal(n + (n == 1 ? " item, " : " items, ") + range).withStyle(ChatFormatting.WHITE))
+            p.sendSystemMessage(Component.empty().append("  ").append(Chat.hi(Chat.Ch.SHARD, KIND_NAMES[k]))
+                    .append(Chat.dim("  " + n + (n == 1 ? " item, " : " items, ") + range))
                     .withStyle(st -> st.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover))));
         }
-        p.sendSystemMessage(Component.literal(" ")
-                .append(button("[Sell held item]", "/nxile sell", "Sell the stack in your hand"))
-                .append(Component.literal("  "))
-                .append(button("[Sell all loot]", "/nxile sell all", "Sell every boss part, rare find and fish in your inventory (bound items are never sold; hold materials and farm goods to sell them)")));
+        p.sendSystemMessage(Component.empty().append("  ")
+                .append(Chat.button("Sell Held", "/nxile sell", "Sell the stack in your hand"))
+                .append("  ")
+                .append(Chat.button("Sell All Loot", "/nxile sell all", "Sell every boss part, rare find and fish in your inventory (bound items are never sold; hold materials and farm goods to sell them)")));
     }
 
     private static String name(Entry e) {
@@ -381,12 +386,12 @@ public final class Shop {
                 .then(Commands.literal("sell")
                         .executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
-                            if (!atBank(p)) { p.sendSystemMessage(Component.literal("Sell at the bank in the Haven (/hub).").withStyle(ChatFormatting.GRAY)); return 0; }
+                            if (!atBank(p)) { Chat.warn(p, "Sell at the bank in the Nexus ", Chat.dim("(/hub)")); return 0; }
                             return sellHand(p);
                         })
                         .then(Commands.literal("all").executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
-                            if (!atBank(p)) { p.sendSystemMessage(Component.literal("Sell at the bank in the Haven (/hub).").withStyle(ChatFormatting.GRAY)); return 0; }
+                            if (!atBank(p)) { Chat.warn(p, "Sell at the bank in the Nexus ", Chat.dim("(/hub)")); return 0; }
                             return sellAll(p);
                         }))));
     }

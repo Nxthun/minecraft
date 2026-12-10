@@ -49,6 +49,12 @@ public final class Titles {
         ALL.put("thornbreaker", new Title("Thornbreaker", ChatFormatting.DARK_GREEN, -1));   // Twilight Forest chapter
     }
 
+    /** The title's text as players read it ("D-Rank Hunter"); the id itself for an unknown id. */
+    public static String label(String id) {
+        Title t = ALL.get(id);
+        return t == null ? id : t.text();
+    }
+
     public static List<String> owned(ServerPlayer p) {
         List<String> out = new ArrayList<>();
         for (Tag t : p.getData(NxAttachments.FLAGS).getList("titles", Tag.TAG_STRING)) out.add(t.getAsString());
@@ -87,17 +93,15 @@ public final class Titles {
         refresh(p);
         Nxile.LOG.info("[nxile-title] {} earned title {}", p.getGameProfile().getName(), id);
         if (t.rank() > 0) announceRank(p, id);
-        else p.sendSystemMessage(Component.literal("New title: ").withStyle(ChatFormatting.GOLD).append(text(id))
-                .append(Component.literal("  (/nxile title)").withStyle(ChatFormatting.GRAY)));
+        else Chat.send(p, Chat.Ch.TITLE, "New title ", text(id), "  ", Chat.button("Titles", "/nxile title", "Choose which title you wear"));
         return 1;
     }
 
     /** The reassessment moment: a server-wide line and a title card for the player. */
     private static void announceRank(ServerPlayer p, String id) {
         Title t = ALL.get(id);
-        p.getServer().getPlayerList().broadcastSystemMessage(Component.literal(p.getGameProfile().getName() + " has been reassessed: ")
-                .withStyle(ChatFormatting.WHITE)
-                .append(Component.literal(t.text()).withStyle(t.color(), ChatFormatting.BOLD)), false);
+        Chat.broadcast(p.getServer(), Chat.Ch.TITLE, Chat.hi(Chat.Ch.TITLE, p.getGameProfile().getName()), " has been reassessed: ",
+                Component.literal(t.text()).withStyle(t.color(), ChatFormatting.BOLD));
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 60, 20));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(t.text()).withStyle(t.color())));
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal("REASSESSED").withStyle(t.color(), ChatFormatting.BOLD)));
@@ -117,7 +121,7 @@ public final class Titles {
 
     public static int equip(ServerPlayer p, String id) {
         if (!id.isEmpty() && !owned(p).contains(id)) {
-            p.sendSystemMessage(Component.literal("You have not earned that title.").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "You have not earned that title.");
             return 0;
         }
         CompoundTag f = p.getData(NxAttachments.FLAGS);
@@ -126,28 +130,27 @@ public final class Titles {
         f.putBoolean("title_hidden", id.isEmpty());
         p.setData(NxAttachments.FLAGS, f);
         refresh(p);
-        p.sendSystemMessage(id.isEmpty() ? Component.literal("Title hidden.").withStyle(ChatFormatting.GRAY)
-                : Component.literal("Now wearing ").withStyle(ChatFormatting.GRAY).append(text(id)));
+        if (id.isEmpty()) Chat.send(p, Chat.Ch.TITLE, "Title hidden. ", Chat.dim("Show one with /nxile title"));
+        else Chat.send(p, Chat.Ch.TITLE, "Now wearing ", text(id));
         return 1;
     }
 
     public static int list(ServerPlayer p) {
         List<String> own = owned(p);
         if (own.isEmpty()) {
-            p.sendSystemMessage(Component.literal("No titles yet. Quests award them.").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "No titles yet. Quests award them.");
             return 0;
         }
         String worn = equipped(p);
-        p.sendSystemMessage(Component.literal("Your titles (click to wear):").withStyle(ChatFormatting.GOLD));
+        p.sendSystemMessage(Chat.line(Chat.Ch.TITLE, Chat.hi(Chat.Ch.TITLE, "Your titles"), Chat.dim("  click to wear")));
         for (String id : own) {
             if (!ALL.containsKey(id)) continue;
-            MutableComponent line = Component.literal(id.equals(worn) ? " > " : "   ").append(text(id))
-                    .withStyle(s -> s.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/nxile title equip " + id))
-                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Wear this title"))));
-            p.sendSystemMessage(line);
+            MutableComponent name = text(id).withStyle(s -> s.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/nxile title equip " + id))
+                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Wear this title"))));
+            p.sendSystemMessage(Component.empty().append(Component.literal(id.equals(worn) ? "  > " : "    ")
+                    .withStyle(s -> s.withColor(Chat.DIM))).append(name));
         }
-        p.sendSystemMessage(Component.literal("   [hide title]").withStyle(s -> s.withColor(ChatFormatting.GRAY)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/nxile title off"))));
+        p.sendSystemMessage(Component.empty().append("  ").append(Chat.button("Hide Title", "/nxile title off", "Stop showing a title before your name")));
         return own.size();
     }
 

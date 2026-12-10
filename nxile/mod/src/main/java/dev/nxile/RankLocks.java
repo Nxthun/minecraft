@@ -39,8 +39,8 @@ public final class RankLocks {
         long now = p.level().getGameTime();
         if (now - p.getPersistentData().getLong("nxile_lock_msg") > 60) {
             p.getPersistentData().putLong("nxile_lock_msg", now);
-            p.sendSystemMessage(Component.literal("This portal needs Hunter rank " + RANKS[need] + " (you are " + RANKS[own]
-                    + "). Rank up by hunting and clearing rifts.").withStyle(ChatFormatting.RED));
+            Chat.warn(p, "This portal needs Hunter rank " + RANKS[need] + " (you are " + RANKS[own] + ")",
+                    Chat.dim("  ·  rank up by hunting and clearing rifts"));
         }
     }
 
@@ -52,7 +52,7 @@ public final class RankLocks {
         long now = p.level().getGameTime();
         if (now - p.getPersistentData().getLong("nxile_elytra_msg") > 100) {
             p.getPersistentData().putLong("nxile_elytra_msg", now);
-            p.sendSystemMessage(Component.literal("Elytra answer only to A-rank hunters.").withStyle(ChatFormatting.RED));
+            Chat.warn(p, "Elytra answers only to A-rank hunters");
         }
     }
 }

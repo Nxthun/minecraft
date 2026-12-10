@@ -17,7 +17,7 @@ from PIL import Image, ImageStat; im=Image.open('$T/lclient/shots/_probe.png').c
 print(1 if ImageStat.Stat(im.crop((0,0,w,h//6))).stddev[0] < 15 else 0)"; }
 unmenu(){ for i in 1 2 3; do [ "$(blurred)" = 1 ] || return 0; CLA key ESC >/dev/null; sleep 1; done; }
 try(){ local m; m=$(chatmark); note "> $1"; say "$1"; sleep ${2:-2}; chatsince $m >/dev/null; }
-bal(){ R "nxile wallet $P" | sed -n 's/.* wallet \([0-9]*\) Nx Coins.*/\1/p'; }
+bal(){ R "nxile wallet $P" | sed -n 's/.* wallet \([0-9]*\) Shards.*/\1/p'; }
 
 R "time set day" "weather clear" >/dev/null; unmenu
 note "== who am I: profile, rank, wallet"

@@ -6,7 +6,7 @@ hash = "d9f984a469f04f60abf07d213ac1f6e661ba5b0a5e3fc2fbb1de254ab3372676"
 
 [[files]]
 file = "config/carryon-common.toml"
-hash = "8ad7b3b3e2265b8ca2960a4a8034bad1736350489e466107f8192265b1f8a53c"
+hash = "85fc5d3da0d50d0106dc6e6e44eca0e83dc1106e962e12518e75339929c2e185"
 
 [[files]]
 file = "config/defaultoptions/keybindings.txt"
@@ -14,7 +14,7 @@ hash = "e71726486ae3059c6b4250ff071c882156aa0794beb5d3a93dcf67a05a7d93da"
 
 [[files]]
 file = "config/defaultoptions/options.txt"
-hash = "1cb6e40bf3c0091e21321ca44ac86b01a8574f44c86a99d8a4319291b9817401"
+hash = "693a4758f8a6450adb0a2ff08d33aa1e368fb69e2bbb631e1409456418ebba4d"
 
 [[files]]
 file = "config/enhancedai/server.toml"
@@ -62,7 +62,7 @@ hash = "01384dc21b2674b9da92596efdefb1da87e0edf160ce97e8e815f0e065f93acf"
 
 [[files]]
 file = "config/ftbessentials.snbt"
-hash = "135e8a586d2cd623a3b2208209037a52309919b84e061ada99a8e0213f0f2d86"
+hash = "db875dcb916c30d9a3c8007219a91a0ee0d4cf28727b669b76680f409c036300"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/story_d.snbt"
@@ -70,7 +70,7 @@ hash = "a3b5eb055cc2f45b16687ad4c666ba5382e56b59d2570077ec3b78a47bf39d24"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/story_e.snbt"
-hash = "428977df8ed27be302b8829d458bc9adfe7aaa7727d042487a2342855f8df303"
+hash = "2cea58681165cd63d1d14ba79e73b7aa8a71e02d5be56e3078de651e3e0b8aeb"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/tech.snbt"
@@ -82,7 +82,7 @@ hash = "41ad2db240e09fcceb3252689e3a4d0e5a91db284122ba47288456ac2dbdd6bf"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/welcome.snbt"
-hash = "e64806123dc93bf0d5fd830bcbac9a76cd7a456b5b9200f620ed85e84c571e5c"
+hash = "eab25e1aa8f62b3ef0655344c99d9796b5b8abbdb136f5fb50ab0ff549815993"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -93,12 +93,16 @@ file = "config/ftbultimine-server.snbt"
 hash = "a62fb0e3872247c060c9f29cbb4a635b205fec8cdd71c59c2aac632c28401d56"
 
 [[files]]
+file = "config/inventoryprofilesnext/inventoryprofiles.json"
+hash = "b07a7d659026de564aca82cf021ca8bd6c11ef463ae48f87f3ab9b4007c7aadf"
+
+[[files]]
 file = "config/jade/jade.json"
 hash = "f3d9ed2a5d6ee2e502e4870e5073c3001dbbf784546f464037d0a3cb537597d0"
 
 [[files]]
 file = "config/openpartiesandclaims-server.toml"
-hash = "610233ba7bcd97f8e2766afde8bd5bc5c6d47ae7d361680267e5fb1757c270f0"
+hash = "9b642225a7562907ca6c1c17a4d0910f1859b93005038a83b127841f9135e2ee"
 
 [[files]]
 file = "config/puffish_skills/categories/hunter/category.json"
@@ -146,7 +150,7 @@ hash = "a1c5d2dc608258d29706f184dd4bb329e7abd152fa76d66d334b0786c5e38f8c"
 
 [[files]]
 file = "config/yigd.json"
-hash = "71d292b326e58469980e281001a15224a2752ee3a8631b37bacffcb15f5cbfbd"
+hash = "2e77978f3ca3fe2fc573a1a682b4e4e93200abbf08bacf71638b4a104f78831e"
 
 [[files]]
 file = "kubejs/data/relics/loot_modifiers/relic_loot.json"
@@ -161,12 +165,12 @@ file = "kubejs/server_scripts/nxile_explosions.js"
 hash = "d260e718fcba73789c9b0261254cc53daa5fd16fb5d01318235dbce69713a377"
 
 [[files]]
-file = "kubejs/server_scripts/nxile_recipe_fixes.js"
-hash = "fd1b13da6720b67bc321e1d98c957dadf8a5db8ed68c5364683c51577c2932b1"
+file = "kubejs/server_scripts/nxile_realms_cuts.js"
+hash = "29e43ba833a345c5e556e76662df7bf5a3b578738ce4f3fa95bbfae89c0d19b6"
 
 [[files]]
-file = "kubejs/server_scripts/nxile_waystones.js"
-hash = "e38c3458c987baf084fa98fdbb641dc58112c86e69d8e463ed8362fd6b453438"
+file = "kubejs/server_scripts/nxile_recipe_fixes.js"
+hash = "fd1b13da6720b67bc321e1d98c957dadf8a5db8ed68c5364683c51577c2932b1"
 
 [[files]]
 file = "mods/aaa-particles.pw.toml"
@@ -354,6 +358,21 @@ hash = "479dab388743fb59d3399d2d87a0a7dc0819a4184b74f734fa9cc1eecdd6f6f6"
 metafile = true
 
 [[files]]
+file = "mods/chat-heads.pw.toml"
+hash = "80455b28c3010ad153ccabc2998cb445b9854b26b386628243a9c8160b8d7e8e"
+metafile = true
+
+[[files]]
+file = "mods/chatanimation.pw.toml"
+hash = "fcfacd2acbc4c9d3e62406ff7d212412324dd7767a0fd2ff4f58c91ac51c8850"
+metafile = true
+
+[[files]]
+file = "mods/chatnotify.pw.toml"
+hash = "73ef07cbb3cc8ae0500eac30cc68264fab0b2b0c88a17c70930e92963e4c7b01"
+metafile = true
+
+[[files]]
 file = "mods/chefs-delight.pw.toml"
 hash = "114dcc3cdc8283320c4a22a586cb9f826490fc2332e0d7b1b88b78043fda5634"
 metafile = true
@@ -396,6 +415,11 @@ metafile = true
 [[files]]
 file = "mods/common-network.pw.toml"
 hash = "cd8078f4d044e9fb548c2b792f2f1f1c04e1b80e1479446f67de3e8687dfbf67"
+metafile = true
+
+[[files]]
+file = "mods/compact-chat.pw.toml"
+hash = "5227d48c7a6cdfed680212c174be67a346b0a7a0209d7f96874f5e1420c6b9d7"
 metafile = true
 
 [[files]]
@@ -526,11 +550,6 @@ metafile = true
 [[files]]
 file = "mods/explorify.pw.toml"
 hash = "133a8fa53146424351e19d604b1d47a100797a3361b8cb3c2ee8971ee84f63b4"
-metafile = true
-
-[[files]]
-file = "mods/exposure.pw.toml"
-hash = "2c88d3eceb7be9c5964ca32c24612ca08d7326b4cb06104e98d56efa777de640"
 metafile = true
 
 [[files]]
@@ -799,11 +818,6 @@ hash = "1ffcaf0592a37833e6ab9e92d7edfde9d01a7a30d8863cde4b694878a47b8947"
 metafile = true
 
 [[files]]
-file = "mods/lootr.pw.toml"
-hash = "0d3683a8c533e1fb67bf0b1668089a322fc5f594f9610d441657378ab4f64383"
-metafile = true
-
-[[files]]
 file = "mods/macaws-bridges.pw.toml"
 hash = "0c961c709297bcc89f2f07e1eb1049e4d21a331adb020f1786e5a9a0883e037c"
 metafile = true
@@ -945,7 +959,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "7fd363a76088994aae7440e25db900a68007cf6a42f353fa237806d9ecd22f66"
+hash = "4467169a8a58592edc193d5210f853d8ed194c723b46684c5348950d73671908"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"
@@ -1310,11 +1324,6 @@ metafile = true
 [[files]]
 file = "mods/wavify.pw.toml"
 hash = "4fe81a4ca8d46652ef0e67f548cc7da700bfdc31234a30552b712c8c962dbfbc"
-metafile = true
-
-[[files]]
-file = "mods/waystones.pw.toml"
-hash = "13cf7527bae1c7fee5228544367577fb7fc56cb85d2e02dd0d2afc30857e91f7"
 metafile = true
 
 [[files]]

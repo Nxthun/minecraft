@@ -8,9 +8,9 @@ LOG=$S/logs/latest.log; CLOG=$T/lclient/game/logs/latest.log
 FAILS=0
 check(){ if printf '%s' "$3" | grep -qi -- "$2"; then echo "PASS $1"; else echo "FAIL $1 (wanted: $2) got: $(printf '%s' "$3" | tail -1 | cut -c1-160)"; FAILS=$((FAILS+1)); fi; }
 eq(){ if [ "$2" = "$3" ]; then echo "PASS $1 ($3)"; else echo "FAIL $1 (wanted $2, got $3)"; FAILS=$((FAILS+1)); fi; }
-W(){ R "nxile wallet $1" | sed -n 's/.* wallet \([0-9]*\) Nx Coins.*/\1/p'; }
+W(){ R "nxile wallet $1" | sed -n 's/.* wallet \([0-9]*\) Shards.*/\1/p'; }
 commas(){ echo "$1" | sed ':a;s/\B[0-9]\{3\}\>/,&/;ta'; }
-TR(){ R "nxile treasury" | sed -n 's/.*Treasury: \([0-9]*\) Nx Coins.*/\1/p'; }
+TR(){ R "nxile treasury" | sed -n 's/.*Treasury: \([0-9]*\) Shards.*/\1/p'; }
 DIM(){ R "data get entity $1 Dimension" | sed 's/.*: //'; }
 mark(){ wc -l < $CLOG; }
 chat(){ tail -n +$(( $1 + 1 )) $CLOG | grep -a '\[CHAT\]' | sed 's/.*\[CHAT\] //'; }

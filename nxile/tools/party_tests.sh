@@ -12,7 +12,7 @@ LOG=$S/logs/latest.log
 FAILS=0
 check(){ if printf '%s' "$3" | grep -q -- "$2"; then echo "PASS $1"; else echo "FAIL $1 (wanted: $2) got: $(printf '%s' "$3" | tail -1 | cut -c1-120)"; FAILS=$((FAILS+1)); fi; }
 eq(){ if [ "$2" = "$3" ]; then echo "PASS $1 ($3)"; else echo "FAIL $1 (wanted $2, got $3)"; FAILS=$((FAILS+1)); fi; }
-W(){ R "nxile wallet $1" | sed -n 's/.* wallet \([0-9]*\) Nx Coins.*/\1/p'; }
+W(){ R "nxile wallet $1" | sed -n 's/.* wallet \([0-9]*\) Shards.*/\1/p'; }
 nocoin(){ R "clear $1 nxile:nx_coin 0" "clear $1 nxile:nx_coin 0" "clear $1 nxile:nx_coin 0" | grep -c "No items"; }
 
 echo "=== second client (B) starting in the background"

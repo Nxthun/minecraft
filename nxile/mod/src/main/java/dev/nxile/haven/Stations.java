@@ -1,5 +1,6 @@
 package dev.nxile.haven;
 
+import dev.nxile.Chat;
 import dev.nxile.Coins;
 import dev.nxile.NxAttachments;
 import dev.nxile.NxCommands;
@@ -33,15 +34,15 @@ public final class Stations {
     public static final String TAG = "nxile_station";
 
     public enum Type {
-        BANK("Bank", "Daily claim and coins", "minecraft:gold_block"),
+        BANK("Bank", "Daily claim and Shards", "minecraft:gold_block"),
         RIFTS("Rift Board", "Open rifts and their distance", "minecraft:lectern"),
-        WARDROBE("Wardrobe Banner", "Cosmetics, 64 Nx Coins a pull (sneak: odds)", "minecraft:amethyst_block"),
+        WARDROBE("Wardrobe Banner", "Cosmetics, 64 Shards a pull (sneak: odds)", "minecraft:amethyst_block"),
         STABLE("Stable", "Choose your starter mount", "minecraft:hay_block"),
         FARM("Farm Realm", "Your farm, or visit a friend's", "minecraft:composter"),
         WILDS("To the Wilds", "Back to where you left (sneak: random spot)", "minecraft:lodestone"),
-        ARMORY("Armory Banner", "Weapons and armor, 128 Nx Coins a pull (sneak: odds)", "minecraft:smithing_table"),
-        COMPANIONS("Companion Banner", "Pets and mounts, 128 Nx Coins a pull (sneak: odds)", "minecraft:moss_block"),
-        PREMIUM("Premium Banner", "Super weapons, Rank C+, 512 Nx Coins (sneak: odds)", "minecraft:gilded_blackstone"),
+        ARMORY("Armory Banner", "Weapons and armor, 128 Shards a pull (sneak: odds)", "minecraft:smithing_table"),
+        COMPANIONS("Companion Banner", "Pets and mounts, 128 Shards a pull (sneak: odds)", "minecraft:moss_block"),
+        PREMIUM("Premium Banner", "Super weapons, Rank C+, 512 Shards (sneak: odds)", "minecraft:gilded_blackstone"),
         GUILD("Guild Hall", "Guilds open soon", "minecraft:white_banner");
 
         final String title, hint, block;
@@ -139,10 +140,8 @@ public final class Stations {
         switch (t) {
             case BANK -> {
                 NxCommands.claimDaily(p);
-                p.sendSystemMessage(Component.literal("Wallet: " + Coins.format(Coins.balance(p)) + ". ").withStyle(ChatFormatting.GRAY)
-                        .append(Component.literal("[Treasury shop]").withStyle(st -> st.withColor(ChatFormatting.GREEN)
-                                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/nxile shop"))
-                                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Sell rare finds, boss parts and rare fish to the treasury"))))));
+                Chat.send(p, Chat.Ch.SHARD, "Wallet: ", Chat.coins(Coins.balance(p)), "  ",
+                        Chat.button("Treasury Shop", "/nxile shop", "Sell rare finds, boss parts and rare fish to the treasury"));
             }
             case RIFTS -> riftBoard(p);
             case WARDROBE -> banner(p, "wardrobe");
@@ -152,8 +151,8 @@ public final class Stations {
             case FARM -> FarmRealm.board(p);
             case WILDS -> wilds(p, p.isShiftKeyDown());
             case ARMORY -> banner(p, "armory");
-            case GUILD -> p.sendSystemMessage(Component.literal("The Guild Hall is a placeholder. Guilds (found, join, leave; weekly guild goals) come in a later phase. For now, party up with /ftbteams.")
-                    .withStyle(ChatFormatting.GRAY));
+            case GUILD -> Chat.info(p, "The Guild Hall opens in a later phase. ", Chat.hover(Chat.dim("(details)"),
+                    "Guilds (found, join, leave; weekly guild goals) come in a later phase. For now, party up with /ftbteams."));
         }
     }
 
@@ -169,28 +168,25 @@ public final class Stations {
         BlockPos spawn = server.overworld().getSharedSpawnPos();
         CompoundTag f = p.getData(NxAttachments.FLAGS);
         boolean hasBack = f.contains("back_x");
-        p.sendSystemMessage(Component.literal("== Rift Board ==").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD));
+        p.sendSystemMessage(Chat.line(Chat.Ch.RIFT, Chat.hi(Chat.Ch.RIFT, "Rift Board")));
         if (r.rifts().isEmpty()) {
-            p.sendSystemMessage(Component.literal("No rifts are open. New ones open every 20 minutes near hunters.").withStyle(ChatFormatting.GRAY));
+            Chat.send(p, Chat.Ch.RIFT, "No rifts are open. ", Chat.dim("New ones open every 20 minutes near hunters."));
             return;
         }
         for (Rifts.Rift rift : r.rifts().values()) {
             BlockPos pos = rift.pos();
             int fromSpawn = (int) Math.sqrt(spawn.distSqr(pos));
-            MutableComponent line = Component.literal(rift.rank() + "-Rank  ").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD)
-                    .append(Component.literal(pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + "   " + fromSpawn + " blocks from spawn")
-                            .withStyle(s -> s.withBold(false).withColor(ChatFormatting.WHITE)));
+            MutableComponent line = Component.empty().append("  ").append(Chat.hi(Chat.Ch.RIFT, rift.rank() + "-Rank"))
+                    .append(Chat.dim("  " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + "  ·  " + fromSpawn + " blocks from spawn"));
             if (hasBack) {
                 double dx = pos.getX() - f.getDouble("back_x"), dz = pos.getZ() - f.getDouble("back_z");
-                line.append(Component.literal(", " + (int) Math.sqrt(dx * dx + dz * dz) + " from where you left").withStyle(ChatFormatting.GRAY));
+                line.append(Chat.dim("  ·  " + (int) Math.sqrt(dx * dx + dz * dz) + " from where you left"));
             }
-            if (rift.busy()) line.append(Component.literal("  (party inside)").withStyle(ChatFormatting.DARK_GRAY));
+            if (rift.busy()) line.append(Chat.dim("  (party inside)"));
             String wp = "xaero-waypoint:" + rift.rank() + "-Rank Rift:R:" + pos.getX() + ":" + pos.getY() + ":" + pos.getZ() + ":5:false:0:Internal-overworld-waypoints";
-            line.append(Component.literal("  [waypoint]").withStyle(s -> s.withColor(ChatFormatting.AQUA)
-                    .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, wp))
-                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Copy a Xaero waypoint")))));
+            line.append(Component.literal("  ")).append(Chat.suggest("Waypoint", wp, "Copy a Xaero waypoint", true));
+            line.append(Component.literal(" ")).append(Chat.suggest("Coords", pos.getX() + " " + pos.getY() + " " + pos.getZ(), "Copy the coordinates", true));
             p.sendSystemMessage(line);
-            p.sendSystemMessage(Component.literal(wp).withStyle(ChatFormatting.DARK_GRAY));
         }
     }
 
@@ -204,20 +200,20 @@ public final class Stations {
             return;
         }
         if (RTP.containsKey(p.getUUID())) {
-            p.sendSystemMessage(Component.literal("Still looking for a spot...").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "Still looking for a spot...");
             return;
         }
         long now = ow.getGameTime();
         long last = f.getLong("rtp_at");
         if (last > 0 && now - last < 20L * 300 && !p.hasPermissions(2)) {
-            p.sendSystemMessage(Component.literal("The wild portal needs " + (300 - (now - last) / 20) + "s to recharge.").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "The wild portal needs ", Chat.hi(Chat.Ch.SYSTEM, (300 - (now - last) / 20) + "s"), " to recharge.");
             return;
         }
         Rtp r = new Rtp();
         r.started = now;
         RTP.put(p.getUUID(), r);
         next(ow, r);
-        p.sendSystemMessage(Component.literal("The wild portal looks for a spot...").withStyle(ChatFormatting.GRAY));
+        Chat.info(p, "The wild portal looks for a spot...");
     }
 
     /*
@@ -262,10 +258,10 @@ public final class Stations {
             Rtp r = en.getValue();
             ServerPlayer p = server.getPlayerList().getPlayer(en.getKey());
             if (p != null && now - r.started == 20L * 15)
-                p.sendSystemMessage(Component.literal("Generating new land out there, this can take a minute...").withStyle(ChatFormatting.GRAY));
+                Chat.info(p, "Generating new land out there, this can take a minute...");
             if (p == null || now - r.started > 20L * 180) {
                 ow.getChunkSource().removeRegionTicket(RTP_TICKET, r.chunk, 1, r.chunk);
-                if (p != null) p.sendSystemMessage(Component.literal("The wild portal found nothing. Try again.").withStyle(ChatFormatting.GRAY));
+                if (p != null) Chat.warn(p, "The wild portal found nothing. Try again.");
                 it.remove();
                 continue;
             }
@@ -276,7 +272,7 @@ public final class Stations {
             if (!ow.getFluidState(at.below()).isEmpty() || y <= ow.getMinBuildHeight()) {
                 if (r.tries < 8) next(ow, r);
                 else {
-                    p.sendSystemMessage(Component.literal("Only ocean out there. Try again.").withStyle(ChatFormatting.GRAY));
+                    Chat.warn(p, "Only ocean out there. Try again.");
                     it.remove();
                 }
                 continue;
@@ -285,7 +281,7 @@ public final class Stations {
             f.putLong("rtp_at", now);
             p.setData(NxAttachments.FLAGS, f);
             p.teleportTo(ow, r.x + 0.5, y, r.z + 0.5, p.getYRot(), 0f);
-            p.sendSystemMessage(Component.literal("The wild portal drops you " + r.d + " blocks from spawn.").withStyle(ChatFormatting.GREEN));
+            Chat.info(p, "The wild portal drops you ", Chat.hi(Chat.Ch.SYSTEM, r.d + " blocks"), " from spawn.");
             it.remove();
         }
     }

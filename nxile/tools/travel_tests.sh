@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Travel rules, Ultimine lock and graves (locked decisions 72, 74, 96, 97, 105).
-# Homes (2), /back after death only, /rtp only in the Haven, combat tag, 4 personal warps (cost, cooldown, refusals),
+# Homes, /back, /tpa and /enderchest are off (realms loop, Dec 9), /rtp only in the Nexus, combat tag, 4 personal warps,
 # Ultimine locked until unlocked + block allowlist, owner-only grave with XP loss.
 # Run on altair after `NAME=NxileTestA bash ingame_check.sh up`. Starts client B (lclient2, display :80), stops it at the end.
 set -u
@@ -14,9 +14,9 @@ LOG=$S/logs/latest.log; CLOG=$T/lclient/game/logs/latest.log
 FAILS=0
 check(){ if printf '%s' "$3" | grep -qi -- "$2"; then echo "PASS $1"; else echo "FAIL $1 (wanted: $2) got: $(printf '%s' "$3" | tail -1 | cut -c1-160)"; FAILS=$((FAILS+1)); fi; }
 eq(){ if [ "$2" = "$3" ]; then echo "PASS $1 ($3)"; else echo "FAIL $1 (wanted $2, got $3)"; FAILS=$((FAILS+1)); fi; }
-W(){ R "nxile wallet $1" | sed -n 's/.* wallet \([0-9]*\) Nx Coins.*/\1/p'; }
+W(){ R "nxile wallet $1" | sed -n 's/.* wallet \([0-9]*\) Shards.*/\1/p'; }
 commas(){ echo "$1" | sed ':a;s/\B[0-9]\{3\}\>/,&/;ta'; }
-TR(){ R "nxile treasury" | sed -n 's/.*Treasury: \([0-9]*\) Nx Coins.*/\1/p'; }
+TR(){ R "nxile treasury" | sed -n 's/.*Treasury: \([0-9]*\) Shards.*/\1/p'; }
 DIM(){ R "data get entity $1 Dimension" | sed 's/.*: //'; }
 mark(){ wc -l < $CLOG; }
 chat(){ tail -n +$(( $1 + 1 )) $CLOG | grep -a '\[CHAT\]' | sed 's/.*\[CHAT\] //'; }
@@ -79,20 +79,16 @@ here
 
 p0=$(topsd); CLA key ESC >/dev/null; sleep 2.5; p1=$(topsd); CLA key ESC >/dev/null; sleep 1.5; p2=$(topsd)
 echo "INFO top-of-screen spread: in the world $p0, pause menu $p1, after closing it $p2 (calm needs pause < 25 and under 60% of the world)"
-echo "=== homes: 2 per player"
-m=$(mark); say "/sethome one"; say "/sethome two"; R "execute in minecraft:overworld run tp $A $(h $((X+2))) $Y $(h $Z)" >/dev/null; sleep 1; say "/sethome three" 3
-OUT=$(chat $m); echo "INFO home replies: $(printf '%s' "$OUT" | tr '\n' '|' | cut -c1-300)"
-check "third home refused" "max\|can't\|cannot\|limit\|too many" "$(printf '%s' "$OUT" | tail -1)"
+echo "=== teleport and safe-storage commands are off (no travel between Domains)"
+for c in "/sethome one" "/home one" "/homes" "/back" "/tpa $B" "/enderchest"; do
+  m=$(mark); say "$c" 2; check "$c is not a command" "nknown" "$(chat $m)"
+done
 m=$(mark); say "/playerspawn" 2
 check "/playerspawn is off (it was a free third home: a trip to your bed)" "nknown" "$(chat $m)"
 
-echo "=== /back only after death"
-P0=$(POS); m=$(mark); say "/back" 3; OUT=$(chat $m); echo "INFO /back before death: $OUT | at $P0 -> $(POS)"
-eq "/back does nothing before dying (A did not move)" "$P0" "$(POS)"
-
 echo "=== /rtp only in the Haven"
 m=$(mark); say "/rtp" 3
-check "/rtp refused outside the Haven" "wild portal is in the Haven" "$(chat $m)"
+check "/rtp refused outside the Haven" "wild portal is in the Nexus" "$(chat $m)"
 hub
 check "A in the Haven" "nxile:haven" "$(DIM $A)"
 m=$(mark); say "/rtp" 4
@@ -103,37 +99,17 @@ CLA wait-ready --expect-load 20 --settle 3 >/dev/null
 m=$(mark); hub; say "/rtp" 3
 check "/rtp shares the wild portal's cooldown" "recharge" "$(chat $m)"
 
-echo "=== combat tag blocks /hub, /home, /tpa for 15 s after PvP"
+echo "=== combat tag blocks /hub for 15 s after PvP"
 CLB wait-title --timeout 1200 >/dev/null; CLB wait-joined --timeout 900 >/dev/null || { echo "FAIL B never joined"; FAILS=$((FAILS+1)); }
 hub
 here; R "execute in minecraft:overworld run tp $B $(h $X) $Y $(h $((Z-2)))" "gamemode survival $B" >/dev/null; sleep 3
 CLB wait-ready --settle 1 >/dev/null
 R "attribute $A minecraft:generic.knockback_resistance base set 1" "deop $B" >/dev/null   # B's hits must not push A off the floor; B not op (no command feedback flooding its chat)
-# 1) a /tpa sent before the fight (FTB requests expire, so this check goes first)
-m=$(mark); say "/tpa $B" 2; echo "INFO A's /tpa before the fight: $(chat $m | tail -1)"
-echo "INFO A before the hit: $(R "data get entity $A Health" | grep -o '[0-9.]*f$') hp, $(R "attribute $A minecraft:generic.max_health get" | grep -o '[0-9.]*$') max"
-R "damage $A 6 minecraft:player_attack by $B" >/dev/null; sleep 1   # a high-rank hunter soaks up most of a small hit
-echo "INFO A after the hit: $(R "data get entity $A Health" | grep -o '[0-9.]*f$') hp, dim $(DIM $A)"; CLA screenshot tr-combat.png >/dev/null
-P0=$(POS); mb=$(markb); accept_b; sleep 3
-check "B can't accept the /tpa A sent before the fight" "is in combat" "$(chatb $mb)"
-eq "A was not pulled out of the fight by that old /tpa" "$P0" "$(POS)"
-sleep 14
-mb=$(markb); accept_b; sleep 4
-P1=$(POS); echo "INFO control accept: $(chatb $mb | tail -1) | A $P0 -> $P1"
-if [ -n "$P1" ] && [ "$P1" != "$P0" ]; then echo "PASS control: with the tag gone, B accepting the same /tpa does move A"; else echo "FAIL control: with the tag gone, B accepting the same /tpa does move A (A stayed at $P1)"; FAILS=$((FAILS+1)); fi
-# 2) commands and waystones, each right after a fresh hit (each check gets the full 15 s)
+# /hub right after a fresh hit
 here; hit; sleep 1
 m=$(mark); say "/hub" 3
 check "/hub refused while in combat" "You are in combat" "$(chat $m)"
 check "A still in the overworld" "minecraft:overworld" "$(DIM $A)"
-hit
-m=$(mark); say "/home one" 2
-check "/home refused while in combat" "You are in combat" "$(chat $m)"
-R "item replace entity $A weapon.mainhand with waystones:warp_scroll" >/dev/null; sleep 1; calm
-hit
-m=$(mark); CLA click 0.5 0.5 --button right --no-move >/dev/null; sleep 2
-check "waystone warp scroll refused while in combat" "Waystone travel works again" "$(chat $m)"
-R "item replace entity $A weapon.mainhand with minecraft:air" >/dev/null; calm
 sleep 16
 m=$(mark); say "/hub" 4
 check "/hub works once the tag runs out" "nxile:haven" "$(DIM $A)"
@@ -165,7 +141,7 @@ R "nxile rift closeall" >/dev/null 2>&1
 R "execute in minecraft:overworld run tp $A $(h $((X+40))) $Y $(h $Z)" >/dev/null; sleep 2
 R "nxile pay $A 100" >/dev/null; w0=$(W $A); t0=$(TR)
 m=$(mark); say "/warp w1" 3
-eq "warp costs 16 Nx Coins" $((w0-16)) "$(W $A)"
+eq "warp costs 16 Shards" $((w0-16)) "$(W $A)"
 eq "warp cost goes to the treasury" $((t0+16)) "$(TR)"
 P=$(R "data get entity $A Pos" | grep -o '\[.*\]'); echo "INFO after /warp w1: $P"
 check "warped back to the w1 spot" "^\[4[12][0-9]\." "$P"
@@ -177,16 +153,15 @@ wa=$(W $A); wb=$(W $B); m=$(mark); say "/pay $B 10" 2
 eq "/pay takes 10 from A" $((wa-10)) "$(W $A)"
 eq "/pay gives 10 to B" $((wb+10)) "$(W $B)"
 R "execute as $A run pay $B 999999999" >/dev/null; eq "can't pay more than the wallet holds" $((wa-10)) "$(W $A)"
-m=$(mark); say "/homes" 2; check "/homes lists the homes" "one" "$(chat $m)"
 
 echo "=== treasury shop: buys finds and boss parts, a daily limit per item, never bound items, only in the Haven"
 AU=$(R "data get entity $A UUID" | grep -o '\[I; [-0-9, ]*\]')
 here; R "item replace entity $A weapon.mainhand with minecraft:heart_of_the_sea" >/dev/null; CLA screenshot tr-shop.png >/dev/null; m=$(mark); say "/nxile sell" 2
-check "selling outside the Haven refused" "Sell at the bank in the Haven" "$(chat $m)"
+check "selling outside the Haven refused" "Sell at the bank in the Nexus" "$(chat $m)"
 R "nxile shop resetday $A" >/dev/null; hub; w0=$(W $A); t0=$(TR)
 R "item replace entity $A weapon.mainhand with minecraft:nether_star 3" >/dev/null; sleep 1; m=$(mark); say "/nxile sell" 3
 w1=$(W $A); sold=$(chat $m | tail -1); echo "INFO sell 3 nether stars: $sold (wallet $w0 -> $w1)"
-eq "players see one number in Nx Coins (paid, then wallet)" "paid $(commas $((w1-w0))) Nx Coins. Wallet: $(commas $w1) Nx Coins" "$(echo "$sold" | grep -o "paid [0-9,]* Nx Coins\. Wallet: [0-9,]* Nx Coins")"
+eq "players see one number in Shards (paid, then wallet)" "paid $(commas $((w1-w0))) Shards. Wallet: $(commas $w1) Shards" "$(echo "$sold" | grep -o "paid [0-9,]* Shards\. Wallet: [0-9,]* Shards")"
 check "nether stars: 2 bought a day, the third stays" "Found 1" "$(R "clear $A minecraft:nether_star 0")"
 if [ -n "$w1" ] && [ "$w1" -gt "$w0" ]; then echo "PASS the wallet got paid"; else echo "FAIL the wallet got paid ($w0 -> $w1)"; FAILS=$((FAILS+1)); fi
 eq "the treasury paid exactly what the wallet got" $((t0-(w1-w0))) "$(TR)"
@@ -197,10 +172,10 @@ check "the bound heart is still held" "Found 1" "$(R "clear $A minecraft:heart_o
 R "clear $A minecraft:heart_of_the_sea" >/dev/null
 # owner 2026-12-07: a lot of items are bought, farm goods cheap with a shared daily limit per group; the rest is worth 0
 R "item replace entity $A weapon.mainhand with minecraft:cobblestone 16" >/dev/null; sleep 1; m=$(mark); say "/nxile sell" 2
-check "an unlisted item is worth 0 and stays in hand" "Worth 0 Nx Coins" "$(chat $m)"
+check "an unlisted item is worth 0 and stays in hand" "Worth 0 Shards" "$(chat $m)"
 check "the cobblestone is still held" "Found 16" "$(R "clear $A minecraft:cobblestone 0")"
 R "clear $A minecraft:cobblestone" "item replace entity $A weapon.mainhand with minecraft:wheat 64" >/dev/null; sleep 1; w0=$(W $A); say "/nxile sell" 3
-eq "64 wheat pay 1 Nx Coin each (farm goods are cheap)" $((w0+64)) "$(W $A)"
+eq "64 wheat pay 1 Shard each (farm goods are cheap)" $((w0+64)) "$(W $A)"
 R "item replace entity $A weapon.mainhand with minecraft:carrot 8" >/dev/null; sleep 1; m=$(mark); say "/nxile sell" 2
 check "carrots share the crops' daily limit, already used by the wheat" "Nothing sold" "$(chat $m)"
 check "the carrots stay" "Found 8" "$(R "clear $A minecraft:carrot 0")"
@@ -268,13 +243,19 @@ if printf '%s' "$OUT" | grep -q passed || [ "$bp1" -gt "$bp0" ]; then echo "PASS
 else echo "FAIL Carry On carried a placed backpack (block gone, not in the inventory)"; FAILS=$((FAILS+1)); fi
 clearfront
 
-echo "=== waystones are found, not crafted"
-check "no waystone recipe" "unknown\|no such\|invalid\|couldn" "$(R "recipe give $A waystones:waystone")"
-check "no sharestone recipe" "unknown\|no such\|invalid\|couldn" "$(R "recipe give $A waystones:red_sharestone")"
-R "recipe take $A waystones:warp_scroll" >/dev/null
-check "warp scroll recipe still there" "Unlocked" "$(R "recipe give $A waystones:warp_scroll")"
+echo "=== safe storage can't be crafted (ender chest, Mekanism personal chest); Waystones, Lootr, Exposure are gone"
+for r in minecraft:ender_chest mekanism:personal_chest; do
+  check "no $r recipe" "unknown\|no such\|invalid\|couldn" "$(R "recipe give $A $r")"
+done
+R "recipe take $A minecraft:chest" >/dev/null
+check "control: the plain chest recipe is still there" "Unlocked" "$(R "recipe give $A minecraft:chest")"
+for m in waystones lootr exposure; do
+  check "mod $m is not loaded" "^0$" "$(ls $S/mods | grep -ci "^$m")"
+done
+check "KubeJS loaded the realms cuts script" "nxile_realms_cuts" "$(grep -a 'nxile_realms_cuts' $S/logs/kubejs/server.log | tail -1)"
+check "KubeJS reported no script errors" "^0$" "$(grep -ac 'ERROR' $S/logs/kubejs/server.log)"
 
-echo "=== graves: owner-only, small XP loss"
+echo "=== graves: closed to others for the first 5 minutes, small XP loss"
 clearfront; here 180 0
 # graves left by earlier runs (or a failed claim) would be found instead of this run's grave
 R "execute in minecraft:overworld run fill $((X-3)) $((Y-1)) $((Z-3)) $((X+3)) $((Y+3)) $((Z+3)) minecraft:air replace yigd:grave" >/dev/null
@@ -290,7 +271,7 @@ check "A's apples went into the grave (not on the floor)" "^0$" "$(R "execute in
 GX=$(h ${FOUND%% *}); GY=$(echo $FOUND | cut -d' ' -f2); GZ=$(h ${FOUND##* }); GT=$(awk "BEGIN{print $GY+0.3}")
 R "gamemode survival $B" "execute in minecraft:overworld run tp $B $(h $X) $Y $(h $((Z+2))) $(aim $(h $X) $Y $(h $((Z+2))) $GX $GT $GZ)" >/dev/null; sleep 3
 CLB click 0.5 0.5 --button right --no-move >/dev/null; sleep 2
-check "B gets nothing from A's grave" "^0$" "$(R "clear $B minecraft:golden_apple 0" | grep -o 'Found [0-9]*' | grep -o '[0-9]*' || echo 0)"
+check "B gets nothing from A's grave in the first 5 minutes" "^0$" "$(R "clear $B minecraft:golden_apple 0" | grep -o 'Found [0-9]*' | grep -o '[0-9]*' || echo 0)"
 check "grave still there after B tried" "passed" "$(R "execute in minecraft:overworld if block $FOUND yigd:grave")"
 R "execute in minecraft:overworld run tp $B $(h $((X+5))) $Y $(h $((Z+5)))" "gamemode spectator $B" >/dev/null   # out of A's way
 R "execute in minecraft:overworld run tp $A $(h $X) $Y $(h $((Z+2))) $(aim $(h $X) $Y $(h $((Z+2))) $GX $GT $GZ)" >/dev/null; CLA wait-ready --expect-load 8 --settle 2 >/dev/null; calm
@@ -299,8 +280,7 @@ check "A got the apples back from the grave" "Found 3" "$(R "clear $A minecraft:
 L1=$(R "xp query $A levels" | grep -o '[0-9]*' | tail -1); echo "INFO levels before death $L0, after the grave $L1"
 if [ -n "$L1" ] && [ "$L1" -lt "$L0" ] && [ "$L1" -ge $((L0/2)) ]; then echo "PASS small XP loss ($L0 -> $L1 levels)"; else echo "FAIL small XP loss (wanted fewer but most of $L0 levels, got ${L1:-none})"; FAILS=$((FAILS+1)); fi
 m=$(mark); R "execute in minecraft:overworld run tp $A 0 200 0" >/dev/null; sleep 2; CLA wait-ready --expect-load 10 --settle 2 >/dev/null
-say "/back" 4; OUT=$(chat $m); P1=$(POS); echo "INFO /back after death: $OUT | now at $P1"
-check "/back after death returns to the death spot" "^\[4[12][0-9]\." "$P1"
+say "/back" 3; check "/back is off after death too" "nknown" "$(chat $m)"
 check "no Nxile errors" "^0$" "$(grep -c 'nxile.*\(ERROR\|Exception\)\|ERROR.*nxile' $LOG)"
 
 R "gamemode survival $B" "op $B" >/dev/null; CLB stop >/dev/null

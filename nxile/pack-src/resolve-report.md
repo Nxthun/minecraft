@@ -1,6 +1,6 @@
-# Resolve report (2026-12-09 18:41), NeoForge 1.21.1
+# Resolve report (2026-12-09 23:11), NeoForge 1.21.1
 
-Listed: 193, added libraries: 58
+Listed: 194, added libraries: 58
 
 ## not-found (0)
 
@@ -32,7 +32,7 @@ Listed: 193, added libraries: 58
 - terrablender | TerraBlender | 4.1.0.8 2025-01-05 (library, needed by deep-aether)
 - the-undergarden | The Undergarden | 0.9.6 2026-04-02
 
-## ok (233)
+## ok (234)
 
 - accessories-compat-layer | Accessories Curios compatibility layer | 0.1.13 2026-10-16
 - aether | The Aether | 1.21.1-1.5.10-neoforge 2025-09-28
@@ -55,7 +55,7 @@ Listed: 193, added libraries: 58
 - athena-ctm | Athena | 4.0.6 2026-05-09 (library, needed by chipped, oritech)
 - atmospherics | ATMOSPHERICS | 2.6.5.2 2026-09-16
 - autochefs-delight | Autochef's Delight | 2.0.3+neoforge 2026-04-30
-- balm | Balm | 21.0.68+neoforge-1.21.1 2026-12-04 (library, needed by default-options, trashslot, waystones)
+- balm | Balm | 21.0.68+neoforge-1.21.1 2026-12-04 (library, needed by default-options, trashslot)
 - better-advanced-tooltips | Better Advanced Tooltips | 2101.1.0-build.5 2026-08-04 (library, needed by kubejs)
 - better-archeology | Better Archeology | 1.21.1-1.3.9 2026-10-08
 - better-combat | Better Combat | 2.4.0+1.21.1-neoforge 2026-07-14
@@ -75,15 +75,19 @@ Listed: 193, added libraries: 58
 - cf:404468 | FTB Teams | [NEOFORGE][1.21.1] FTB Teams 2101.1.12 2026-11-04
 - cf:410811 | FTB Essentials | [NEOFORGE][1.21.1] FTB Essentials 2101.1.10 2026-07-16
 - cf:979809 | AAA Particles (CurseForge 2.3.x: Modrinth 2.2.3 breaks Moonlight's ID check) | aaa_particles-neoforge-1.21.1-2.3.4.jar 2026-10-18
+- chat-heads | Chat Heads (player face beside each message) | 0.15.7 2026-08-13
+- chatanimation | Chat Animation (new lines slide in) | 1.3.5+neoforge-1.21 2026-10-16
+- chatnotify | ChatNotify (sound and highlight when your name is said) | 2.6.9+1.21.1 2026-05-31
 - chefs-delight | Chef's Delight | 1.0.6-neoforge-1.21.1 2026-10-03
 - chipped | Chipped | 4.0.2 2024-10-15
 - chunky | Chunky | 1.4.23 2025-04-04
 - cinematic-respawn | Cinematic Respawn | 1.21.1-neoforge-1.5.0 2026-11-18
-- cloth-config | Cloth Config API | 15.0.140+neoforge 2024-09-16 (library, needed by better-combat, bosses-of-mass-destruction-forge, combat-roll, cristel-lib, spell-engine, yigd)
+- cloth-config | Cloth Config API | 15.0.140+neoforge 2024-09-16 (library, needed by better-combat, bosses-of-mass-destruction-forge, combat-roll, compact-chat, cristel-lib, spell-engine, yigd)
 - codxlib | CodxLib | 1.6.1+neoforge-1.21.1 2026-09-16 (library, needed by alexs-mobs-continued)
 - combat-roll | Combat Roll | 2.0.6+1.21.1-neoforge 2025-12-17
 - comforts | Comforts | 9.0.5+1.21.1 2026-01-24
 - common-network | Common Network | 1.0.21-1.21.1 2025-10-09 (library, needed by nirvana-library)
+- compact-chat | Compact Chat (repeated lines fold to x2, x3) | 3.3.0 2026-12-09
 - controlling | Controlling | 19.0.7 2026-11-28
 - crate-delight | Crate Delight | 26.07.01-1.21-neoforge 2026-07-01
 - creativecore | CreativeCore | 2.13.57 2026-12-01 (library, needed by ambientsounds)
@@ -108,7 +112,6 @@ Listed: 193, added libraries: 58
 - eternal-starlight | Eternal Starlight | 0.9.2-hotfix+1.21.1-neoforge 2026-11-30
 - explorers-compass | Explorer's Compass | 1.21.1-3.4.0-neoforge 2026-04-08
 - explorify | Explorify | v1.6.6 2026-11-08
-- exposure | Exposure | 1.9.21 2026-11-09
 - falling-leaves | Falling Leaves | 1.0 2025-10-05
 - fancymenu | FancyMenu | 3.11.1-1.21.1-neoforge 2026-12-06
 - fancytabsections | Fancy Tab Sections | 6.2.1-NEOFORGE-1.21.1 2026-09-03 (library, needed by starcatcher)
@@ -154,7 +157,6 @@ Listed: 193, added libraries: 58
 - lodestonelib | Lodestone | 1.8.2 2026-01-12 (library, needed by miners-delight)
 - loot-beams-refork | Loot Beams: Refork | neoforge-1.21.1-3.4.7 2026-07-02
 - loot-journal | Loot Journal: Pickup Notifier (has server channels; Modrinth says client-only) | 7.0.0 2026-11-30
-- lootr | Lootr | 1.21.1-1.11.38.127 2026-09-25
 - macaws-bridges | Macaw's Bridges | 3.1.2 2026-02-15
 - macaws-doors | Macaw's Doors | 1.1.5 2026-02-13
 - macaws-fences-and-walls | Macaw's Fences and Walls | 1.2.1 2025-12-08
@@ -244,7 +246,6 @@ Listed: 193, added libraries: 58
 - watermedia | WATERMeDIA (WATERFrAMES 3 needs it on the server too) | 3.0.4 2026-12-03
 - watermedia-binaries | WATERMEDIA: Binaries | 3.0.4 2026-12-03 (library, needed by watermedia)
 - wavify | Wavify | 1.5.0 2026-11-15
-- waystones | Waystones | 21.1.48+neoforge-1.21.1 2026-12-04
 - wds-selling-bin | wd's Selling Bin | 1.6-NEOFORGE-1.21.1 2026-08-31 (library, needed by starcatcher)
 - when-dungeons-arise | When Dungeons Arise | 2.1.68 2025-10-26
 - xaeros-map-server-utils | Xaero's Map Server Utils | 1.1.0+mod 2025-11-29

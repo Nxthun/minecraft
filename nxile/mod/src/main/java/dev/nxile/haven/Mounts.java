@@ -1,5 +1,6 @@
 package dev.nxile.haven;
 
+import dev.nxile.Chat;
 import dev.nxile.NxAttachments;
 import dev.nxile.Nxile;
 import net.minecraft.ChatFormatting;
@@ -45,14 +46,14 @@ public final class Mounts {
     static void offer(ServerPlayer p) {
         CompoundTag f = p.getData(NxAttachments.FLAGS);
         if (f.contains("mount")) {
-            p.sendSystemMessage(Component.literal("Your " + f.getString("mount").toLowerCase() + " mount is yours for good. ")
-                    .withStyle(ChatFormatting.GRAY).append(button("[Call it]", "/nxile mount call", "Bring your mount to you")));
+            Chat.info(p, "Your ", Chat.hi(Chat.Ch.SYSTEM, f.getString("mount").toLowerCase()), " mount is yours for good.  ",
+                    Chat.button("Call It", "/nxile mount call", "Bring your mount to you"));
             return;
         }
-        p.sendSystemMessage(Component.literal("Choose your starter mount. You only get one.").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        Chat.info(p, "Choose your starter mount. ", Chat.dim("You only get one."));
         for (Base b : Base.values())
-            p.sendSystemMessage(Component.literal("  ").append(button("[" + b.title + "]", "/nxile mount choose " + b.name().toLowerCase(), b.niche))
-                    .append(Component.literal("  " + b.niche).withStyle(ChatFormatting.GRAY)));
+            p.sendSystemMessage(Component.empty().append("  ").append(Chat.button(b.title, "/nxile mount choose " + b.name().toLowerCase(), b.niche))
+                    .append(Chat.dim("  " + b.niche)));
     }
 
     private static MutableComponent button(String text, String cmd, String hover) {
@@ -64,13 +65,14 @@ public final class Mounts {
     public static int choose(ServerPlayer p, Base b) {
         CompoundTag f = p.getData(NxAttachments.FLAGS);
         if (f.contains("mount")) {
-            p.sendSystemMessage(Component.literal("You already chose a " + f.getString("mount").toLowerCase() + " mount.").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "You already chose a " + f.getString("mount").toLowerCase() + " mount.");
             return 0;
         }
         f.putString("mount", b.name());
         p.setData(NxAttachments.FLAGS, f);
         spawn(p, b);
-        p.sendSystemMessage(Component.literal("Your " + b.title.toLowerCase() + " mount is ready. Lost it? /nxile mount call").withStyle(ChatFormatting.GREEN));
+        Chat.info(p, "Your ", Chat.hi(Chat.Ch.SYSTEM, b.title.toLowerCase()), " mount is ready.  ",
+                Chat.button("Call It", "/nxile mount call", "Lost it? Bring your mount to you"));
         Nxile.LOG.info("[nxile-mount] {} chose {}", p.getGameProfile().getName(), b);
         dev.nxile.Progress.grant(p, "mount/chosen");   // questbook hook
         return 1;
@@ -80,11 +82,11 @@ public final class Mounts {
     public static int call(ServerPlayer p) {
         CompoundTag f = p.getData(NxAttachments.FLAGS);
         if (!f.contains("mount")) {
-            p.sendSystemMessage(Component.literal("Choose a starter mount at the Haven stable first.").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "Choose a starter mount at the Nexus stable first.");
             return 0;
         }
         if (dev.nxile.rift.Rifts.inRift(p)) {
-            p.sendSystemMessage(Component.literal("Mounts can't follow you into a rift.").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "Mounts can't follow you into a rift.");
             return 0;
         }
         if (f.hasUUID("mount_id")) {

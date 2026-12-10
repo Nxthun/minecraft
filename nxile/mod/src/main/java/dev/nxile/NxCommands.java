@@ -27,32 +27,32 @@ public final class NxCommands {
     private NxCommands() {}
 
     private static final String[][] HELP = {
-            {"/hub", "go to the Haven (also /spawn). Stations there: bank, rifts, banners, stable, farm, wilds"},
+            {"/hub", "go to the Nexus (also /spawn). Stations there: bank, rifts, banners, stable, farm, wilds"},
             {"/nxile profile", "your Hunter level, rank and XP"},
-            {"/nxile daily", "daily coin claim (or click the bank)"},
-            {"/nxile wallet", "your coins"},
+            {"/nxile daily", "daily Shards claim (or click the bank)"},
+            {"/nxile wallet", "your Shards"},
             {"/nxile shop", "what the treasury buys; sell at the bank"},
             {"/nxile rifts", "open rifts and their ranks"},
             {"/nxile farm", "your farm realm plot"},
-            {"/rtp", "a random spot in the wilds (only from the Haven)"},
-            {"/pay", "give another player coins from your wallet"},
-            {"/sethome, /home, /homes", "2 homes"},
+            {"/rtp", "a random spot in the wilds (only from the Nexus)"},
+            {"/pay", "give another player Shards from your wallet"},
             {"/oclaims claim", "claim the chunk you stand in (or claim on the world map, M)"},
             {"/oparties create", "start a party; party members share claims and see each other on the map"},
-            {"/setwarp, /warp, /warps", "4 personal warps, a small coin fee per trip"},
+            {"/setwarp, /warp, /warps", "4 personal warps, a small Shards fee per trip"},
             {"K", "skill tree; the quest book is in your inventory screen"},
     };
 
     static int help(ServerPlayer p) {
-        p.sendSystemMessage(Component.literal("Nxile commands (click one to fill it in):").withStyle(ChatFormatting.GOLD));
+        Chat.send(p, Chat.Ch.SYSTEM, Chat.hi(Chat.Ch.SYSTEM, "Nxile commands"), Chat.dim("  ·  click one to fill it in"));
         for (String[] h : HELP) {
             String cmd = h[0].startsWith("/") ? h[0].split("[ ,]")[0] + (h[0].startsWith("/nxile ") ? " " + h[0].split(" ")[1] : "") : null;
-            var line = Component.literal(" " + h[0]).withStyle(ChatFormatting.YELLOW);
+            var key = Chat.col(Chat.BUTTON, h[0]);
             if (cmd != null) {
                 String fill = cmd;
-                line = line.withStyle(st -> st.withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, fill)));
+                key = key.withStyle(st -> st.withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, fill))
+                        .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal("Put " + fill + " in the chat box"))));
             }
-            p.sendSystemMessage(line.append(Component.literal(" - " + h[1]).withStyle(ChatFormatting.GRAY)));
+            p.sendSystemMessage(Component.empty().append("   ").append(key).append(Chat.dim("  " + h[1])));
         }
         return 1;
     }
@@ -98,14 +98,13 @@ public final class NxCommands {
                 .then(Commands.literal("wallet").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     long b = Coins.balance(p);
-                    c.getSource().sendSuccess(() -> Component.literal("Wallet: " + Coins.format(b))
-                            .withStyle(ChatFormatting.GOLD), false);
+                    c.getSource().sendSuccess(() -> Chat.line(Chat.Ch.SHARD, "Wallet  ", Chat.coins(b)), false);
                     return (int) Math.min(Integer.MAX_VALUE, b);
                 })
                         .then(Commands.argument("player", EntityArgument.player()).requires(s -> s.hasPermission(2)).executes(c -> {
                             ServerPlayer p = EntityArgument.getPlayer(c, "player");
                             long b = Coins.balance(p);
-                            c.getSource().sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " wallet " + b + " Nx Coins"), false);
+                            c.getSource().sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " wallet " + b + " Shards"), false);
                             return (int) Math.min(Integer.MAX_VALUE, b);
                         })
                                 // admin/test tool: sets a balance directly, outside the treasury (it is not a payout)
@@ -114,7 +113,7 @@ public final class NxCommands {
                                     long a = LongArgumentType.getLong(c, "amount");
                                     p.setData(NxAttachments.WALLET, a);
                                     Nxile.LOG.info("[nxile-coins] {} wallet set to {} by {}", p.getGameProfile().getName(), a, c.getSource().getTextName());
-                                    c.getSource().sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " wallet " + a + " Nx Coins"), true);
+                                    c.getSource().sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " wallet " + a + " Shards"), true);
                                     return 1;
                                 })))))
                 .then(Commands.literal("xp").requires(s -> s.hasPermission(2))
@@ -141,7 +140,7 @@ public final class NxCommands {
                                         .executes(NxCommands::pay))))
                 .then(Commands.literal("treasury").requires(s -> s.hasPermission(2)).executes(c -> {
                     Treasury t = Treasury.get(c.getSource().getServer());
-                    c.getSource().sendSuccess(() -> Component.literal("Treasury: " + t.balance() + " Nx Coins, paid out " + t.paidOut() + ", taken in " + t.takenIn() + ", payout factor "
+                    c.getSource().sendSuccess(() -> Component.literal("Treasury: " + t.balance() + " Shards, paid out " + t.paidOut() + ", taken in " + t.takenIn() + ", payout factor "
                             + String.format("%.2f", t.payoutFactor())), false);
                     return 1;
                 })));
@@ -161,7 +160,7 @@ public final class NxCommands {
         long want = Math.round(LongArgumentType.getLong(c, "amount") * t.payoutFactor());
         long got = t.withdraw(want);
         Coins.give(p, got);
-        p.sendSystemMessage(Component.literal("Received " + Coins.format(got) + " from the treasury").withStyle(ChatFormatting.GOLD));
+        Chat.send(p, Chat.Ch.SHARD, "Received ", Chat.coins(got), " from the treasury");
         return (int) Math.min(Integer.MAX_VALUE, got);
     }
 
@@ -176,8 +175,8 @@ public final class NxCommands {
         if (d.claimDay == today) {
             ZonedDateTime now = ZonedDateTime.now(Hunter.RESET_ZONE);
             Duration left = Duration.between(now, now.toLocalDate().plusDays(1).atStartOfDay(Hunter.RESET_ZONE));
-            p.sendSystemMessage(Component.literal("Already claimed today. Next claim in " + left.toHours() + "h "
-                    + left.toMinutesPart() + "m (midnight Eastern).").withStyle(ChatFormatting.GRAY));
+            Chat.info(p, "Already claimed today. Next claim in ", Chat.hi(Chat.Ch.SHARD, left.toHours() + "h " + left.toMinutesPart() + "m"),
+                    Chat.dim("  (midnight Eastern)"));
             return 0;
         }
         // The streak pauses on missed days and never resets (locked decision 7).
@@ -188,8 +187,7 @@ public final class NxCommands {
         long got = t.withdraw(want);
         Coins.give(p, got);
         p.setData(NxAttachments.HUNTER, d);
-        p.sendSystemMessage(Component.literal("Daily claim: " + Coins.format(got) + "  (streak " + d.streak + ")")
-                .withStyle(ChatFormatting.GOLD));
+        Chat.send(p, Chat.Ch.SHARD, "Daily claim  +", Chat.coins(got), Chat.dim("   streak " + d.streak));
         return 1;
     }
 }

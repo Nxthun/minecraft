@@ -1,6 +1,7 @@
 package dev.nxile.haven;
 
 import com.mojang.authlib.GameProfile;
+import dev.nxile.Chat;
 import dev.nxile.Coins;
 import dev.nxile.Nxile;
 import dev.nxile.Treasury;
@@ -285,13 +286,13 @@ public final class FarmRealm extends SavedData {
 
     static void visit(ServerPlayer p, UUID owner) {
         if (dev.nxile.rift.Rifts.inRift(p)) {
-            p.sendSystemMessage(Component.literal("Finish the rift or use /nxile rift leave first.").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "Finish the rift or use ", Chat.dim("/nxile rift leave"), " first.");
             return;
         }
         MinecraftServer server = p.getServer();
         ServerLevel lvl = server.getLevel(DIM);
         if (lvl == null) {
-            p.sendSystemMessage(Component.literal("The farm realm dimension is missing.").withStyle(ChatFormatting.RED));
+            Chat.warn(p, "The farm realm dimension is missing.");
             return;
         }
         FarmRealm f = get(server);
@@ -300,11 +301,11 @@ public final class FarmRealm extends SavedData {
         Integer idx = f.plots.get(owner);
         if (!own) {
             if (idx == null || !f.heights.containsKey(idx)) {
-                p.sendSystemMessage(Component.literal(ownerName + " has no farm realm yet.").withStyle(ChatFormatting.GRAY));
+                Chat.warn(p, Chat.hi(Chat.Ch.SYSTEM, ownerName), " has no farm realm yet.");
                 return;
             }
             if (f.closed.contains(owner) && !f.trusted.getOrDefault(owner, Set.of()).contains(p.getUUID())) {
-                p.sendSystemMessage(Component.literal(ownerName + "'s farm realm is closed to visitors.").withStyle(ChatFormatting.GRAY));
+                Chat.warn(p, Chat.hi(Chat.Ch.SYSTEM, ownerName), "'s farm realm is closed to visitors.");
                 return;
             }
         }
@@ -326,14 +327,14 @@ public final class FarmRealm extends SavedData {
         Haven.saveBack(p);
         p.teleportTo(lvl, c.getX() + 0.5, y + 1, c.getZ() + 6.5, 180f, 0f);
         if (owner.equals(p.getUUID())) {
-            p.sendSystemMessage(Component.literal("Your farm realm. You and players you trust can build here. /hub to go back.").withStyle(ChatFormatting.GREEN));
-            p.sendSystemMessage(Component.literal("  /nxile farm trust <name>, untrust <name>, close, open").withStyle(ChatFormatting.GRAY));
-            p.sendSystemMessage(link("[Upgrades and plot biome]", "/nxile farm upgrades", ChatFormatting.AQUA));
+            Chat.info(p, "Your ", Chat.hi(Chat.Ch.SYSTEM, "farm realm"), ".  ", Chat.hover(Chat.dim("(help)"),
+                    "You and players you trust can build here. /hub to go back. /nxile farm trust <name>, untrust <name>, close, open"),
+                    "  ", link("[Upgrades]", "/nxile farm upgrades", ChatFormatting.AQUA));
             Plot pl = f.extras.get(idx);
             if (pl == null || !pl.biomePicked) biomeLine(p, "Pick your plot biome (free): ");
         } else {
-            p.sendSystemMessage(Component.literal(ownerName + "'s farm realm. Look around; only " + ownerName
-                    + " and players they trust can build here. /hub to go back.").withStyle(ChatFormatting.GREEN));
+            Chat.info(p, Chat.hi(Chat.Ch.SYSTEM, ownerName), "'s farm realm. ", Chat.hover(Chat.dim("(visitors)"),
+                    "Look around; only " + ownerName + " and players they trust can build here. /hub to go back."));
         }
     }
 
@@ -342,7 +343,7 @@ public final class FarmRealm extends SavedData {
         FarmRealm f = get(server);
         Optional<GameProfile> gp = add ? f.findOnline(server, who) : f.findKnown(server, p.getUUID(), who);
         if (gp.isEmpty()) {
-            p.sendSystemMessage(Component.literal(add ? who + " has to be online to be trusted." : who + " is not on your trusted list.").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, add ? who + " has to be online to be trusted." : who + " is not on your trusted list.");
             return 0;
         }
         UUID u = gp.get().getId();
@@ -350,8 +351,7 @@ public final class FarmRealm extends SavedData {
         Set<UUID> s = f.trusted.computeIfAbsent(p.getUUID(), k -> new HashSet<>());
         if (add) s.add(u); else s.remove(u);
         f.setDirty();
-        p.sendSystemMessage(Component.literal(add ? gp.get().getName() + " can now build in your farm realm."
-                : gp.get().getName() + " can no longer build in your farm realm.").withStyle(ChatFormatting.GREEN));
+        Chat.info(p, Chat.hi(Chat.Ch.SYSTEM, gp.get().getName()), add ? " can now build in your farm realm." : " can no longer build in your farm realm.");
         return 1;
     }
 
@@ -359,8 +359,7 @@ public final class FarmRealm extends SavedData {
         FarmRealm f = get(p.getServer());
         if (open) f.closed.remove(p.getUUID()); else f.closed.add(p.getUUID());
         f.setDirty();
-        p.sendSystemMessage(Component.literal(open ? "Your farm realm is open to visitors." : "Your farm realm is closed. Only players you trust can visit.")
-                .withStyle(ChatFormatting.GREEN));
+        Chat.info(p, "Your farm realm is ", Chat.hi(Chat.Ch.SYSTEM, open ? "open" : "closed"), open ? " to visitors." : ". Only players you trust can visit.");
         return 1;
     }
 
@@ -368,9 +367,9 @@ public final class FarmRealm extends SavedData {
     static void board(ServerPlayer p) {
         MinecraftServer server = p.getServer();
         FarmRealm f = get(server);
-        p.sendSystemMessage(Component.literal("== Farm Realms ==").withStyle(ChatFormatting.GOLD));
-        p.sendSystemMessage(link("[Go to my farm realm]", "/nxile farm", ChatFormatting.GREEN)
-                .append(Component.literal("  ")).append(link("[Upgrades]", "/nxile farm upgrades", ChatFormatting.AQUA)));
+        p.sendSystemMessage(Chat.line(Chat.Ch.SYSTEM, Chat.hi(Chat.Ch.SYSTEM, "Farm Realms")));
+        p.sendSystemMessage(Component.empty().append("  ").append(link("[My Farm Realm]", "/nxile farm", ChatFormatting.GREEN))
+                .append("  ").append(link("[Upgrades]", "/nxile farm upgrades", ChatFormatting.AQUA)));
         List<String> names = new ArrayList<>();
         for (Map.Entry<UUID, Integer> e : f.plots.entrySet()) {
             UUID u = e.getKey();
@@ -381,10 +380,10 @@ public final class FarmRealm extends SavedData {
         }
         names.sort(Comparator.comparing(String::toLowerCase));
         if (names.isEmpty()) {
-            p.sendSystemMessage(Component.literal("No other farm realms to visit yet.").withStyle(ChatFormatting.GRAY));
+            Chat.info(p, "No other farm realms to visit yet.");
             return;
         }
-        MutableComponent line = Component.literal("Visit: ").withStyle(ChatFormatting.GRAY);
+        MutableComponent line = Component.empty().append("  ").append(Chat.dim("Visit: "));
         for (String n : names) line.append(link("[" + n + "] ", "/nxile farm visit " + n, ChatFormatting.AQUA));
         p.sendSystemMessage(line);
     }
@@ -393,7 +392,7 @@ public final class FarmRealm extends SavedData {
         FarmRealm f = get(p.getServer());
         Optional<GameProfile> gp = f.findOnline(p.getServer(), who).or(() -> f.findKnown(p.getServer(), null, who));
         if (gp.isEmpty() || !f.plots.containsKey(gp.get().getId())) {
-            p.sendSystemMessage(Component.literal(who + " has no farm realm yet.").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, Chat.hi(Chat.Ch.SYSTEM, who), " has no farm realm yet.");
             return 0;
         }
         visit(p, gp.get().getId());
@@ -423,10 +422,13 @@ public final class FarmRealm extends SavedData {
         return out;
     }
 
+    /** A Chat.button from "[Label]" (a trailing space is kept); the colour argument is ignored now that buttons have one look. */
     private static MutableComponent link(String text, String cmd, ChatFormatting color) {
-        return Component.literal(text).withStyle(s -> s.withColor(color)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, cmd))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(cmd))));
+        String t = text.stripTrailing();
+        String tail = text.substring(t.length());
+        String label = t.startsWith("[") && t.endsWith("]") ? t.substring(1, t.length() - 1) : t;
+        MutableComponent out = Chat.button(label, cmd, cmd);
+        return tail.isEmpty() ? out : Component.empty().append(out).append(tail);
     }
 
     private static String name(MinecraftServer server, UUID u) {
@@ -457,13 +459,11 @@ public final class FarmRealm extends SavedData {
     }
 
     private static void biomeLine(ServerPlayer p, String lead) {
-        MutableComponent line = Component.literal(lead).withStyle(ChatFormatting.GRAY);
+        MutableComponent line = Component.empty().append("  ").append(Chat.dim(lead));
         for (String b : BIOMES.keySet()) {
             MutableComponent hover = Component.literal(title(b) + " plot. Grows best:\n").withStyle(ChatFormatting.GOLD)
                     .append(favouredNames(b).withStyle(ChatFormatting.WHITE));
-            line.append(Component.literal("[" + title(b) + "] ").withStyle(s -> s.withColor(ChatFormatting.AQUA)
-                    .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/nxile farm biome " + b))
-                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover))));
+            line.append(Chat.button(title(b), "/nxile farm biome " + b, "").withStyle(s -> s.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover)))).append(" ");
         }
         p.sendSystemMessage(line);
     }
@@ -472,7 +472,7 @@ public final class FarmRealm extends SavedData {
     private static Integer ownPlot(ServerPlayer p, FarmRealm f) {
         Integer idx = f.plots.get(p.getUUID());
         if (idx == null || !f.heights.containsKey(idx)) {
-            p.sendSystemMessage(Component.literal("Visit your farm realm first: /nxile farm").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "Visit your farm realm first: ", Chat.button("Farm Realm", "/nxile farm", "Go to your farm realm"));
             return null;
         }
         return idx;
@@ -480,8 +480,7 @@ public final class FarmRealm extends SavedData {
 
     private static boolean pay(ServerPlayer p, long cost) {
         if (!Coins.take(p, cost)) {
-            p.sendSystemMessage(Component.literal("That costs " + Coins.format(cost) + "; your wallet has " + Coins.format(Coins.balance(p)) + ".")
-                    .withStyle(ChatFormatting.RED));
+            Chat.warn(p, "That costs ", Chat.coins(cost), "; your wallet has ", Chat.coins(Coins.balance(p)), ".");
             return false;
         }
         Treasury.get(p.getServer()).deposit(cost);
@@ -489,7 +488,7 @@ public final class FarmRealm extends SavedData {
     }
 
     private static MutableComponent buyLink(String cmd, long cost) {
-        return link("[Buy " + Coins.format(cost) + "]", cmd, ChatFormatting.GREEN);
+        return Chat.button("Buy", cmd, "Buy for " + Coins.format(cost)).copy().append(" ").append(Chat.coins(cost));
     }
 
     /** /nxile farm upgrades: what the plot has, what is next, with buy links. */
@@ -498,27 +497,26 @@ public final class FarmRealm extends SavedData {
         Integer idx = ownPlot(p, f);
         if (idx == null) return 0;
         Plot pl = f.extras.getOrDefault(idx, new Plot());
-        p.sendSystemMessage(Component.literal("== Farm upgrades ==  ").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal("wallet " + Coins.format(Coins.balance(p))).withStyle(ChatFormatting.GRAY)));
+        p.sendSystemMessage(Chat.line(Chat.Ch.SYSTEM, Chat.hi(Chat.Ch.SYSTEM, "Farm Upgrades"), Chat.dim("  wallet "), Chat.coins(Coins.balance(p))));
         String b = pl.biome.isEmpty() ? "natural" : title(pl.biome);
         biomeLine(p, "Biome: " + b + ". " + (pl.biomePicked ? "Change (" + Coins.format(BIOME_CHANGE_COST) + "): " : "Pick one (free): "));
         int s = 2 * HALVES[pl.border] + 1;
-        MutableComponent border = Component.literal("Border: " + s + "x" + s + "  ").withStyle(ChatFormatting.WHITE);
+        MutableComponent border = Component.literal("  Border: " + s + "x" + s + "  ").withStyle(ChatFormatting.WHITE);
         if (pl.pendingBorder >= 0) border.append(Component.literal("(growing...)").withStyle(ChatFormatting.GRAY));
         else if (pl.border + 1 < HALVES.length) {
             int n = 2 * HALVES[pl.border + 1] + 1;
             border.append(Component.literal("-> " + n + "x" + n + " ").withStyle(ChatFormatting.GRAY)).append(buyLink("/nxile farm buy border", BORDER_COST[pl.border]));
         } else border.append(Component.literal("(largest)").withStyle(ChatFormatting.GRAY));
         p.sendSystemMessage(border);
-        MutableComponent dig = Component.literal("Dig limit: " + DIGS[pl.dig] + " blocks down  ").withStyle(ChatFormatting.WHITE);
+        MutableComponent dig = Component.literal("  Dig limit: " + DIGS[pl.dig] + " blocks down  ").withStyle(ChatFormatting.WHITE);
         if (pl.dig + 1 < DIGS.length)
             dig.append(Component.literal("-> " + DIGS[pl.dig + 1] + " ").withStyle(ChatFormatting.GRAY)).append(buyLink("/nxile farm buy dig", DIG_COST[pl.dig]));
         else dig.append(Component.literal("(deepest)").withStyle(ChatFormatting.GRAY));
         p.sendSystemMessage(dig);
-        MutableComponent gh = Component.literal("Greenhouse: crops under a glass roof grow faster  ").withStyle(ChatFormatting.WHITE);
+        MutableComponent gh = Component.literal("  Greenhouse: crops under a glass roof grow faster  ").withStyle(ChatFormatting.WHITE);
         gh.append(pl.greenhouse ? Component.literal("(owned)").withStyle(ChatFormatting.GRAY) : buyLink("/nxile farm buy greenhouse", GREENHOUSE_COST));
         p.sendSystemMessage(gh);
-        MutableComponent w = Component.literal("Weather lock: clear sky over your plot  ").withStyle(ChatFormatting.WHITE);
+        MutableComponent w = Component.literal("  Weather lock: clear sky over your plot  ").withStyle(ChatFormatting.WHITE);
         if (!pl.weatherLock) w.append(buyLink("/nxile farm buy weather", WEATHER_COST));
         else w.append(Component.literal(pl.clear ? "(clear) " : "(natural) ").withStyle(ChatFormatting.GRAY))
                 .append(link(pl.clear ? "[Natural]" : "[Clear]", "/nxile farm weather " + (pl.clear ? "natural" : "clear"), ChatFormatting.AQUA));
@@ -532,16 +530,16 @@ public final class FarmRealm extends SavedData {
         Integer idx = ownPlot(p, f);
         if (idx == null) return 0;
         if (!BIOMES.containsKey(biome)) {
-            p.sendSystemMessage(Component.literal("Biomes: " + String.join(", ", BIOMES.keySet())).withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "Biomes: ", Chat.dim(String.join(", ", BIOMES.keySet())));
             return 0;
         }
         if (BUILDS.containsKey(idx)) {
-            p.sendSystemMessage(Component.literal("Your plot is still being worked on. Try again in a moment.").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "Your plot is still being worked on. ", Chat.dim("Try again in a moment."));
             return 0;
         }
         Plot pl = f.plot(idx);
         if (biome.equals(pl.biome)) {
-            p.sendSystemMessage(Component.literal("Your plot is already " + title(biome) + ".").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "Your plot is already ", Chat.hi(Chat.Ch.SYSTEM, title(biome)), ".");
             return 0;
         }
         if (pl.biomePicked && !pay(p, BIOME_CHANGE_COST)) return 0;
@@ -550,8 +548,7 @@ public final class FarmRealm extends SavedData {
         pl.repaint = true;
         f.setDirty();
         startJob(p.getServer().getLevel(DIM), f, idx);
-        p.sendSystemMessage(Component.literal("Your plot is now " + title(biome) + ". Grows best: ").withStyle(ChatFormatting.GREEN)
-                .append(favouredNames(biome).withStyle(ChatFormatting.WHITE)));
+        Chat.info(p, "Your plot is now ", Chat.hi(Chat.Ch.SYSTEM, title(biome)), ". ", Chat.dim("Grows best: "), favouredNames(biome));
         return 1;
     }
 
@@ -564,11 +561,11 @@ public final class FarmRealm extends SavedData {
         switch (what) {
             case "border" -> {
                 if (pl.pendingBorder >= 0 || BUILDS.containsKey(idx)) {
-                    p.sendSystemMessage(Component.literal("Your plot is still being worked on. Try again in a moment.").withStyle(ChatFormatting.GRAY));
+                    Chat.warn(p, "Your plot is still being worked on. ", Chat.dim("Try again in a moment."));
                     return 0;
                 }
                 if (pl.border + 1 >= HALVES.length) {
-                    p.sendSystemMessage(Component.literal("Your plot is already the largest size.").withStyle(ChatFormatting.GRAY));
+                    Chat.warn(p, "Your plot is already the largest size.");
                     return 0;
                 }
                 if (!pay(p, BORDER_COST[pl.border])) return 0;
@@ -576,32 +573,31 @@ public final class FarmRealm extends SavedData {
                 f.setDirty();
                 startJob(p.getServer().getLevel(DIM), f, idx);
                 int n = 2 * HALVES[pl.pendingBorder] + 1;
-                p.sendSystemMessage(Component.literal("Growing your plot to " + n + "x" + n + " (a few seconds). The fence moves out; nothing inside it changes.")
-                        .withStyle(ChatFormatting.GREEN));
+                Chat.info(p, "Growing your plot to ", Chat.hi(Chat.Ch.SYSTEM, n + "x" + n), Chat.hover(Chat.dim(" (a few seconds)"), "The fence moves out; nothing inside it changes."));
             }
             case "dig" -> {
                 if (pl.dig + 1 >= DIGS.length) {
-                    p.sendSystemMessage(Component.literal("Your dig limit is already the deepest.").withStyle(ChatFormatting.GRAY));
+                    Chat.warn(p, "Your dig limit is already the deepest.");
                     return 0;
                 }
                 if (!pay(p, DIG_COST[pl.dig])) return 0;
                 pl.dig++;
                 f.setDirty();
-                p.sendSystemMessage(Component.literal("You can now dig " + DIGS[pl.dig] + " blocks below your plot.").withStyle(ChatFormatting.GREEN));
+                Chat.info(p, "You can now dig ", Chat.hi(Chat.Ch.SYSTEM, DIGS[pl.dig] + " blocks"), " below your plot.");
             }
             case "greenhouse" -> {
                 if (pl.greenhouse) {
-                    p.sendSystemMessage(Component.literal("You already have the greenhouse.").withStyle(ChatFormatting.GRAY));
+                    Chat.warn(p, "You already have the greenhouse.");
                     return 0;
                 }
                 if (!pay(p, GREENHOUSE_COST)) return 0;
                 pl.greenhouse = true;
                 f.setDirty();
-                p.sendSystemMessage(Component.literal("Greenhouse: crops in your plot with glass as their roof now grow faster.").withStyle(ChatFormatting.GREEN));
+                Chat.info(p, Chat.hi(Chat.Ch.SYSTEM, "Greenhouse"), " bought: crops under a glass roof now grow faster.");
             }
             case "weather" -> {
                 if (pl.weatherLock) {
-                    p.sendSystemMessage(Component.literal("You already have the weather lock: /nxile farm weather clear|natural").withStyle(ChatFormatting.GRAY));
+                    Chat.warn(p, "You already have the weather lock. ", Chat.dim("/nxile farm weather clear|natural"));
                     return 0;
                 }
                 if (!pay(p, WEATHER_COST)) return 0;
@@ -609,10 +605,10 @@ public final class FarmRealm extends SavedData {
                 pl.clear = true;
                 f.setDirty();
                 f.refreshClear();
-                p.sendSystemMessage(Component.literal("Weather lock: clear sky over your plot. /nxile farm weather natural to let the weather back in.").withStyle(ChatFormatting.GREEN));
+                Chat.info(p, Chat.hi(Chat.Ch.SYSTEM, "Weather lock"), ": clear sky over your plot.  ", Chat.button("Natural", "/nxile farm weather natural", "Let the weather back in"));
             }
             default -> {
-                p.sendSystemMessage(Component.literal("Upgrades: border, dig, greenhouse, weather").withStyle(ChatFormatting.GRAY));
+                Chat.warn(p, "Upgrades: ", Chat.dim("border, dig, greenhouse, weather"));
                 return 0;
             }
         }
@@ -626,13 +622,13 @@ public final class FarmRealm extends SavedData {
         if (idx == null) return 0;
         Plot pl = f.extras.get(idx);
         if (pl == null || !pl.weatherLock) {
-            p.sendSystemMessage(Component.literal("Buy the weather lock first: /nxile farm upgrades").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "Buy the weather lock first: ", Chat.button("Upgrades", "/nxile farm upgrades", "Show farm upgrades"));
             return 0;
         }
         pl.clear = clear;
         f.setDirty();
         f.refreshClear();
-        p.sendSystemMessage(Component.literal(clear ? "Clear sky over your plot." : "Natural weather over your plot.").withStyle(ChatFormatting.GREEN));
+        Chat.info(p, clear ? "Clear sky over your plot." : "Natural weather over your plot.");
         return 1;
     }
 
@@ -845,7 +841,7 @@ public final class FarmRealm extends SavedData {
             BUILDS.put(idx, b);
         }
         b.waiting.add(p.getUUID());
-        p.sendSystemMessage(Component.literal("Preparing the farm realm (first visit, a few seconds)...").withStyle(ChatFormatting.GRAY));
+        Chat.info(p, "Preparing the farm realm ", Chat.dim("(first visit, a few seconds)..."));
     }
 
     /** Server stopping: unfinished builds are dropped (no height saved, so the next visit starts over). */
@@ -878,7 +874,7 @@ public final class FarmRealm extends SavedData {
                 if (b.chunk != null) lvl.getChunkSource().removeRegionTicket(TICKET, b.chunk, b.radius, b.chunk);
                 for (UUID u : b.waiting) {
                     ServerPlayer p = server.getPlayerList().getPlayer(u);
-                    if (p != null) p.sendSystemMessage(Component.literal("The farm realm could not be prepared. Tell an admin.").withStyle(ChatFormatting.RED));
+                    if (p != null) Chat.warn(p, "The farm realm could not be prepared. ", Chat.dim("Tell an admin."));
                 }
                 it.remove();
             }
@@ -954,7 +950,7 @@ public final class FarmRealm extends SavedData {
             paint(lvl, f, b.idx);   // the new ground takes the plot biome
             Nxile.LOG.info("[nxile-farm] expanded plot {} from {} to {} in {} ticks", b.idx, 2 * b.from + 1, 2 * b.half + 1, lvl.getGameTime() - b.started);
             ServerPlayer p = b.owner == null ? null : lvl.getServer().getPlayerList().getPlayer(b.owner);
-            if (p != null) p.sendSystemMessage(Component.literal("Your farm plot is now " + (2 * b.half + 1) + "x" + (2 * b.half + 1) + ".").withStyle(ChatFormatting.GREEN));
+            if (p != null) Chat.info(p, "Your farm plot is now ", Chat.hi(Chat.Ch.SYSTEM, (2 * b.half + 1) + "x" + (2 * b.half + 1)), ".");
             return true;
         }
         decorate(lvl, c, b.half);
@@ -965,7 +961,7 @@ public final class FarmRealm extends SavedData {
             ServerPlayer p = lvl.getServer().getPlayerList().getPlayer(u);
             if (p == null || b.owner == null) continue;
             if (p.isAlive() && !dev.nxile.rift.Rifts.inRift(p)) arrive(p, lvl, f, b.owner, name(lvl.getServer(), b.owner), b.h, b.idx);
-            else p.sendSystemMessage(Component.literal("The farm realm is ready: /nxile farm").withStyle(ChatFormatting.GREEN));
+            else Chat.info(p, "The farm realm is ready: ", Chat.button("Farm Realm", "/nxile farm", "Go to your farm realm"));
         }
         return true;
     }

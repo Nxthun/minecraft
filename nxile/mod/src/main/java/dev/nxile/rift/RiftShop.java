@@ -1,5 +1,6 @@
 package dev.nxile.rift;
 
+import dev.nxile.Chat;
 import dev.nxile.Hunter;
 import dev.nxile.HunterData;
 import dev.nxile.NxAttachments;
@@ -42,17 +43,16 @@ public final class RiftShop {
 
     public static int list(ServerPlayer p) {
         int tokens = Hunter.data(p).tokens;
-        p.sendSystemMessage(Component.literal("Rift shop").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD)
-                .append(Component.literal("  you have " + tokens + " rift token" + (tokens == 1 ? "" : "s")).withStyle(s -> s.withBold(false).withColor(ChatFormatting.GRAY))));
+        p.sendSystemMessage(Chat.line(Chat.Ch.RIFT, Chat.hi(Chat.Ch.RIFT, "Rift Shop"),
+                Chat.dim("  you have " + tokens + " rift token" + (tokens == 1 ? "" : "s"))));
         OFFERS.forEach((id, o) -> {
             boolean can = tokens >= o.price;
-            MutableComponent line = Component.literal(" ◆ ").withStyle(ChatFormatting.DARK_PURPLE)
-                    .append(Component.literal(o.item.get().getDescription().getString()).withStyle(ChatFormatting.WHITE))
-                    .append(Component.literal("  " + o.price + " tokens  (awakens " + o.awakens + ")  ").withStyle(ChatFormatting.GRAY))
-                    .append(Component.literal("[Buy]").withStyle(s -> s.withColor(can ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY)
-                            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/nxile riftshop buy " + id))
-                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                                    Component.literal(can ? "Buy one for " + o.price + " tokens" : "You need " + o.price + " tokens")))));
+            MutableComponent line = Component.empty().append("  ")
+                    .append(Chat.hi(Chat.Ch.RIFT, o.item.get().getDescription().getString()))
+                    .append(Chat.dim("  " + o.price + " tokens  (awakens " + o.awakens + ")  "))
+                    .append(Chat.button("Buy", "/nxile riftshop buy " + id,
+                            can ? "Buy one for " + o.price + " tokens" : "You need " + o.price + " tokens")
+                            .withStyle(s -> can ? s : s.withColor(Chat.DIM)));
             p.sendSystemMessage(line);
         });
         return 1;
@@ -61,21 +61,21 @@ public final class RiftShop {
     public static int buy(ServerPlayer p, String id) {
         Offer o = OFFERS.get(id);
         if (o == null) {
-            p.sendSystemMessage(Component.literal("The rift shop has no " + id + ".").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "The rift shop has no " + id + ".");
             return 0;
         }
         HunterData d = Hunter.data(p);
         if (d.tokens < o.price) {
-            p.sendSystemMessage(Component.literal("Not enough rift tokens: " + o.item.get().getDescription().getString() + " costs "
-                    + o.price + ", you have " + d.tokens + ".").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "Not enough rift tokens: ", Chat.hi(Chat.Ch.RIFT, o.item.get().getDescription().getString()), " costs "
+                    + o.price + ", you have " + d.tokens + ".");
             return 0;
         }
         d.tokens -= o.price;
         p.setData(NxAttachments.HUNTER, d);
         ItemStack it = new ItemStack(o.item.get());
         if (!p.getInventory().add(it)) p.drop(it, false);
-        p.sendSystemMessage(Component.literal("Bought " + o.item.get().getDescription().getString() + " for " + o.price
-                + " rift tokens (" + d.tokens + " left).").withStyle(ChatFormatting.LIGHT_PURPLE));
+        Chat.send(p, Chat.Ch.RIFT, "Bought ", Chat.hi(Chat.Ch.RIFT, o.item.get().getDescription().getString()), " for " + o.price
+                + " rift tokens", Chat.dim(" (" + d.tokens + " left)"));
         p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 1.2f);
         Nxile.LOG.info("[nxile-rift] {} bought {} for {} tokens ({} left)", p.getGameProfile().getName(), id, o.price, d.tokens);
         return 1;
