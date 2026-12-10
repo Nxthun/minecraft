@@ -242,6 +242,9 @@ public final class Travel {
                     Coins.give(to, n);
                     Chat.send(from, Chat.Ch.SHARD, "Paid ", Chat.hi(Chat.Ch.SHARD, to.getGameProfile().getName()), " ", Chat.coins(n), ".");
                     Chat.send(to, Chat.Ch.SHARD, Chat.hi(Chat.Ch.SHARD, from.getGameProfile().getName()), " paid you ", Chat.coins(n), ".");
+                    dev.nxile.phone.Phone.notify(to, Chat.Ch.SHARD, "Payment", from.getGameProfile().getName() + " paid you " + Coins.format(n));
+                    dev.nxile.phone.Phone.sendBank(to);
+                    dev.nxile.phone.Phone.sendBank(from);
                     Nxile.LOG.info("[nxile-coins] {} paid {} {} spurs", from.getGameProfile().getName(), to.getGameProfile().getName(), n);
                     return 1;
                 }))));

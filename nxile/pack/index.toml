@@ -959,7 +959,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "4467169a8a58592edc193d5210f853d8ed194c723b46684c5348950d73671908"
+hash = "faf93cd77cfecf5799ccbba0bd32ef06c48f738629076f724ded520886f8c7e6"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"
