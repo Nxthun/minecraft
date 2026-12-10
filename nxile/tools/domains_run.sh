@@ -390,6 +390,14 @@ p1fix2) # second review's fixes on world A6, per jar (TAG=before|after): op-move
     CL stop >/dev/null 2>&1
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   down; log "=== p1fix2 $TAG finished";;
+p2pack) # P2: the deep layers come from the mod's in-memory pack (built from the installed Incendium), not a world datapack
+  V=A; N=6; export NOFIX=1 OUTPFX=p2-; F=$D/out/p2-A6/p2pack.txt; mkdir -p $D/out/p2-A6
+  [ -d $D/srvA/w6/datapacks/dp ] && mv $D/srvA/w6/datapacks/dp $D/p0/w6-dp-moved   # the P0 copy would shadow the runtime pack
+  up A 6 || exit $?; : > $F
+  grep -a "\[nether-layers\]" $SRV/logs/latest.log | cut -c1-200 | tee -a $F
+  R "datapack list enabled" | tr ',' '\n' | grep -i "nether_layers" | tee -a $F
+  R "nxile domain compare nxile:lower_nether minecraft:the_nether 0 0 2" "nxile domain compare nxile:abyss nxile:lower_nether 0 0 2" "nxile domain compare nxile:abyss minecraft:the_nether 0 0 2" | tee -a $F
+  down; log "=== p2pack finished";;
 p0border) # P0: a client in Domain b sees the Domain's border (west edge x 40000), not the overworld's. TAG names the shot.
   V=A; N=6; export NOFIX=1 OUTPFX=p0-; DB=nxile:domain/b
   up A 6 || exit $?

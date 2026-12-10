@@ -44,6 +44,7 @@ public final class Nxile {
         dev.nxile.duel.RhythmDuels.init(modBus);
         dev.nxile.divergent.SwipeDuels.init(modBus);
         dev.nxile.worldgen.SafeInStructure.init(modBus);
+        dev.nxile.domain.NetherLayers.init(modBus);
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> { AttributeCaps.apply(); UltimineGate.install(); }));
         LOG.info("Nxile loaded");
     }
