@@ -93,11 +93,7 @@ def main():
         d.line([0, 1, 31, 1], fill=bot)
         save("@" + name + ".png", im)
 
-    icon, d = img(64, 64, VOID + (255,))
-    d.rectangle([4, 4, 59, 59], outline=ECLIPSE)
-    d.polygon([(32, 10), (52, 32), (32, 54), (12, 32)], fill=PURPLE)
-    d.polygon([(32, 18), (44, 32), (32, 46), (20, 32)], fill=AETHER)
-    icon.save(root / "pack.png")
+    # pack.png (the rift-gate icon) and gui/title/ come from tools/brand/gen_brand.py
     (root / "pack.mcmeta").write_text(json.dumps({"pack": {"pack_format": 34, "description": "Nxile dark UI (base)"}}, indent=2) + "\n",
                                       encoding="utf-8")
     n = sum(1 for p in root.rglob("*.png"))
