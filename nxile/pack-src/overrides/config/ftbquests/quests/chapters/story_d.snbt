@@ -1,0 +1,109 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "story_d"
+	group: ""
+	icon: { id: "minecraft:iron_sword", count: 1 }
+	id: "7634DF703A686B7C"
+	order_index: 2
+	quest_links: [ ]
+	quests: [
+		{
+			id: "032E839C3717E509"
+			title: "Below the Stone"
+			subtitle: "Enter the Undergarden"
+			description: ["Light a frame of stone bricks with a &ecatalyst&r to open the Undergarden, a cavern world under the world." "It opens at Rank D."]
+			icon: { id: "minecraft:stone_bricks", count: 1 }
+			x: 0.0d
+			y: 0.0d
+			dependencies: []
+			tasks: [{ id: "10860F248ED2C081", type: "dimension", dimension: "undergarden:undergarden" }]
+			rewards: [{ id: "4F01753C1C4E5B53", type: "command", command: "/nxile pay {p} 96", elevate_perms: true, silent: true, player_command: false } { id: "23A610FEFE62BF05", type: "command", command: "/nxile xp {p} 300", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "0ED4B07D52328923"
+			title: "The Forgotten Guardian"
+			subtitle: "Defeat the Forgotten Guardian"
+			description: ["An ancient stone construct guards the Undergarden's catacombs. It is slow; never let it corner you."]
+			icon: { id: "minecraft:mossy_stone_bricks", count: 1 }
+			x: 2.0d
+			y: -1.0d
+			dependencies: ["032E839C3717E509"]
+			tasks: [{ id: "2B25EE4E991DA9B2", type: "kill", entity: "undergarden:forgotten_guardian", value: 1L }]
+			rewards: [{ id: "13F0193A0AD2B33C", type: "command", command: "/nxile pay {p} 192", elevate_perms: true, silent: true, player_command: false } { id: "36AFCA4855F3A32E", type: "command", command: "/nxile xp {p} 900", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "70427C2E550987A3"
+			title: "Through the Fire"
+			subtitle: "Enter the Nether"
+			description: ["The Nether opens at Rank D. Bring fire resistance; respawn anchors work, beds explode."]
+			icon: { id: "minecraft:netherrack", count: 1 }
+			x: 2.0d
+			y: 1.0d
+			dependencies: ["032E839C3717E509"]
+			tasks: [{ id: "7BDC25C07F6818C1", type: "dimension", dimension: "minecraft:the_nether" }]
+			rewards: [{ id: "5EC66DDAC297E433", type: "command", command: "/nxile pay {p} 96", elevate_perms: true, silent: true, player_command: false } { id: "3CC20492D3D02109", type: "command", command: "/nxile xp {p} 300", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "392E2D8CE4EAFFB4"
+			title: "Plague Pits"
+			subtitle: "Clear a D-rank rift"
+			description: ["D-rank rifts are plague pits: bruisers, barrel zombies and hounds. Fight in the open."]
+			icon: { id: "minecraft:ender_eye", count: 1 }
+			x: 4.0d
+			y: 0.0d
+			dependencies: ["0ED4B07D52328923" "70427C2E550987A3"]
+			tasks: [{ id: "1023499BEC5BC89E", type: "advancement", advancement: "nxile:rift/clear_d", criterion: "" }]
+			rewards: [{ id: "537728C198889150", type: "command", command: "/nxile pay {p} 192", elevate_perms: true, silent: true, player_command: false } { id: "58B64D8D06CE0CAA", type: "command", command: "/nxile xp {p} 600", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "0909FBCCE4D8CFAC"
+			title: "The Brood Mother"
+			subtitle: "Defeat the Brood Mother"
+			description: ["The D-rank rift boss. Burn her nests and her brood stops coming."]
+			icon: { id: "minecraft:cobweb", count: 1 }
+			x: 6.0d
+			y: -1.0d
+			dependencies: ["392E2D8CE4EAFFB4"]
+			tasks: [{ id: "23D10C0B5961AAC1", type: "kill", entity: "born_in_chaos_v1:mother_spider", value: 1L }]
+			rewards: [{ id: "404833526E450AFB", type: "command", command: "/nxile pay {p} 192", elevate_perms: true, silent: true, player_command: false } { id: "31964B61AF54DF2E", type: "command", command: "/nxile xp {p} 900", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "143AD196A92833BA"
+			title: "Iron Colossus"
+			subtitle: "Defeat the Ferrous Wroughtnaut"
+			description: ["A living suit of armour sleeps in a hidden cave hall. Its axe swings wide: dodge, then hit its back."]
+			icon: { id: "minecraft:iron_axe", count: 1 }
+			x: 6.0d
+			y: 1.0d
+			dependencies: ["392E2D8CE4EAFFB4"]
+			tasks: [{ id: "326DE9BC58E4BAA7", type: "kill", entity: "mowziesmobs:ferrous_wroughtnaut", value: 1L }]
+			rewards: [{ id: "615D5345D3CE97E0", type: "command", command: "/nxile pay {p} 192", elevate_perms: true, silent: true, player_command: false } { id: "148C45EEB9BCCFFD", type: "command", command: "/nxile xp {p} 900", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "006E715052965CBB"
+			title: "Tower of the Lich"
+			subtitle: "Defeat the Twilight Lich"
+			description: ["The Lich waits on top of its tower in the Twilight Forest. Hit it back with its own fireballs."]
+			icon: { id: "minecraft:golden_sword", count: 1 }
+			x: 8.0d
+			y: 0.0d
+			dependencies: ["0909FBCCE4D8CFAC" "143AD196A92833BA"]
+			tasks: [{ id: "13BAE0CBAD6523CB", type: "kill", entity: "twilightforest:lich", value: 1L }]
+			rewards: [{ id: "67FA72D466625243", type: "command", command: "/nxile pay {p} 256", elevate_perms: true, silent: true, player_command: false } { id: "6B7DF47CC1634622", type: "command", command: "/nxile xp {p} 1200", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "3A6F5F3F4B2E7E2B"
+			title: "Reassessment: Rank C"
+			subtitle: "Reach Rank C and clear a Rank C rift"
+			description: ["The Association reassesses every hunter who reaches Hunter Level 20." "Prove it: clear one &eRank C&r rift (with a party you can enter up to two ranks above your own)." "Reward: the title &eC-Rank Hunter&r, announced to the whole server."]
+			icon: { id: "minecraft:nether_star", count: 1 }
+			x: 10.0d
+			y: 0.0d
+			dependencies: ["006E715052965CBB"]
+			tasks: [{ id: "69649222884A55ED", type: "advancement", advancement: "nxile:rank/c", criterion: "" } { id: "1B67E343624BC077", type: "advancement", advancement: "nxile:rift/clear_c", criterion: "" }]
+			rewards: [{ id: "71062F89DE8C1A2E", type: "command", command: "/nxile title grant {p} rank_c", elevate_perms: true, silent: true, player_command: false } { id: "3644D033A0F89402", type: "command", command: "/nxile pay {p} 512", elevate_perms: true, silent: true, player_command: false }]
+		}
+	]
+	title: "Rank D: Iron and Ash"
+}

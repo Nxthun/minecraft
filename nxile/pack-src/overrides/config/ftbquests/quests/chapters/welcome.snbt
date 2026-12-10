@@ -118,7 +118,7 @@
 		}
 		{
 			id: "12A7C7598F8DDF61"
-			title: "Rank C"
+			title: "Diamond Edge"
 			subtitle: "Find a diamond"
 			description: ["Diamond gear is &bRank C&r."]
 			icon: { id: "minecraft:diamond", count: 1 }
@@ -153,15 +153,27 @@
 			rewards: [{ id: "5A10B2C3D4E5F622", type: "command", command: "/nxile xp {p} 20", elevate_perms: true, silent: true, player_command: false } { id: "5A10B2C3D4E5F632", type: "command", command: "/nxile pay {p} 32", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
+			id: "6B21C3D4E5F60701"
+			title: "A Mount of Your Own"
+			subtitle: "Choose your starter mount"
+			description: ["Visit the &bstable&r in the Haven, or type &e/nxile mount choose&r." "Three kinds: ground (fastest on roads), climber (scales cliffs) and swimmer. You get one, for good." "Lost it? &e/nxile mount call&r brings it back."]
+			icon: { id: "minecraft:saddle", count: 1 }
+			x: 0.0d
+			y: -2.0d
+			dependencies: ["952418CC0313A23C"]
+			tasks: [{ id: "6B21C3D4E5F60711", type: "advancement", advancement: "nxile:mount/chosen", criterion: "" }]
+			rewards: [{ id: "6B21C3D4E5F60721", type: "command", command: "/nxile pay {p} 64", elevate_perms: true, silent: true, player_command: false } { id: "6B21C3D4E5F60731", type: "command", command: "/nxile xp {p} 50", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
 			id: "5A10B2C3D4E5F603"
 			title: "Rift Runner"
-			subtitle: "Enter a rift"
+			subtitle: "Clear an E-rank rift"
 			description: ["Rifts open in the wilds every so often. The &bRift Board&r in the Haven lists them with their rank." "Step into one with up to 3 friends, clear the waves and the boss, and loot the chest. Dying in a rift throws you out; you keep your items."]
 			icon: { id: "minecraft:ender_eye", count: 1 }
 			x: 0.0d
 			y: 4.0d
 			dependencies: ["952418CC0313A23C"]
-			tasks: [{ id: "5A10B2C3D4E5F613", type: "dimension", dimension: "nxile:rifts" }]
+			tasks: [{ id: "5A10B2C3D4E5F613", type: "advancement", advancement: "nxile:rift/clear_e", criterion: "" }]
 			rewards: [{ id: "5A10B2C3D4E5F623", type: "command", command: "/nxile xp {p} 50", elevate_perms: true, silent: true, player_command: false } { id: "5A10B2C3D4E5F633", type: "command", command: "/nxile pay {p} 64", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{

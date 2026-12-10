@@ -131,6 +131,7 @@ public final class NxCommands {
                                     hd.level = IntegerArgumentType.getInteger(c, "level");
                                     hd.xp = 0;
                                     p.setData(NxAttachments.HUNTER, hd);
+                                    Progress.syncRank(p, hd.level);
                                     c.getSource().sendSuccess(() -> Component.literal("Set " + p.getGameProfile().getName() + " to Hunter Level " + hd.level), true);
                                     return hd.level;
                                 }))))
