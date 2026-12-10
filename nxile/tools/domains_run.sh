@@ -1,0 +1,208 @@
+#!/usr/bin/env bash
+# Domains world-gen prototype on altair (throwaway): A = pack as is (Tectonic+Terralith+RU), B = Tectonic out,
+# ReTerraForged 0.0.37 in (+ its preset datapack in world/datapacks before first start).
+# Usage (on altair, niced by the caller or here):  bash domains_run.sh world A 1 [shots]   (one world end to end)
+#                                                  bash domains_run.sh down               (stop client + server)
+# Server dirs ~/nxile-domains/srvA|srvB, worlds w1..w3 inside them, output ~/nxile-domains/out/<V><n>/.
+# Ports 25941 (game) 25942 (rcon), 127.0.0.1 only. Stops only PIDs it recorded itself.
+set -u
+D=~/nxile-domains; TOOLS=$D/tools; O=minecraft:overworld; P=DomTest
+SEEDS=(x 20261210 8675309 4815162342)
+export NX_NEOFORGE=21.1.268 NX_DISPLAY=81 NX_LCLIENT=$D/lclient ALSOFT_DRIVERS=null
+NICE="nice -n 19 ionice -c3"
+log(){ echo "[$(date +%T)] $*"; }
+CL(){ $NICE python3 $D/lclient/client_linux.py "$@"; }
+R(){ DR_SRV=$SRV timeout 300 python3 $TOOLS/domains_rcon.py "$@" | tr -d '\r'; }
+
+srv_pid_ok(){ # recorded pid alive and its cwd is one of our server dirs
+  local pid; pid=$(cat $D/server.pid 2>/dev/null) || return 1
+  [ -n "$pid" ] || return 1
+  case "$(readlink /proc/$pid/cwd 2>/dev/null)" in $D/srvA|$D/srvB) return 0;; *) return 1;; esac; }
+
+down(){
+  [ -f $D/lclient/run/client.pid ] && CL stop >/dev/null 2>&1
+  if srv_pid_ok; then
+    local pid; pid=$(cat $D/server.pid); SRV=$(readlink /proc/$pid/cwd)
+    if [ "${STALLED:-0}" = 1 ]; then kill $pid
+    else timeout 120 bash -c "DR_SRV=$SRV python3 $TOOLS/domains_rcon.py 'save-all flush' stop" >/dev/null 2>&1; fi
+    for i in $(seq 1 60); do kill -0 $pid 2>/dev/null || break; sleep 2; done
+    srv_pid_ok && { log "server $pid did not stop: kill -9"; kill -9 $pid; sleep 2; }
+  fi
+  rm -f $D/server.pid; log "down"; }
+
+up(){ # V n
+  V=$1; N=$2; SRV=$D/srv$V; W=w$N; OUT=$D/out/$V$N; mkdir -p $OUT
+  if ss -ltn | grep -qE ':(25941|25942) '; then log "port 25941/25942 busy: not starting"; return 3; fi
+  cd $SRV
+  echo eula=true > eula.txt
+  [ -f rcon.pw ] || head -c 12 /dev/urandom | base64 | tr -dc A-Za-z0-9 > rcon.pw
+  cat > server.properties <<EOF
+server-ip=127.0.0.1
+server-port=25941
+online-mode=false
+enable-rcon=true
+rcon.port=25942
+rcon.password=$(cat rcon.pw)
+enable-query=false
+level-name=$W
+level-seed=${SEEDS[$N]}
+level-type=minecraft\:normal
+motd=Nxile domains prototype
+view-distance=12
+simulation-distance=6
+spawn-protection=0
+max-tick-time=-1
+allow-flight=true
+broadcast-rcon-to-ops=false
+broadcast-console-to-ops=false
+sync-chunk-writes=false
+EOF
+  echo "-Xms4G -Xmx8G" > user_jvm_args.txt
+  if [ ! -d $W ]; then
+    FIRST=1
+    mkdir -p $W/datapacks
+    # both variants: RU in_structure predicates off (Lithostitched 1.8.1 deadlock in pregen, see domains_fixpack.py)
+    [ "${NOFIX:-0}" = 1 ] || cp -r $D/fixpack $W/datapacks/domains-fix
+    if [ $V = B ]; then cp $D/dl/reterraforged-preset-1.21.1.zip $W/datapacks/; fi
+  else FIRST=0; fi
+  rm -f logs/latest.log
+  START=$(date +%s)
+  $NICE java @user_jvm_args.txt @libraries/net/neoforged/neoforge/21.1.268/unix_args.txt nogui > console.log 2>&1 < /dev/null &
+  PID=$!; echo $PID > $D/server.pid; log "server $V$N pid $PID seed ${SEEDS[$N]} first=$FIRST"
+  RESULT=timeout
+  for i in $(seq 1 360); do
+    sleep 5
+    grep -q 'Done (' logs/latest.log 2>/dev/null && { RESULT=done; break; }
+    kill -0 $PID 2>/dev/null || { RESULT=exited; break; }
+  done
+  BOOT=$(( $(date +%s) - START ))
+  log "boot $RESULT after $BOOT s"
+  [ $FIRST = 1 ] && echo "boot_s=$BOOT" > $OUT/boot.txt
+  if [ $RESULT != done ]; then tail -40 console.log > $OUT/boot-fail.txt; ls crash-reports 2>/dev/null | tail -2 >> $OUT/boot-fail.txt; cp logs/latest.log $OUT/latest-bootfail.log 2>/dev/null; down; return 4; fi
+  R "gamerule doDaylightCycle false" "gamerule doWeatherCycle false" "time set 6000" "weather clear" >/dev/null
+  R "datapack list enabled" > $OUT/datapacks.txt
+  return 0; }
+
+getspawn(){ # world spawn from level.dat (after a flush) -> SX SZ, also out/spawn.txt
+  R "save-all flush" >/dev/null; sleep 2
+  read SX SZ < <(python3 -I $TOOLS/domains_map.py $SRV/$W /dev/null --print-spawn)
+  echo "$SX $SZ" > $OUT/spawn.txt; log "spawn $SX $SZ"; }
+
+pregen(){ # after up
+  local t0 t1 mon
+  getspawn
+  R "chunky world $O" "chunky center $SX $SZ" "chunky radius 512" "chunky shape square" > /dev/null
+  # "confirm": a task left over from an aborted run makes "start" ask for confirmation (A1, Dec 10)
+  t0=$(date +%s); R "chunky start" "chunky confirm" > $OUT/chunky-start.txt
+  : > $OUT/mspt.txt
+  ( while sleep 10; do echo "$(( $(date +%s) - t0 )) $(R 'tick query' | tr '\n' ' ')" >> $OUT/mspt.txt; done ) & mon=$!
+  local last="" lastt=$t0 cur
+  until grep -q "Task finished for $O" logs/latest.log 2>/dev/null; do
+    sleep 5; [ $(( $(date +%s) - t0 )) -gt 3000 ] && { log "pregen timeout"; echo "pregen_timeout=1" >> $OUT/stall.txt; break; }
+    srv_pid_ok || { log "server died during pregen"; break; }
+    cur=$(grep -o "Processed: [0-9]* chunks" logs/latest.log | tail -1)
+    if [ "$cur" != "$last" ]; then last=$cur; lastt=$(date +%s)
+    elif [ $(( $(date +%s) - lastt )) -gt 240 ]; then
+      log "pregen stalled at $cur for 240 s: thread dump"; echo "stalled_at=\"$cur\"" >> $OUT/stall.txt
+      jcmd $(cat $D/server.pid) Thread.print > $OUT/stall-threads.txt 2>&1; STALLED=1; break
+    fi
+  done
+  t1=$(date +%s); kill $mon 2>/dev/null; wait $mon 2>/dev/null
+  [ "${STALLED:-0}" = 1 ] && { echo "pregen_s=STALLED after $(( t1 - t0 )) s, $last" > $OUT/pregen.txt; return 1; }
+  sleep 15; R "tick query" > $OUT/tick-idle.txt
+  R "save-all flush" >/dev/null
+  { echo "pregen_s=$(( t1 - t0 ))"
+    grep -o "Task finished for $O. Processed: [0-9]* chunks.*" logs/latest.log | tail -1 | sed 's/^/chunky: /'
+    grep -oE "Average time per tick: [0-9.]+ms" $OUT/mspt.txt | grep -oE "[0-9.]+" | awk '{s+=$1; if($1>m)m=$1; n++} END {printf "mspt_avg=%.1f mspt_max_sample=%.1f samples=%d\n", s/n, m, n}'
+    grep -oE "P95: [0-9.]+ms" $OUT/mspt.txt | grep -oE "[0-9.]+" | awk '{s+=$1; if($1>m)m=$1; n++} END {printf "p95_avg=%.1f p95_max=%.1f\n", s/n, m}'
+    echo "idle: $(grep -oE 'Average time per tick: [0-9.]+ms' $OUT/tick-idle.txt)"
+  } > $OUT/pregen.txt
+  cat $OUT/pregen.txt; }
+
+collect(){ # after down: logs, sizes, errors
+  cp $SRV/logs/latest.log $OUT/latest.log 2>/dev/null
+  { echo "region_bytes=$(du -sb $SRV/$W/region | cut -f1)"; echo "world_bytes=$(du -sb $SRV/$W | cut -f1)"
+    echo "errors=$(grep -c '/ERROR\]' $OUT/latest.log) warns=$(grep -c '/WARN\]' $OUT/latest.log)"; } > $OUT/size.txt
+  grep -E '/(ERROR|WARN)\]' $OUT/latest.log | sed -E 's/^\[[^]]*\] //; s/[0-9]+/N/g' | cut -c1-200 | sort | uniq -c | sort -rn | head -40 > $OUT/errs.txt
+  grep -iE 'reterraforged|tectonic' $OUT/latest.log | cut -c1-250 | head -40 > $OUT/gen-mod-lines.txt
+  cat $OUT/size.txt; }
+
+# ---- client shots ----
+over(){ # x z  -> sets SY (surface y of motion_blocking_no_leaves), player left there
+  R "execute in $O run tp $P $1 330 $2" >/dev/null
+  for k in $(seq 1 15); do sleep 1
+    R "execute in $O positioned $1 0 $2 positioned over motion_blocking_no_leaves run tp $P ~ ~ ~" | grep -q "not loaded" || break; done
+  SY=$(R "data get entity $P Pos[1]" | grep -oE '[-0-9.]+d?$' | grep -oE '^-?[0-9]+' ); }
+shot(){ # name x z kind(aerial|ground)
+  local nm=$1 x=$2 z=$3
+  over $x $z
+  if [ $4 = aerial ]; then R "execute in $O run tp $P $((x-90)) $((SY+90)) $z facing $x $SY $z" >/dev/null
+  elif [ $4 = cliff ]; then # from 70 out over the water, 30 up, looking back at the cliff top
+    R "execute in $O run tp $P $((x+${5:-1}*70)) $((SY+30)) $((z+${6:-0}*70)) facing $x $SY $z" >/dev/null
+  else # ground: 4 above the top block incl. leaves and buildings (2 above the terrain put the camera inside walls)
+    R "execute in $O positioned $x 0 $z positioned over motion_blocking run tp $P ~ ~4 ~ 180 6" >/dev/null; fi
+  sleep ${EXTRA:-3}; CL wait-ready --settle 20 >/dev/null 2>&1; CL screenshot $OUT/shot-$nm.png >/dev/null
+  echo "$nm $x $SY $z $4" >> $OUT/shots.txt; }
+locate(){ # archetype biome... -> best "x z dist biome" within 2500
+  local best="" bd=999999
+  for b in "$@"; do
+    local r; r=$(R "execute in $O positioned $SX 64 $SZ run locate biome $b")
+    local x z d; x=$(echo "$r" | sed -n 's/.*at \[\(-\?[0-9]*\), [^,]*, \(-\?[0-9]*\)\] (\([0-9]*\) blocks.*/\1/p')
+    z=$(echo "$r" | sed -n 's/.*at \[\(-\?[0-9]*\), [^,]*, \(-\?[0-9]*\)\] (\([0-9]*\) blocks.*/\2/p')
+    d=$(echo "$r" | sed -n 's/.*at \[\(-\?[0-9]*\), [^,]*, \(-\?[0-9]*\)\] (\([0-9]*\) blocks.*/\3/p')
+    [ -n "$d" ] && [ "$d" -lt "$bd" ] && [ "$d" -le 2500 ] && { bd=$d; best="$x $z $d $b"; }
+  done; echo "$best"; }
+
+shots(){ # after pregen: client joins in spectator; common views at 0,0 then archetypes
+  : > $OUT/shots.txt
+  local m; m=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | head -1)
+  [ "$m" -gt 16000 ] && { log "GPU busy ($m MiB): skip shots"; return 1; }
+  CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-launch.txt 2>&1 || { log "client launch failed"; return 1; }
+  CL wait-title --timeout 900 >> $OUT/client-launch.txt 2>&1 || { log "client title timeout"; return 1; }
+  CL wait-joined --timeout 600 >> $OUT/client-launch.txt 2>&1 || { log "client join failed"; return 1; }
+  R "gamemode spectator $P" "effect clear $P" "nxile rift auto off" "time set 6000" "weather clear" >/dev/null
+  sleep 5; CL wait-ready --settle 5 >/dev/null 2>&1; CL key F1 >/dev/null
+  [ -n "${SX:-}" ] || read SX SZ < $OUT/spawn.txt
+  shot spawn-aerial $SX $SZ aerial; shot spawn-ground $SX $SZ ground
+  # archetypes: nearest spots inside the pregenerated 1024 area, found from the region files (arche.txt, domains_map.py).
+  # /locate biome ran on the server thread for up to 68 s in A1 and timed the client out.
+  local nm x z k dx dz
+  while read nm x z k dx dz; do shot $nm $x $z $k $dx $dz; done < $OUT/arche.txt
+  EXTRA=30 shot origin-aerial 0 0 aerial   # last: far from spawn in B, needs fresh generation
+  cp $D/lclient/game/logs/latest.log $OUT/client-latest.log 2>/dev/null
+  CL stop >/dev/null 2>&1; log "shots done: $(wc -l < $OUT/shots.txt)"; }
+
+mapit(){
+  $NICE python3 -I $TOOLS/domains_map.py $SRV/$W $OUT/map.png --json $OUT/map.json --arche $OUT/arche.txt --cx $SX --cz $SZ \
+    --label "$V   seed ${SEEDS[$N]}" > $OUT/map.txt 2>&1; tail -c 600 $OUT/map.txt; }
+
+client_variant(){ # put the right worldgen jars in the client's mods for V
+  local M=$D/lclient/game/mods
+  if [ $1 = B ]; then
+    [ -f $M/tectonic-3.0.28-neoforge-21.1.jar ] && mv $M/tectonic-3.0.28-neoforge-21.1.jar $D/held-tectonic-client.jar
+    cp -n $D/dl/reterraforged-0.0.37-neoforge-1.21.1.jar $M/
+  else
+    rm -f $M/reterraforged-0.0.37-neoforge-1.21.1.jar
+    [ -f $D/held-tectonic-client.jar ] && mv $D/held-tectonic-client.jar $M/tectonic-3.0.28-neoforge-21.1.jar
+  fi; }
+
+case "${1:-}" in
+world)
+  V=$2; N=$3; SH=${4:-}
+  log "=== world $V$N"
+  up $V $N || exit $?
+  pregen || SH=""
+  mapit   # after pregen's save-all flush: map + archetype spots for the shots
+  if [ "$SH" = shots ]; then client_variant $V; shots || CL stop >/dev/null 2>&1; fi
+  down; collect
+  log "=== world $V$N finished";;
+shotsonly) # existing world: (re)map offline, boot, client shots, stop (pregen numbers and logs of the first run are kept)
+  V=$2; N=$3; SRV=$D/srv$V; W=w$N; OUT=$D/out/$V$N
+  log "=== shots $V$N"
+  read SX SZ < $OUT/spawn.txt; mapit
+  up $V $N || exit $?
+  client_variant $V; shots || CL stop >/dev/null 2>&1
+  down; log "=== shots $V$N finished";;
+down) down;;
+*) echo "usage: domains_run.sh world A|B 1|2|3 [shots] | down"; exit 1;;
+esac
