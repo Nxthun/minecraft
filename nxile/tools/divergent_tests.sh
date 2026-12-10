@@ -31,6 +31,7 @@ R "$OW forceload add 392 -408 464 -352" "gamerule doMobSpawning false" "time set
 R "$OW fill 392 199 -408 464 199 -352 minecraft:smooth_stone" "$OW fill 392 200 -408 464 206 -352 minecraft:air" >/dev/null; sleep 1
 R "$OW kill @e[type=!player,x=392,y=190,z=-408,dx=72,dy=30,dz=56]" >/dev/null
 R "$OW tp $A 420.5 200 -380.5 -90 0" "gamemode survival $A" "clear $A" "nxile divergent reset $A" "effect clear $A" >/dev/null; sleep 3
+R "nxile divergent test hunts $A 0" >/dev/null   # no ambush or hunt in the middle of these checks
 CLA wait-ready >/dev/null 2>&1; sleep 2
 check "a fresh Divergent: Bloodline 0, nothing taken" "bloodline=0 trophies=0" "$(info)"
 

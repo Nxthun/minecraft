@@ -53,19 +53,21 @@ public final class SwipeNet {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    public record Result(int session, boolean won, List<String> lines) implements CustomPacketPayload {
+    /** kind: LOST, WON, or MET (the first meeting: it said its name). */
+    public record Result(int session, int kind, List<String> lines) implements CustomPacketPayload {
+        public static final int LOST = 0, WON = 1, MET = 2;
         public static final Type<Result> TYPE = new Type<>(id("swipe_result"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Result> CODEC = StreamCodec.of((b, p) -> {
-            b.writeVarInt(p.session); b.writeBoolean(p.won);
+            b.writeVarInt(p.session); b.writeVarInt(p.kind);
             b.writeVarInt(p.lines.size());
             for (String s : p.lines) b.writeUtf(clip(s, 256), 256);   // an item's custom name can be long
         }, b -> {
             int session = b.readVarInt();
-            boolean won = b.readBoolean();
+            int kind = b.readVarInt();
             int n = Math.max(0, Math.min(16, b.readVarInt()));
             List<String> l = new ArrayList<>(n);
             for (int i = 0; i < n; i++) l.add(b.readUtf(256));
-            return new Result(session, won, l);
+            return new Result(session, kind, l);
         });
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
@@ -92,6 +94,7 @@ public final class SwipeNet {
         r.playToClient(Attack.TYPE, Attack.CODEC, (p, ctx) -> ctx.enqueueWork(() -> SwipeClient.attack(p)));
         r.playToClient(Event.TYPE, Event.CODEC, (p, ctx) -> ctx.enqueueWork(() -> SwipeClient.event(p)));
         r.playToClient(Result.TYPE, Result.CODEC, (p, ctx) -> ctx.enqueueWork(() -> SwipeClient.result(p)));
+        r.playToClient(LightsOut.TYPE, LightsOut.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.nxile.client.divergent.LightsOutFx.start(p.seconds())));
         r.playToServer(Ctl.TYPE, Ctl.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) SwipeDuels.ctl(sp, p.session(), p.kind());
         }));
@@ -100,6 +103,13 @@ public final class SwipeNet {
             long arrived = System.nanoTime();
             ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer sp) SwipeDuels.gesture(sp, p.session(), p.kind(), p.dir(), arrived); });
         });
+    }
+
+    /** The first meeting: the HUD glitches, the music stops, the phone has no signal for {@code seconds}. */
+    public record LightsOut(int seconds) implements CustomPacketPayload {
+        public static final Type<LightsOut> TYPE = new Type<>(id("swipe_lights_out"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, LightsOut> CODEC = StreamCodec.of((b, p) -> b.writeVarInt(p.seconds), b -> new LightsOut(b.readVarInt()));
+        @Override public Type<LightsOut> type() { return TYPE; }
     }
 
     static String clip(String s, int max) {

@@ -78,8 +78,12 @@ public final class DivergentData extends SavedData {
         return switch (trait) { case "miner" -> "Burrowing"; case "archer" -> "Far-Sighted"; case "sailor" -> "Drowned"; default -> "Changed"; };
     }
 
+    /** Op switch (test servers): no ambushes or hunts start while set. */
+    public boolean huntsOff;
+
     static DivergentData load(CompoundTag tag, HolderLookup.Provider reg) {
         DivergentData d = new DivergentData();
+        d.huntsOff = tag.getBoolean("hunts_off");
         CompoundTag all = tag.getCompound("players");
         for (String k : all.getAllKeys()) {
             CompoundTag c = all.getCompound(k);
@@ -131,6 +135,7 @@ public final class DivergentData extends SavedData {
             all.put(en.getKey().toString(), c);
         }
         tag.put("players", all);
+        tag.putBoolean("hunts_off", huntsOff);
         return tag;
     }
 }

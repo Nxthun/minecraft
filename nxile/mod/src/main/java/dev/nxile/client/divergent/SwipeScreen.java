@@ -43,7 +43,7 @@ public final class SwipeScreen extends Screen {
     private double ox, oy, mx, my;
     private long escAt;
     // result
-    private boolean won;
+    private int outcome;
     private List<String> lines = List.of();
     // camera and HUD as they were
     private boolean saved, hudWasHidden, readySent;
@@ -108,8 +108,8 @@ public final class SwipeScreen extends Screen {
         }
     }
 
-    void result(boolean won, List<String> lines) {
-        this.won = won;
+    void result(int outcome, List<String> lines) {
+        this.outcome = outcome;
         this.lines = lines;
         state = State.RESULT;
         atkKind = -1;
@@ -221,7 +221,8 @@ public final class SwipeScreen extends Screen {
         if (state == State.FIGHT || state == State.WAITING) drawFight(g, now);
         if (state == State.RESULT) {
             int y = height / 2 - 20;
-            text(g, won ? "Victory" : "Defeat", y, won ? PhoneDraw.GOOD : PhoneDraw.BAD, 1);
+            if (outcome == SwipeNet.Result.MET) text(g, "It knows you now", y, PhoneDraw.BAD, 1);
+            else text(g, outcome == SwipeNet.Result.WON ? "Victory" : "Defeat", y, outcome == SwipeNet.Result.WON ? PhoneDraw.GOOD : PhoneDraw.BAD, 1);
             for (String l : lines) text(g, l, y += 14, PhoneDraw.TEXT, 1);
             text(g, "Esc to close", y + 20, PhoneDraw.DIM, 1);
         }

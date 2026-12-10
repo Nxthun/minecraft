@@ -65,8 +65,14 @@ public final class SwipeDuels {
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(DIVERGENT.get(), DivergentEntity.attributes().build()));
     }
 
+    /** DUEL: started by an op; HUNT: it caught you; AMBUSH: the first meeting (scripted, takes nothing). */
+    public enum Kind { DUEL, HUNT, AMBUSH }
+
+    static final int AMBUSH_ATTACKS = 6;
+
     static final class Session {
         final int id;
+        final Kind kind;
         final UUID player;
         final String name, title;
         final int bloodline;
@@ -87,17 +93,19 @@ public final class SwipeDuels {
         int testPing = -1, testAttack = -1, testOffset, testDir, testStamp = Integer.MIN_VALUE;
         boolean ignoreReady;
 
-        Session(int id, ServerPlayer p, DivergentData.Entry e, DivergentEntity ent, long seed) {
+        Session(int id, Kind kind, ServerPlayer p, DivergentData.Entry e, DivergentEntity ent, long seed) {
             this.id = id;
+            this.kind = kind;
             this.player = p.getUUID();
             this.name = p.getGameProfile().getName();
             this.title = DivergentData.fullName(e);
-            this.bloodline = e.bloodline;
-            this.attacks = SwipeRules.timeline(seed, e.bloodline, e.traits, LENGTH_MS);
+            this.bloodline = kind == Kind.AMBUSH ? 0 : e.bloodline;
+            List<SwipeRules.Attack> all = SwipeRules.timeline(seed, bloodline, e.traits, LENGTH_MS);
+            this.attacks = kind == Kind.AMBUSH ? List.copyOf(all.subList(0, Math.min(AMBUSH_ATTACKS, all.size()))) : all;
             this.evaded = new boolean[attacks.size()];
             this.entity = ent;
             this.at = p.position();
-            this.bhp = SwipeRules.bossHp(e.bloodline);
+            this.bhp = SwipeRules.bossHp(bloodline);
             this.rand = new Random(seed * 31 + 7);
         }
 
@@ -111,15 +119,18 @@ public final class SwipeDuels {
 
     // ------------------------------------------------------------------ starting
 
-    /** Starts the duel where the player stands: the Divergent appears 4 blocks in front, facing them. */
-    public static boolean duel(ServerPlayer p) {
+    public static boolean duel(ServerPlayer p) { return duel(p, Kind.DUEL); }
+
+    /** Starts the duel where the player stands: the Divergent appears in front (behind, for the ambush: you turn round). */
+    public static boolean duel(ServerPlayer p, Kind kind) {
         if (RhythmDuels.shielded(p) || !p.isAlive()) return false;
         if (!SwipeNet.can(p)) { Chat.warn(p, "The Divergent duel needs the Nxile client."); return false; }
         DivergentData data = DivergentData.get(p.server);
         DivergentData.Entry e = data.of(p.getUUID());
         ServerLevel lvl = p.serverLevel();
         Vec3 look = Vec3.directionFromRotation(0, p.getYRot());
-        Vec3 pos = p.position().add(look.scale(3.5));   // first person: close, filling the view
+        boolean ambush = kind == Kind.AMBUSH;
+        Vec3 pos = p.position().add(look.scale(ambush ? -3.5 : 3.5));   // first person: close, filling the view
         DivergentEntity ent = DIVERGENT.get().create(lvl);
         if (ent == null) return false;
         float yaw = (float) Math.toDegrees(Math.atan2(-(p.getX() - pos.x), p.getZ() - pos.z));   // facing the player
@@ -132,16 +143,16 @@ public final class SwipeDuels {
         ent.setDropChance(EquipmentSlot.MAINHAND, 0);
         lvl.addFreshEntity(ent);
         p.stopUsingItem();
-        p.connection.teleport(p.getX(), p.getY(), p.getZ(), p.getYRot(), -10);   // look up at its face
+        p.connection.teleport(p.getX(), p.getY(), p.getZ(), p.getYRot() + (ambush ? 180 : 0), -10);   // look up at its face
         // what it would take is set aside now (a client can't throw it away mid-fight); back on a win or a cancel
-        if (e.held.isEmpty() && e.trophies.size() < DivergentData.MAX_TROPHIES) e.held = takeTrophy(p);
+        if (!ambush && e.held.isEmpty() && e.trophies.size() < DivergentData.MAX_TROPHIES) e.held = takeTrophy(p);
         data.changed();
         saveNow(p);
-        Session s = new Session(nextId++, p, e, ent, p.getUUID().getLeastSignificantBits() ^ System.nanoTime() ^ (31L * e.bloodline));
+        Session s = new Session(nextId++, kind, p, e, ent, p.getUUID().getLeastSignificantBits() ^ System.nanoTime() ^ (31L * e.bloodline));
         SESSIONS.put(p.getUUID(), s);
         Nxile.LOG.info("[nxile-divergent] {} duels {} (bloodline {}, {} attacks, boss hp {})", s.name, s.title, s.bloodline, s.attacks.size(), s.bhp);
-        SwipeNet.send(p, new SwipeNet.Start(s.id, s.title, s.bloodline, s.php, s.bhp, ent.getId(),
-                e.held.isEmpty() ? "" : cut(e.held.getHoverName().getString())));
+        SwipeNet.send(p, new SwipeNet.Start(s.id, ambush ? "???" : s.title, s.bloodline, s.php, s.bhp, ent.getId(),
+                ambush || e.held.isEmpty() ? "" : cut(e.held.getHoverName().getString())));
         return true;
     }
 
@@ -152,9 +163,9 @@ public final class SwipeDuels {
             s.t0 = System.nanoTime();
             Nxile.LOG.info("[nxile-divergent] {}: fight clock started", s.name);
         } else if (kind == SwipeNet.Ctl.YIELD) {
-            settle(p, s, s.t0 == 0 ? Outcome.CANCEL : Outcome.LOSE);
+            settle(p, s, s.t0 == 0 && s.kind != Kind.HUNT ? Outcome.CANCEL : Outcome.LOSE);
         } else if (kind == SwipeNet.Ctl.INTERRUPTED) {
-            settle(p, s, s.next > 0 ? Outcome.LOSE : Outcome.CANCEL);
+            settle(p, s, s.next > 0 || s.kind == Kind.HUNT ? Outcome.LOSE : Outcome.CANCEL);
         }
     }
 
@@ -205,7 +216,7 @@ public final class SwipeDuels {
         if (t - s.lastSlash < SwipeRules.SLASH_CD_MS) return;
         s.lastSlash = t;
         if (s.guard >= 0 && dir == s.guard) { event(p, s, SwipeNet.Event.BLOCKED, 0); return; }
-        s.bhp = Math.max(0, s.bhp - SwipeRules.slashDamage(s.parried));
+        s.bhp = Math.max(s.kind == Kind.AMBUSH ? 1 : 0, s.bhp - SwipeRules.slashDamage(s.parried));
         s.slashes++;
         if (s.entity.level() instanceof ServerLevel l) l.getChunkSource().broadcast(s.entity, new ClientboundHurtAnimationPacket(s.entity));
         event(p, s, SwipeNet.Event.SLASH, 0);
@@ -245,13 +256,17 @@ public final class SwipeDuels {
             } else {
                 if (now < a.at() + SwipeRules.LATE_GRACE_MS + allowance(p, s)) break;
                 if (!s.evaded[s.resolved]) {
-                    s.php = Math.max(0, s.php - SwipeRules.hitDamage(bl, a.kind()));
+                    s.php = Math.max(s.kind == Kind.AMBUSH ? 1 : 0, s.php - SwipeRules.hitDamage(bl, a.kind()));
                     s.hits++;
                     s.entity.swing(InteractionHand.MAIN_HAND, true);
                     event(p, s, SwipeNet.Event.HIT, 0);
                 }
             }
             s.resolved++;
+        }
+        if (s.kind == Kind.AMBUSH) {
+            if (s.resolved >= s.attacks.size() && now > s.attacks.get(s.attacks.size() - 1).at() + 1500) settle(p, s, Outcome.LOSE);
+            return;
         }
         if (s.bhp <= 0) settle(p, s, Outcome.WIN);
         else if (s.php <= 0 || now > LENGTH_MS) settle(p, s, Outcome.LOSE);
@@ -270,9 +285,28 @@ public final class SwipeDuels {
         DivergentData.Entry e = data.of(s.player);
         List<String> lines = new ArrayList<>();
         String took = "";
-        if (out != Outcome.CANCEL || s.t0 != 0) e.bloodline++;   // every fight, won or lost
-        e.escapes = 0;
         e.lastEventMs = System.currentTimeMillis();
+        if (s.kind == Kind.AMBUSH) {
+            int kind = SwipeNet.Result.LOST;
+            if (out == Outcome.CANCEL) {
+                Hunts.lightsBack(p);
+                lines.add("It's gone.");
+            } else {   // whatever happened, it leaves, saying its name
+                Hunts.met(p, e);
+                kind = SwipeNet.Result.MET;
+                lines.add("\u201CI am " + s.title + ".\u201D");
+                lines.add("It slips back into the dark. It will hunt you.");
+            }
+            data.changed();
+            saveNow(p);
+            Nxile.LOG.info("[nxile-divergent] {}: ambush {} (hp {}/{}, hits {} dodges {} parries {} slashes {})", s.name,
+                    out == Outcome.CANCEL ? "called off" : "over, it said its name", s.php, SwipeRules.PLAYER_HP, s.hits, s.dodges, s.parries, s.slashes);
+            SwipeNet.send(p, new SwipeNet.Result(s.id, kind, lines));
+            for (String l : lines) Chat.info(p, l);
+            return;
+        }
+        boolean fought = out != Outcome.CANCEL || s.t0 != 0;
+        if (fought) e.bloodline++;   // every fight, won or lost
         switch (out) {
             case WIN -> {
                 for (ItemStack t : e.trophies) Ledger.stow(p, t.copy());
@@ -303,13 +337,14 @@ public final class SwipeDuels {
                 lines.add("The duel is called off.");
             }
         }
+        if (fought) Hunts.afterFight(p, e, lines);
         lines.add("Bloodline " + e.bloodline + ".");
         data.changed();
         saveNow(p);
         Nxile.LOG.info("[nxile-divergent] {}: {} (bloodline {}, hp {}/{}, boss {}/{}, hits {} dodges {} parries {} slashes {}{})",
                 s.name, out.name().toLowerCase(), s.bloodline, s.php, SwipeRules.PLAYER_HP, s.bhp, SwipeRules.bossHp(s.bloodline),
                 s.hits, s.dodges, s.parries, s.slashes, took.isEmpty() ? "" : ", took " + took);
-        SwipeNet.send(p, new SwipeNet.Result(s.id, out == Outcome.WIN, lines));
+        SwipeNet.send(p, new SwipeNet.Result(s.id, out == Outcome.WIN ? SwipeNet.Result.WON : SwipeNet.Result.LOST, lines));
         for (String l : lines) Chat.info(p, l);
     }
 
@@ -350,7 +385,7 @@ public final class SwipeDuels {
             if (p == null) continue;
             if (second && p.position().distanceToSqr(s.at) > 4) p.teleportTo(s.at.x, s.at.y, s.at.z);
             if (s.t0 == 0) {
-                if ((System.nanoTime() - s.created) / 1_000_000L > READY_TIMEOUT_MS) settle(p, s, Outcome.CANCEL);
+                if ((System.nanoTime() - s.created) / 1_000_000L > READY_TIMEOUT_MS) settle(p, s, s.kind == Kind.HUNT ? Outcome.LOSE : Outcome.CANCEL);
                 continue;
             }
             step(p, s);
@@ -362,7 +397,7 @@ public final class SwipeDuels {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) {
             Session s = SESSIONS.get(p.getUUID());
-            if (s != null) settle(p, s, s.t0 == 0 || !p.server.isRunning() ? Outcome.CANCEL : Outcome.LOSE);
+            if (s != null) settle(p, s, !p.server.isRunning() || (s.t0 == 0 && s.kind != Kind.HUNT) ? Outcome.CANCEL : Outcome.LOSE);
         }
     }
 
@@ -410,7 +445,7 @@ public final class SwipeDuels {
                     for (ItemStack t : d.trophies) tr.append(tr.isEmpty() ? "" : ",").append(t.getItem().builtInRegistryHolder().key().location().getPath()).append('x').append(t.getCount());
                     String m = "divergent " + p.getGameProfile().getName() + ": name=" + DivergentData.fullName(d).replace(' ', '_') + " bloodline=" + d.bloodline
                             + " trophies=" + d.trophies.size() + "[" + tr + "] held=" + (d.held.isEmpty() ? "none" : d.held.getItem().builtInRegistryHolder().key().location().getPath()) + " traits=" + String.join(",", d.traits) + " met=" + d.met
-                            + (s == null ? " duel=none" : " duel=" + s.id + " php=" + s.php + " bhp=" + s.bhp + " slashes=" + s.slashes + " dodges=" + s.dodges + " mistimes=" + s.mistimes);
+                            + (s == null ? " duel=none" : " duel=" + s.id + " php=" + s.php + " bhp=" + s.bhp + " slashes=" + s.slashes + " dodges=" + s.dodges + " mistimes=" + s.mistimes) + Hunts.info(p, d);
                     c.getSource().sendSuccess(() -> Component.literal(m), false);
                     return 1;
                 })))
@@ -427,7 +462,7 @@ public final class SwipeDuels {
                             ServerPlayer p = EntityArgument.getPlayer(c, "who");
                             int n = IntegerArgumentType.getInteger(c, "n");
                             String what = StringArgumentType.getString(c, "what");
-                            if (testHook(p, what, n)) return 1;
+                            if (testHook(p, what, n) || Hunts.testHook(p, what, n)) return 1;
                             Session s = SESSIONS.get(p.getUUID());
                             if (s == null) return 0;
                             for (int i = 0; i < n; i++) {
@@ -450,6 +485,10 @@ public final class SwipeDuels {
                 DivergentData.Entry e = d.of(p.getUUID());
                 while (e.trophies.size() < n) e.trophies.add(new ItemStack(net.minecraft.world.item.Items.STONE));
                 d.changed();
+                return true;
+            }
+            case "huntstall" -> {  // a hunt duel whose client never says READY
+                if (duel(p, Kind.HUNT)) SESSIONS.get(p.getUUID()).ignoreReady = true;
                 return true;
             }
             case "stall" -> {  // a duel whose client never says READY

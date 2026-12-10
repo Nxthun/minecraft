@@ -338,7 +338,10 @@ public final class PhoneScreen extends Screen {
         PhoneDraw.small(g, f, PhoneDraw.clock(System.currentTimeMillis()), sx + 4, sy + 3, PhoneDraw.TEXT);
         String place = PhoneClient.place();
         PhoneDraw.small(g, f, place, sx + (sw - PhoneDraw.smallWidth(f, place)) / 2, sy + 3, PhoneDraw.DIM);
-        for (int i = 0; i < 3; i++) g.fill(sx + sw - 12 + i * 3, sy + 8 - 2 * i, sx + sw - 10 + i * 3, sy + 9, PhoneDraw.SHARD);
+        if (dev.nxile.client.divergent.LightsOutFx.noSignal()) {   // the Divergent's first meeting
+            String ns = "No signal";
+            PhoneDraw.small(g, f, ns, sx + sw - 3 - PhoneDraw.smallWidth(f, ns), sy + 3, PhoneDraw.BAD);
+        } else for (int i = 0; i < 3; i++) g.fill(sx + sw - 12 + i * 3, sy + 8 - 2 * i, sx + sw - 10 + i * 3, sy + 9, PhoneDraw.SHARD);
     }
 
     private void drawHome(GuiGraphics g, long t) {

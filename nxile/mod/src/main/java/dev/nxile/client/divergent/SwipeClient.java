@@ -66,8 +66,10 @@ public final class SwipeClient {
     }
 
     public static void result(SwipeNet.Result p) {
-        Nxile.LOG.info("[nxile-divergent] result {}: {} {}", p.session(), p.won() ? "won" : "lost", String.join(" | ", p.lines()));
+        String k = p.kind() == SwipeNet.Result.WON ? "won" : p.kind() == SwipeNet.Result.MET ? "met" : "lost";
+        Nxile.LOG.info("[nxile-divergent] result {}: {} {}", p.session(), k, String.join(" | ", p.lines()));
+        LightsOutFx.stop();
         SwipeScreen s = screen(p.session());
-        if (s != null) s.result(p.won(), p.lines());
+        if (s != null) s.result(p.kind(), p.lines());
     }
 }

@@ -27,4 +27,8 @@ public class DivergentEntity extends PathfinderMob {
     @Override public boolean shouldBeSaved() { return false; }
     @Override public boolean isPushable() { return false; }
     @Override public boolean removeWhenFarAway(double d) { return false; }
+    @Override public boolean canChangeDimensions(net.minecraft.world.level.Level from, net.minecraft.world.level.Level to) { return false; }
+    @Override public boolean canBeLeashed() { return false; }
+    @Override public boolean startRiding(net.minecraft.world.entity.Entity vehicle, boolean force) { return false; }
+    @Override public boolean isPushedByFluid() { return false; }
 }
