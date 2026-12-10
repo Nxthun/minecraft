@@ -106,6 +106,9 @@ public final class RhythmDuels {
 
     public static boolean inDuel(ServerPlayer p) { return SESSIONS.containsKey(p.getUUID()); }
 
+    /** In a skill fight (this duel or the Divergent's): can't be hurt, targeted, or act in the world. */
+    public static boolean shielded(ServerPlayer p) { return inDuel(p) || dev.nxile.divergent.SwipeDuels.inDuel(p); }
+
     // ------------------------------------------------------------------ value and reward
 
     /** What a stake is worth (Shards): the shop's base price, else a small value by rarity. Placeholder numbers. */
@@ -132,7 +135,7 @@ public final class RhythmDuels {
 
     /** Opens the Ante window (right-click on the boss). */
     static void openAnte(ServerPlayer p) {
-        if (inDuel(p)) return;
+        if (shielded(p)) return;
         if (!RhythmNet.can(p)) { Chat.warn(p, "The rhythm duel needs the Nxile client."); return; }
         p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new AnteMenu(id, inv, new SimpleContainer(AnteMenu.STAKE), p, BOSS),
                 Component.literal(BOSS + ": the Ante")), b -> b.writeUtf(BOSS, 64));
@@ -141,7 +144,7 @@ public final class RhythmDuels {
     /** Starts a duel with this stake (already taken out of the player's hands). songId null = a song for their level. */
     static void challenge(ServerPlayer p, List<ItemStack> stake, String songId) {
         Runnable giveBack = () -> { for (ItemStack s : stake) Ledger.stow(p, s); };
-        if (inDuel(p) || !RhythmNet.can(p)) { giveBack.run(); return; }
+        if (shielded(p) || !RhythmNet.can(p)) { giveBack.run(); return; }
         MinecraftServer srv = p.server;
         RhythmData data = RhythmData.get(srv);
         int level = data.level(p.getUUID());
@@ -273,7 +276,7 @@ public final class RhythmDuels {
                 Coins.give(p, paid);
                 data.setLevel(s.player, s.level + 1);
                 lines.add(0, BOSS + " is beaten!");
-                lines.add((stake.isEmpty() ? "" : "Your stake is back. ") + "+" + Coins.format(paid) + " " + Coins.NAME + ". Next challenge: level " + (s.level + 1) + ".");
+                lines.add((stake.isEmpty() ? "" : "Your stake is back. ") + "+" + Coins.format(paid) + ". Next challenge: level " + (s.level + 1) + ".");
             }
             case LOSE -> {
                 data.addTrophies(s.player, stake);
@@ -340,7 +343,7 @@ public final class RhythmDuels {
 
     @SubscribeEvent
     public static void onInteract(PlayerInteractEvent.EntityInteract e) {
-        if (e.getEntity() instanceof ServerPlayer d && inDuel(d)) { e.setCanceled(true); return; }
+        if (e.getEntity() instanceof ServerPlayer d && shielded(d)) { e.setCanceled(true); return; }
         if (!e.getTarget().getTags().contains(BOSS_TAG) && !(e.getLevel().isClientSide() && isBossLike(e.getTarget()))) return;
         e.setCanceled(true);
         e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
@@ -379,37 +382,37 @@ public final class RhythmDuels {
     // 5: in a duel the player can't hurt, use or break anything, travel or wander off (the duel shields them)
     @SubscribeEvent
     public static void onAttack(net.neoforged.neoforge.event.entity.player.AttackEntityEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && inDuel(p)) e.setCanceled(true);
+        if (e.getEntity() instanceof ServerPlayer p && shielded(p)) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void onUseBlock(PlayerInteractEvent.RightClickBlock e) {
-        if (e.getEntity() instanceof ServerPlayer p && inDuel(p)) e.setCanceled(true);
+        if (e.getEntity() instanceof ServerPlayer p && shielded(p)) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void onUseItem(PlayerInteractEvent.RightClickItem e) {
-        if (e.getEntity() instanceof ServerPlayer p && inDuel(p)) e.setCanceled(true);
+        if (e.getEntity() instanceof ServerPlayer p && shielded(p)) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void onHitBlock(PlayerInteractEvent.LeftClickBlock e) {
-        if (e.getEntity() instanceof ServerPlayer p && inDuel(p)) e.setCanceled(true);
+        if (e.getEntity() instanceof ServerPlayer p && shielded(p)) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void onUseEntitySpecific(PlayerInteractEvent.EntityInteractSpecific e) {
-        if (e.getEntity() instanceof ServerPlayer p && inDuel(p)) e.setCanceled(true);
+        if (e.getEntity() instanceof ServerPlayer p && shielded(p)) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void onBreak(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e) {
-        if (e.getPlayer() instanceof ServerPlayer p && inDuel(p)) e.setCanceled(true);
+        if (e.getPlayer() instanceof ServerPlayer p && shielded(p)) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void onTravel(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && inDuel(p)) e.setCanceled(true);
+        if (e.getEntity() instanceof ServerPlayer p && shielded(p)) e.setCanceled(true);
     }
 
     /** A stake still in escrow with no duel running: the server stopped mid-duel. Not the player's fault: all of it back. */
@@ -424,12 +427,12 @@ public final class RhythmDuels {
 
     @SubscribeEvent
     public static void onDamage(LivingIncomingDamageEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && inDuel(p)) e.setCanceled(true);
+        if (e.getEntity() instanceof ServerPlayer p && shielded(p)) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void onTarget(LivingChangeTargetEvent e) {
-        if (e.getNewAboutToBeSetTarget() instanceof ServerPlayer p && inDuel(p)) e.setCanceled(true);
+        if (e.getNewAboutToBeSetTarget() instanceof ServerPlayer p && shielded(p)) e.setCanceled(true);
     }
 
     @SubscribeEvent

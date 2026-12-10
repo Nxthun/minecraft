@@ -266,7 +266,8 @@ public final class RhythmScreen extends Screen {
         if (!hudWasHidden) Minecraft.getInstance().options.hideGui = false;
         if (audio != null) { audio.close(); audio = null; }
         else if (decoding != null) decoding.thenAccept(RhythmAudio::close);   // close() is idempotent; before upload it only frees memory
-        if (state == State.PLAYING || state == State.LOADING) RhythmNet.sendToServer(new RhythmNet.End(session, RhythmNet.End.INTERRUPTED));
+        if ((state == State.PLAYING || state == State.LOADING) && Minecraft.getInstance().getConnection() != null)
+            RhythmNet.sendToServer(new RhythmNet.End(session, RhythmNet.End.INTERRUPTED));
     }
 
     void result(boolean won, List<String> lines) {
