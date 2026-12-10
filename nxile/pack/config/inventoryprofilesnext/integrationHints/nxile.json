@@ -3,5 +3,10 @@
         "ignore": true,
         "playerSideOnly": true,
         "force": false
+    },
+    "dev.nxile.client.duel.AnteScreen": {
+        "ignore": true,
+        "playerSideOnly": true,
+        "force": false
     }
 }

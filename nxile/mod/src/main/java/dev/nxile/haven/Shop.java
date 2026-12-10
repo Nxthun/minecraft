@@ -155,6 +155,12 @@ public final class Shop {
         }
     }
 
+    /** The list's base price for one of s (no treasury factor, no daily step); 0 when the shop doesn't buy it. */
+    public static long basePrice(ItemStack s) {
+        Entry e = entryFor(s);
+        return e == null ? 0 : e.price;
+    }
+
     static Entry entryFor(ItemStack s) {
         if (s.isEmpty() || Banners.boundTo(s) != null) return null;
         for (Entry e : ENTRIES) if (e.matches(s)) return e.price > 0 ? e : null;   // a price-0 entry is an exception to a later tag

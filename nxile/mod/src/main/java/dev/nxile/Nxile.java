@@ -41,6 +41,7 @@ public final class Nxile {
         modBus.addListener(dev.nxile.phone.PhoneNet::register);
         dev.nxile.trade.Trades.init(modBus);
         modBus.addListener(dev.nxile.pet.PetNet::register);
+        dev.nxile.duel.RhythmDuels.init(modBus);
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> { AttributeCaps.apply(); UltimineGate.install(); }));
         LOG.info("Nxile loaded");
     }

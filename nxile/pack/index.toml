@@ -94,7 +94,7 @@ hash = "a62fb0e3872247c060c9f29cbb4a635b205fec8cdd71c59c2aac632c28401d56"
 
 [[files]]
 file = "config/inventoryprofilesnext/integrationHints/nxile.json"
-hash = "80502221e3679690f57a459e8cea8b76ce07e866638d1034cb6bf4effe4555e0"
+hash = "1ea9d53ad4085acafd26e2506a548a3d3dedb1d890b9e95fc3200d58f38662c9"
 
 [[files]]
 file = "config/inventoryprofilesnext/inventoryprofiles.json"
@@ -963,7 +963,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "1689a2eee4b9b9dff3d9878fd0e7182134893a820e08c2f419662abe7354dfcb"
+hash = "1d05f9cc41b1d9df4acb57cac5f81f2266aed1b549a1d12816d195e86cb7721c"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"
