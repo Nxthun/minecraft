@@ -18,6 +18,8 @@ public final class PhoneState {
     public record Thread(String name, boolean online, int unread, String last, long at) {}
     public record Msg(boolean mine, long at, long read, String text) {}
     public record TitleRow(String id, String label) {}
+    /** kind: owe, owed, lent, borrowed. */
+    public record LedgerRow(String kind, String who, String what, long secondsLeft, long at) {}
 
     public static final int MAX_NOTES = 50;
 
@@ -26,6 +28,7 @@ public final class PhoneState {
     public static boolean claimed;
     public static String equipped = "";
     public static List<TitleRow> titles = List.of();
+    public static List<LedgerRow> ledger = List.of();
     public static List<Thread> threads = List.of();
     public static String threadWith = "";
     public static boolean threadOnline;
@@ -40,7 +43,14 @@ public final class PhoneState {
         try {
             switch (kind) {
                 case PhoneNet.NOTIFY -> note(new Note(Integer.parseInt(s.get(0)), Integer.parseInt(s.get(1)), s.get(2), s.get(3), Long.parseLong(s.get(4))));
-                case PhoneNet.BANK -> { balance = Long.parseLong(s.get(0)); streak = Integer.parseInt(s.get(1)); claimed = "1".equals(s.get(2)); }
+                case PhoneNet.BANK -> {
+                    balance = Long.parseLong(s.get(0)); streak = Integer.parseInt(s.get(1)); claimed = "1".equals(s.get(2));
+                    List<LedgerRow> l = new ArrayList<>();
+                    long now = System.currentTimeMillis();
+                    for (int i = 3; i + 3 < s.size(); i += 4)
+                        l.add(new LedgerRow(s.get(i), s.get(i + 1), s.get(i + 2), s.get(i + 3).isEmpty() ? -1 : Long.parseLong(s.get(i + 3)), now));
+                    ledger = l;
+                }
                 case PhoneNet.TITLES -> {
                     equipped = s.get(0);
                     List<TitleRow> t = new ArrayList<>();
@@ -89,7 +99,7 @@ public final class PhoneState {
     }
 
     public static void reset() {
-        balance = -1; streak = 0; claimed = false; equipped = ""; titles = List.of(); threads = List.of();
+        balance = -1; streak = 0; claimed = false; equipped = ""; titles = List.of(); ledger = List.of(); threads = List.of();
         threadWith = ""; msgs = List.of(); notes.clear(); banners.clear(); unseen = 0; viewingThread = false;
     }
 }

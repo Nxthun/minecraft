@@ -70,11 +70,32 @@ public final class Phone {
                 Long.toString(System.currentTimeMillis())));
     }
 
-    /** balance, streak, claimed today (1/0). */
+    /**
+     * balance, streak, claimed today (1/0), then 4 strings per ledger line: kind (owe, owed, lent, borrowed), the other
+     * player, the amount or item, and the seconds left (loans) or "".
+     */
     public static void sendBank(ServerPlayer p) {
         HunterData d = Hunter.data(p);
-        PhoneNet.push(p, PhoneNet.BANK, List.of(Long.toString(Coins.balance(p)), Integer.toString(d.streak),
+        List<String> s = new ArrayList<>(List.of(Long.toString(Coins.balance(p)), Integer.toString(d.streak),
                 d.claimDay == Hunter.today() ? "1" : "0"));
+        var l = dev.nxile.trade.Ledger.get(p.getServer());
+        for (Object[] x : l.debtsOf(p.getUUID())) {
+            boolean owe = x[0].equals(p.getUUID());
+            s.add(owe ? "owe" : "owed");
+            s.add(Mail.nameOf(p.getServer(), (java.util.UUID) (owe ? x[1] : x[0])));
+            s.add(Long.toString((Long) x[2]));
+            s.add("");
+        }
+        long now = System.currentTimeMillis();
+        for (var x : l.loansOf(p.getUUID())) {
+            boolean lent = x.lender.equals(p.getUUID());
+            s.add(lent ? "lent" : "borrowed");
+            s.add(Mail.nameOf(p.getServer(), lent ? x.borrower : x.lender));
+            s.add(x.copy.getHoverName().getString());
+            s.add(Long.toString(Math.max(0, (x.until - now) / 1000)));
+            if (s.size() > 200) break;
+        }
+        PhoneNet.push(p, PhoneNet.BANK, s);
     }
 
     /** equipped id, then id + label pairs of every owned title. */

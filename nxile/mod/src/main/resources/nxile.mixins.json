@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.nxile.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["QioMixin", "ChunkGeneratorMixin", "DisplayAccessor", "FarmBiomeMixin", "FarmRainMixin", "FarmPrecipitationMixin"],
+  "mixins": ["QioMixin", "ChunkGeneratorMixin", "DisplayAccessor", "FarmBiomeMixin", "FarmRainMixin", "FarmPrecipitationMixin", "CraftingLoanMixin"],
   "injectors": { "defaultRequire": 1 }
 }

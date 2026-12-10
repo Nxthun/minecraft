@@ -28,8 +28,16 @@ public final class Coins {
         return p.getData(NxAttachments.WALLET);
     }
 
-    /** Pays {@code amount} into the player's wallet (no coin items are made). Saturates instead of overflowing. */
+    /** Pays {@code amount} of income into the player's wallet (no coin items are made); IOUs take their half first. Saturates instead of overflowing. */
     public static void give(ServerPlayer p, long amount) {
+        if (amount <= 0) return;
+        amount = dev.nxile.trade.Ledger.collect(p, amount);   // an IOU takes half of all income until it is paid
+        long b = balance(p);
+        p.setData(NxAttachments.WALLET, b > Long.MAX_VALUE - amount ? Long.MAX_VALUE : b + amount);
+    }
+
+    /** Puts back Shards that were just taken (not income: IOUs don't apply). */
+    public static void refund(ServerPlayer p, long amount) {
         if (amount <= 0) return;
         long b = balance(p);
         p.setData(NxAttachments.WALLET, b > Long.MAX_VALUE - amount ? Long.MAX_VALUE : b + amount);

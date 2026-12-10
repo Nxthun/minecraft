@@ -1,0 +1,7 @@
+{
+    "dev.nxile.client.trade.TradeScreen": {
+        "ignore": true,
+        "playerSideOnly": true,
+        "force": false
+    }
+}
