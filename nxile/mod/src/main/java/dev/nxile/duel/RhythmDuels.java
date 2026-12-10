@@ -136,6 +136,7 @@ public final class RhythmDuels {
     /** Opens the Ante window (right-click on the boss). */
     static void openAnte(ServerPlayer p) {
         if (shielded(p)) return;
+        if (dev.nxile.divergent.Hunts.hunting(p)) { Chat.warn(p, "Something is hunting you."); return; }
         if (!RhythmNet.can(p)) { Chat.warn(p, "The rhythm duel needs the Nxile client."); return; }
         p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new AnteMenu(id, inv, new SimpleContainer(AnteMenu.STAKE), p, BOSS),
                 Component.literal(BOSS + ": the Ante")), b -> b.writeUtf(BOSS, 64));
@@ -144,7 +145,7 @@ public final class RhythmDuels {
     /** Starts a duel with this stake (already taken out of the player's hands). songId null = a song for their level. */
     static void challenge(ServerPlayer p, List<ItemStack> stake, String songId) {
         Runnable giveBack = () -> { for (ItemStack s : stake) Ledger.stow(p, s); };
-        if (shielded(p) || !RhythmNet.can(p)) { giveBack.run(); return; }
+        if (shielded(p) || !RhythmNet.can(p) || dev.nxile.divergent.Hunts.hunting(p)) { giveBack.run(); return; }
         MinecraftServer srv = p.server;
         RhythmData data = RhythmData.get(srv);
         int level = data.level(p.getUUID());
