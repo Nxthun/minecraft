@@ -34,5 +34,6 @@
   "nxile.chat.text": "%s §8›§r %s",
   "key.nxile.phone": "Open phone",
   "key.nxile.pets": "Pet orders",
-  "key.categories.nxile": "Nxile"
+  "key.categories.nxile": "Nxile",
+  "entity.nxile.divergent": "Divergent"
 }

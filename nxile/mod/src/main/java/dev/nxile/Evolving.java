@@ -92,6 +92,9 @@ public final class Evolving {
         return s;
     }
 
+    /** True for a Hunter's Blade (any stage). */
+    public static boolean isBlade(ItemStack s) { return data(s) != null; }
+
     static CompoundTag data(ItemStack s) {
         CustomData cd = s.get(DataComponents.CUSTOM_DATA);
         if (cd == null) return null;
