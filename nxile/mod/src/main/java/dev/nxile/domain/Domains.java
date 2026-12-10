@@ -63,14 +63,31 @@ public final class Domains {
 
     // ---- saved list ------------------------------------------------------------------------------------------
 
+    /** A guest of a Domain: {@code until} is a wall-clock time in ms (0 = permanent); level is one of the GUEST_* values. */
+    public record Guest(long until, int level) {
+        public boolean valid(long now) { return until == 0 || now < until; }
+    }
+
+    public static final int GUEST_VISIT = 0, GUEST_BUILD = 1, GUEST_CONTAINERS = 2;
+    static final String[] GUEST_LEVELS = {"visit", "build", "containers"};
+
     public static final class Entry {
         public final String name;
         public final int spawnX, spawnZ;
-        Entry(String name, int x, int z) { this.name = name; this.spawnX = x; this.spawnZ = z; }
+        /** The player whose Domain this is; null for op-made test Domains (P0). */
+        public final java.util.UUID owner;
+        /** The trusted list (permanent). */
+        public final Map<java.util.UUID, Guest> guests = new LinkedHashMap<>();
+        /** Timed invites, kept apart so an invite never replaces trust (and the other way round). */
+        public final Map<java.util.UUID, Guest> invites = new LinkedHashMap<>();
+        Entry(String name, int x, int z, java.util.UUID owner) { this.name = name; this.spawnX = x; this.spawnZ = z; this.owner = owner; }
+        Entry(String name, int x, int z) { this(name, x, z, null); }
     }
 
     public static final class Data extends SavedData {
         final Map<String, Entry> domains = new LinkedHashMap<>();
+        /** Off until P3 has moved Rifts, hunts and the rest out of minecraft:overworld: while off, nobody gets a Domain or is redirected. */
+        boolean enabled;
 
         static Data get(MinecraftServer s) {
             return s.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(Data::new, Data::load, null), "nxile_domains");
@@ -78,26 +95,57 @@ public final class Domains {
 
         static Data load(CompoundTag tag, HolderLookup.Provider reg) {
             Data d = new Data();
+            d.enabled = tag.getBoolean("enabled");
             for (Tag t : tag.getList("domains", Tag.TAG_COMPOUND)) {
                 CompoundTag c = (CompoundTag) t;
-                d.domains.put(c.getString("name"), new Entry(c.getString("name"), c.getInt("x"), c.getInt("z")));
+                Entry e = new Entry(c.getString("name"), c.getInt("x"), c.getInt("z"), c.hasUUID("owner") ? c.getUUID("owner") : null);
+                for (Tag gt : c.getList("guests", Tag.TAG_COMPOUND)) {
+                    CompoundTag g = (CompoundTag) gt;
+                    Guest guest = new Guest(g.getLong("until"), g.getInt("level"));
+                    (guest.until() == 0 ? e.guests : e.invites).put(g.getUUID("id"), guest);
+                }
+                d.domains.put(e.name, e);
             }
             return d;
         }
 
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
+            tag.putBoolean("enabled", enabled);
             ListTag l = new ListTag();
             for (Entry e : domains.values()) {
                 CompoundTag c = new CompoundTag();
                 c.putString("name", e.name);
                 c.putInt("x", e.spawnX);
                 c.putInt("z", e.spawnZ);
+                if (e.owner != null) c.putUUID("owner", e.owner);
+                ListTag gl = new ListTag();
+                var all = new java.util.ArrayList<>(e.guests.entrySet());
+                all.addAll(e.invites.entrySet());
+                for (var g : all) {
+                    CompoundTag gc = new CompoundTag();
+                    gc.putUUID("id", g.getKey());
+                    gc.putLong("until", g.getValue().until());
+                    gc.putInt("level", g.getValue().level());
+                    gl.add(gc);
+                }
+                c.put("guests", gl);
                 l.add(c);
             }
             tag.put("domains", l);
             return tag;
         }
+
+        public Entry forOwner(java.util.UUID u) { return domains.get(u.toString()); }
+    }
+
+    public static boolean enabled(MinecraftServer s) { return Data.get(s).enabled; }
+
+    /** The saved entry for a Domain level, or null if the level is not a Domain. */
+    public static Entry entry(MinecraftServer s, ResourceKey<Level> dim) {
+        ResourceLocation id = dim.location();
+        if (!id.getNamespace().equals(Nxile.MODID) || !id.getPath().startsWith("domain/")) return null;
+        return Data.get(s).domains.get(id.getPath().substring("domain/".length()));
     }
 
     // ---- level creation --------------------------------------------------------------------------------------
@@ -187,7 +235,8 @@ public final class Domains {
                         ServerLevel l = c.getSource().getServer().getLevel(key(e.name));
                         b.append(' ').append(e.name).append('@').append(e.spawnX).append(',').append(e.spawnZ)
                                 .append(l == null ? "(closed)" : "(open, border " + (int) l.getWorldBorder().getSize() + " at "
-                                        + (int) l.getWorldBorder().getCenterX() + "," + (int) l.getWorldBorder().getCenterZ() + ")");
+                                        + (int) l.getWorldBorder().getCenterX() + "," + (int) l.getWorldBorder().getCenterZ() + ")")
+                                .append(e.owner == null ? "" : "[player, trusted " + e.guests.size() + ", invites " + e.invites.size() + "]");
                     }
                     String m = b.toString();
                     Nxile.LOG.info("[domain] {}", m);
@@ -241,6 +290,7 @@ public final class Domains {
         Entry e = Data.get(c.getSource().getServer()).domains.get(StringArgumentType.getString(c, "name"));
         LevelChunk ch = l.getChunk(e.spawnX >> 4, e.spawnZ >> 4);
         int y = ch.getHeight(Heightmap.Types.MOTION_BLOCKING, e.spawnX & 15, e.spawnZ & 15) + 1;
+        DomainAccess.PASS.put(p.getUUID(), l.dimension());   // an op move: allowed in until the player leaves that level
         p.teleportTo(l, e.spawnX + 0.5, y, e.spawnZ + 0.5, p.getYRot(), p.getXRot());
         String m = "tp " + p.getGameProfile().getName() + " to " + l.dimension().location() + " " + e.spawnX + " " + y + " " + e.spawnZ;
         Nxile.LOG.info("[domain] {}", m);

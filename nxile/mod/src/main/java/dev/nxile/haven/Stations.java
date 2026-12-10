@@ -193,9 +193,14 @@ public final class Stations {
     /** Back to the last overworld spot, or (sneaking, or never been out) a random spot 500-1000 blocks from spawn. */
     static void wilds(ServerPlayer p, boolean random) {
         MinecraftServer server = p.getServer();
+        if (dev.nxile.domain.Domains.enabled(server)) {   // Domains P1: the wild portal is the Domain gate (random spots in a Domain: P3)
+            dev.nxile.domain.DomainAccess.goHome(p);
+            return;
+        }
         ServerLevel ow = server.overworld();
         CompoundTag f = p.getData(NxAttachments.FLAGS);
-        if (!random && f.contains("back_x")) {
+        // a back spot saved in a Domain (Domains since switched off) is not an overworld spot
+        if (!random && f.contains("back_x") && (!f.contains("back_dim") || f.getString("back_dim").equals("minecraft:overworld"))) {
             p.teleportTo(ow, f.getDouble("back_x"), f.getDouble("back_y"), f.getDouble("back_z"), p.getYRot(), 0f);
             return;
         }

@@ -366,8 +366,11 @@ public final class Haven extends SavedData {
 
     /** Remembers the overworld spot for "To the Wilds" before any trip to the Haven or the farm realm. */
     public static void saveBack(ServerPlayer p) {
-        if (p.level().dimension() != Level.OVERWORLD) return;
+        var own = p.getServer() == null ? null : dev.nxile.domain.Domains.entry(p.getServer(), p.level().dimension());
+        boolean inOwnDomain = own != null && p.getUUID().equals(own.owner);
+        if (p.level().dimension() != Level.OVERWORLD && !inOwnDomain) return;
         CompoundTag f = p.getData(NxAttachments.FLAGS);
+        f.putString("back_dim", p.level().dimension().location().toString());
         f.putDouble("back_x", p.getX());
         f.putDouble("back_y", p.getY());
         f.putDouble("back_z", p.getZ());
