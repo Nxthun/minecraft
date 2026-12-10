@@ -2073,6 +2073,8 @@
 		"These &beyes&r are not just crafted — they are earned. Each step of your adventure, from defeating powerful bosses to completing major story milestones, brings you closer to unlocking the End Portal."
 		""
 		"Only when all&e 12&r Eyes are &acollected&r will the final path &bopen&r."
+		""
+		"&6To find the portal:&r throw any of these eyes, like an Eye of Ender. It flies toward the nearest stronghold and always comes back down: an eye never breaks."
 	]
 	quest.1AF2481AB26B4EE7.quest_subtitle: "Read This First!"
 	quest.1AF2481AB26B4EE7.title: "&eEyes &dOf &cThe &9End"
@@ -7909,7 +7911,7 @@
 	quest.6677A1EA8675283A.quest_subtitle: "Refine the deadly venom of the Ice Spider"
 	quest.667FEFEDEE689AF0.quest_desc: ["&aObtain&r a Tackle Box from Aquaculture 2. This fishing loot container can be found while fishing and contains &bvarious&r fishing-related items, including &bequipment&r and useful resources for anglers."]
 	quest.667FEFEDEE689AF0.quest_subtitle: "A fisherman's collection of tools"
-	quest.6691D3606189D3DA.quest_desc: ["&aDefeat&r the Infernal Dragon, the final boss of the Bosses’Rise chapter. This &bbattle&r tests all skills acquired throughout progression — combat mastery, mobility, and survival under extreme pressure. Upon victory, the player obtains the &aOld Eye&r, a key artifact &brequired&r to unlock access to the End dimension."]
+	quest.6691D3606189D3DA.quest_desc: ["&aDefeat&r the Infernal Dragon, the final boss of the Bosses’Rise chapter. This &bbattle&r tests all skills acquired throughout progression — combat mastery, mobility, and survival under extreme pressure. Upon victory, the player obtains the &aRogue Eye&r, a key artifact &brequired&r to unlock access to the End dimension."]
 	quest.6691D3606189D3DA.quest_subtitle: "The Journey Continues"
 	quest.6691D3606189D3DA.title: "&l&aInfernal Dragon"
 	quest.66964C84F5EE3262.quest_desc: [
