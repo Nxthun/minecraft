@@ -7,7 +7,7 @@
 # Ports 25941 (game) 25942 (rcon), 127.0.0.1 only. Stops only PIDs it recorded itself.
 set -u
 D=~/nxile-domains; TOOLS=$D/tools; O=minecraft:overworld; P=DomTest
-SEEDS=(x 20261210 8675309 4815162342)
+SEEDS=(x 20261210 8675309 4815162342 20261210 20261210)   # 4, 5: world-gen freeze fix checks (wgfix), seed 1 again
 export NX_NEOFORGE=21.1.268 NX_DISPLAY=81 NX_LCLIENT=$D/lclient ALSOFT_DRIVERS=null
 NICE="nice -n 19 ionice -c3"
 log(){ echo "[$(date +%T)] $*"; }
@@ -31,7 +31,7 @@ down(){
   rm -f $D/server.pid; log "down"; }
 
 up(){ # V n
-  V=$1; N=$2; SRV=$D/srv$V; W=w$N; OUT=$D/out/$V$N; mkdir -p $OUT
+  V=$1; N=$2; SRV=$D/srv$V; W=w$N; OUT=$D/out/${OUTPFX:-}$V$N; mkdir -p $OUT
   if ss -ltn | grep -qE ':(25941|25942) '; then log "port 25941/25942 busy: not starting"; return 3; fi
   cd $SRV
   echo eula=true > eula.txt
@@ -203,6 +203,17 @@ shotsonly) # existing world: (re)map offline, boot, client shots, stop (pregen n
   up $V $N || exit $?
   client_variant $V; shots || CL stop >/dev/null 2>&1
   down; log "=== shots $V$N finished";;
+wgfix) # world-gen freeze fix (Dec 10): A, world N (4 = fixed pack, 5 = Lithostitched as is; 1 = the prototype world, scan only),
+       # no prototype workaround datapack. srvA/kubejs/data/regions_unexplored (the fix overrides) is set up by the caller.
+  V=A; N=$2; export NOFIX=1 OUTPFX=wgfix-
+  log "=== wgfix A$N"
+  up A $N || exit $?
+  R "nxile wgaudit" > $OUT/wgaudit.txt; cat $OUT/wgaudit.txt
+  if [ "${3:-}" != scanonly ]; then pregen || true; fi
+  [ "${STALLED:-0}" = 1 ] || { R "nxile wgaudit scan 480" > $OUT/wgscan.txt; cat $OUT/wgscan.txt; }
+  [ "${STALLED:-0}" = 1 ] || { R "nxile wgaudit" > $OUT/wgaudit-after.txt; cat $OUT/wgaudit-after.txt; }
+  down; collect
+  log "=== wgfix A$N finished";;
 down) down;;
-*) echo "usage: domains_run.sh world A|B 1|2|3 [shots] | down"; exit 1;;
+*) echo "usage: domains_run.sh world A|B 1|2|3 [shots] | wgfix 1|4|5 [scanonly] | down"; exit 1;;
 esac

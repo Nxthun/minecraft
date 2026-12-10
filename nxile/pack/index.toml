@@ -157,6 +157,38 @@ file = "config/yigd.json"
 hash = "2e77978f3ca3fe2fc573a1a682b4e4e93200abbf08bacf71638b4a104f78831e"
 
 [[files]]
+file = "kubejs/data/regions_unexplored/worldgen/placed_feature/patch/ash_vents_inferno.json"
+hash = "1d0fe42af2493366deed7af585df38a76a6d3e4e7070936885024c3f1a5c0056"
+
+[[files]]
+file = "kubejs/data/regions_unexplored/worldgen/placed_feature/patch/cave_bioshrooms.json"
+hash = "dcfd57c17f9dbbc83877fcf01fbed085b2cc31d03101b3f11fe89d5163adb9d3"
+
+[[files]]
+file = "kubejs/data/regions_unexplored/worldgen/placed_feature/patch/dropleaf.json"
+hash = "41edc19a67e53ad9dbb7599441473c3be8c583c1e183331029595cf19354cabd"
+
+[[files]]
+file = "kubejs/data/regions_unexplored/worldgen/placed_feature/patch/prismarite_cluster.json"
+hash = "6015fcbacde0eb760c76be1f86dcdd976bb23e0d259311d181ab166d9db6190c"
+
+[[files]]
+file = "kubejs/data/regions_unexplored/worldgen/placed_feature/patch/redstone_bud.json"
+hash = "96054aa2111fda11ec6fe09757c1066d4672920b3b1d6947dd4ccc5f8b7905ff"
+
+[[files]]
+file = "kubejs/data/regions_unexplored/worldgen/placed_feature/patch/redstone_bulb.json"
+hash = "bb0f32aa760d59df3ac13153ed06c295a363f9a5864f93d58302f67c8c186081"
+
+[[files]]
+file = "kubejs/data/regions_unexplored/worldgen/placed_feature/special/lava_fall.json"
+hash = "060764a87b9d899ea9d18bb0addfcfb309795a29e2f7ddb7f6a44ae5dd42a321"
+
+[[files]]
+file = "kubejs/data/regions_unexplored/worldgen/placed_feature/special/overworld_lava_delta.json"
+hash = "c3fd315542d4ac568ccc6fa4dda1ed57e2aef77e6f3bd753c0fd88680ea837cf"
+
+[[files]]
 file = "kubejs/data/relics/loot_modifiers/relic_loot.json"
 hash = "ade07e2bb8cd44415018a10d279947d94411d9ea7eae6d9daad7f8e335837dec"
 
@@ -963,7 +995,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "e198ec7401f8eeebf9a67b24fe5a4e45c3c919c5a0b7d48a30915cc51d819914"
+hash = "972762db8981a366786464502cb3d6b0a57d032810068b4eeee79a2535d04610"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"

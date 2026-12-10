@@ -43,6 +43,7 @@ public final class Nxile {
         modBus.addListener(dev.nxile.pet.PetNet::register);
         dev.nxile.duel.RhythmDuels.init(modBus);
         dev.nxile.divergent.SwipeDuels.init(modBus);
+        dev.nxile.worldgen.SafeInStructure.init(modBus);
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> { AttributeCaps.apply(); UltimineGate.install(); }));
         LOG.info("Nxile loaded");
     }
