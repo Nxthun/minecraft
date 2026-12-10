@@ -63,3 +63,4 @@ key_framedblocks.key.update_cull:key.keyboard.unknown
 key_key.shouldersurfing.adjust_camera_in:key.keyboard.unknown
 key_key.shouldersurfing.adjust_camera_out:key.keyboard.unknown
 key_key.twilightforest.item_display_map_cycle:key.keyboard.end
+key_gui.xaero_minimap_settings:key.keyboard.unknown

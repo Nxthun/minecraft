@@ -26,5 +26,9 @@ public final class NxAttachments {
     public static final Supplier<AttachmentType<Long>> WALLET = REG.register("wallet",
             () -> AttachmentType.builder(() -> 0L).serialize(com.mojang.serialization.Codec.LONG).copyOnDeath().build());
 
+    /** Pet and mount orders (follow/stay/wander, stance). Only on mobs a player has ordered; saved with the mob. */
+    public static final Supplier<AttachmentType<dev.nxile.pet.PetOrders>> PET_ORDERS = REG.register("pet_orders",
+            () -> AttachmentType.builder(() -> dev.nxile.pet.PetOrders.DEFAULT).serialize(dev.nxile.pet.PetOrders.CODEC).build());
+
     private NxAttachments() {}
 }

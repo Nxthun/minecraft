@@ -10,7 +10,7 @@ hash = "85fc5d3da0d50d0106dc6e6e44eca0e83dc1106e962e12518e75339929c2e185"
 
 [[files]]
 file = "config/defaultoptions/keybindings.txt"
-hash = "e71726486ae3059c6b4250ff071c882156aa0794beb5d3a93dcf67a05a7d93da"
+hash = "e2b6263d4529a1653371707fb2a1740ed94415e3aa3c019606bdd3ce030fe841"
 
 [[files]]
 file = "config/defaultoptions/options.txt"
@@ -963,7 +963,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "b1eae57d04fff3a65b6691e2f6e46a8c07a2628b8432de2756c159d15ff43666"
+hash = "1689a2eee4b9b9dff3d9878fd0e7182134893a820e08c2f419662abe7354dfcb"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"
