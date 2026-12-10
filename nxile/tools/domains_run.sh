@@ -279,6 +279,117 @@ p0persist) # P0: a block placed in Domain b survives a restart (chunk saved and 
   { R "nxile domain list"; sleep 10
     R "execute in $DB if block 50000 250 50000 minecraft:gold_block" "execute in $DB run forceload remove all"; } 2>&1 | tee -a $OUT/p0-persist.txt
   down; log "=== p0persist finished";;
+p1) # Domains P1 on world A6 with a non-op survival client and an offline owner "$OWN": see each "##" step in out/p1-A6/p1.txt
+  V=A; N=6; export NOFIX=1 OUTPFX=p1-; OWN=Zq9xNoAcct7
+  up A 6 || exit $?
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  BOB=nxile:domain/$(ou $OWN); F=$OUT/p1.txt; : > $F
+  t(){ echo "## $*" | tee -a $F; }
+  who(){ sleep ${1:-3}; R "nxile domain who $P" | tee -a $F; }
+  t "0 setup: enable, the owner's Domain at 100000 0"
+  R "deop $P" "nxile domain enable" "nxile domain assign $OWN 100000 0" "nxile domain unguest $OWN $P" "gamerule doImmediateRespawn true" "gamerule keepInventory true" | tee -a $F   # earlier modes may leave the client a guest
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-p1.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-p1.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-p1.txt 2>&1; then
+    R "gamemode survival $P" "time set 6000" "weather clear" > /dev/null
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    t "1 first login: the player's own Domain is made"; who 1
+    t "2 a move into minecraft:overworld lands in the own Domain"; R "execute in $O run tp $P 100 120 100" >/dev/null; who
+    t "3 travel guard: console tp into the owner's Domain is stopped"; R "execute in $BOB run tp $P 100000 200 0" | tee -a $F; who
+    t "4 visit without an invite (from the Nexus) is refused"; R "execute as $P run hub" >/dev/null; sleep 4; R "execute as $P run domain visit $OWN" >/dev/null; who 2
+    CL screenshot $OUT/p1-refused.png >/dev/null
+    t "5 invited (visit level): the visit works"; R "nxile domain guest $OWN $P 0 visit" | tee -a $F; R "execute as $P run domain visit $OWN" >/dev/null; who
+    t "6 a visit-level guest cannot break a block (expect: Test passed = dirt still there)"
+    R "execute in $BOB run setblock 100000 199 0 minecraft:barrier" "execute in $BOB run setblock 100000 200 0 minecraft:dirt" "execute in $BOB run tp $P 100000.5 201 0.5 0 90" >/dev/null
+    sleep 4; CL click 640 360 --no-move --hold 2.5 >/dev/null; sleep 1; R "execute in $BOB if block 100000 200 0 minecraft:dirt" | tee -a $F
+    t "7 a visit-level guest cannot open a chest (screenshot p1-chest-visit.png: no chest screen)"
+    R "execute in $BOB run setblock 100000 200 0 minecraft:chest" >/dev/null; sleep 1; CL click 640 360 --no-move --button right >/dev/null; sleep 2
+    CL screenshot $OUT/p1-chest-visit.png >/dev/null; CL key Escape >/dev/null
+    t "8 containers level: the chest opens (p1-chest-full.png) and the guest can break (expect: Test passed = air)"
+    R "nxile domain guest $OWN $P 0 containers" | tee -a $F; sleep 1; CL click 640 360 --no-move --button right >/dev/null; sleep 2
+    CL screenshot $OUT/p1-chest-full.png >/dev/null; CL key Escape >/dev/null; sleep 1
+    R "execute in $BOB run setblock 100000 200 0 minecraft:dirt" "execute in $BOB run tp $P 100000.5 201 0.5 0 90" >/dev/null; sleep 2
+    CL click 640 360 --no-move --hold 0.2 >/dev/null; sleep 1; CL click 640 360 --no-move --hold 3 >/dev/null; sleep 1   # first click re-grabs the mouse after the chest screen
+    R "execute in $BOB if block 100000 200 0 minecraft:air" | tee -a $F
+    t "9 removed by the owner (op unguest): sent to the Nexus"; R "nxile domain unguest $OWN $P" | tee -a $F; who
+    t "10 a 1-minute invite ends while inside: sent to the Nexus"; R "nxile domain guest $OWN $P 1 visit" | tee -a $F
+    R "execute as $P run domain visit $OWN" >/dev/null; who 2
+    R "execute in $BOB run setblock 100000 199 0 minecraft:barrier" "execute in $BOB run setblock 100000 200 0 minecraft:dirt" "execute in $BOB run tp $P 100000.5 201 0.5 0 90" >/dev/null
+    sleep 70; who 1
+    t "11 Domain gate from the Nexus returns to where the player left their Domain"
+    R "nxile domain home $P" | tee -a $F; R "execute as $P at $P run tp $P ~37 ~ ~11" >/dev/null; who 2
+    R "execute as $P run hub" >/dev/null; sleep 3; R "execute as $P run domain home" >/dev/null; who
+    t "12 death with the respawn point set in minecraft:overworld: respawn in the own Domain"
+    R "execute in $O run spawnpoint $P 0 100 0" "kill $P" | tee -a $F; who 6
+    CL screenshot $OUT/p1-home.png >/dev/null
+    R "nxile domain guest $OWN $P 0 build" | tee -a $F
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  down; cp $SRV/logs/latest.log $OUT/server-p1-run1.log
+  t "13 after a restart: both player Domains and the owner's trusted guest are still there"
+  up A 6 || exit $?; R "nxile domain list" | tee -a $F; down
+  log "=== p1 finished";;
+p1fix) # review fixes on world A6, run once per jar (TAG=before|after): bucket as a visit guest, invite vs trust, op tp of a non-guest
+  V=A; N=6; export NOFIX=1 OUTPFX=p1-; OWN=Zq9xNoAcct7
+  up A 6 || exit $?
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  BOBU=${BOBU_OVERRIDE:-$(ou $OWN)}; BOB=nxile:domain/$BOBU; F=$OUT/p1fix-$TAG.txt; : > $F   # the pre-fix jar resolved the name differently
+  t(){ echo "## $*" | tee -a $F; }
+  R "deop $P" "nxile domain enable" "nxile domain assign $OWN 100000 0" "nxile domain unguest $OWN $P" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-p1fix.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-p1fix.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-p1fix.txt 2>&1; then
+    R "gamemode survival $P" "time set 6000" > /dev/null; sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    t "A a visit-level guest pours a lava bucket (pass: no lava at 100000 201 0)"
+    R "execute as $P run hub" >/dev/null; sleep 3; R "nxile domain guest $OWN $P 0 visit" >/dev/null; R "execute as $P run domain visit $OWN" >/dev/null; sleep 3
+    R "execute in $BOB run setblock 100000 199 0 minecraft:barrier" "execute in $BOB run setblock 100000 200 0 minecraft:dirt" "execute in $BOB run setblock 100002 201 0 minecraft:air" \
+      "execute in $BOB run tp $P 100000.5 201 0.5 0 90" "item replace entity $P weapon.mainhand with minecraft:lava_bucket" >/dev/null
+    sleep 3; CL click 640 360 --no-move --button right >/dev/null; sleep 2
+    R "execute in $BOB unless block 100000 201 0 minecraft:lava" | tee -a $F
+    R "execute in $BOB run fill 99997 200 -3 100003 203 3 minecraft:air replace minecraft:lava" "item replace entity $P weapon.mainhand with minecraft:air" >/dev/null
+    t "A2 control, build level with the same clicks: lava placed (Test passed), then the dirt broken (Test passed)"
+    R "nxile domain guest $OWN $P 0 build" "effect give $P minecraft:fire_resistance 120" "execute in $BOB run setblock 100000 200 0 minecraft:dirt" "execute in $BOB run tp $P 100000.5 201 0.5 0 90" \
+      "item replace entity $P weapon.mainhand with minecraft:lava_bucket" >/dev/null
+    sleep 2; CL click 640 360 --no-move --button right >/dev/null; sleep 1; R "execute in $BOB if block 100000 201 0 minecraft:lava" | tee -a $F
+    R "execute in $BOB run fill 99997 200 -3 100003 203 3 minecraft:air replace minecraft:lava" "item replace entity $P weapon.mainhand with minecraft:air" \
+      "execute in $BOB run setblock 100000 200 0 minecraft:dirt" "execute in $BOB run tp $P 100000.5 201 0.5 0 90" "extinguish $P" "effect give $P minecraft:instant_health 1 5" >/dev/null
+    sleep 2; CL click 640 360 --no-move --hold 3 >/dev/null; sleep 1; R "execute in $BOB if block 100000 200 0 minecraft:air" | tee -a $F
+    t "B trusted (containers) plus a 1-minute invite: both kept (pass: trusted 1, invites 1), still inside after the invite ends"
+    R "nxile domain guest $OWN $P 0 containers" "nxile domain guest $OWN $P 1 visit" >/dev/null; R "nxile domain list" | tee -a $F
+    sleep 70; R "nxile domain who $P" | tee -a $F
+    t "C op tp of a non-guest stays (pass: still in the owner's Domain after 8 s)"
+    R "nxile domain unguest $OWN $P" >/dev/null; sleep 3; R "nxile domain tp $BOBU $P" | tee -a $F; sleep 25; R "nxile domain who $P" | tee -a $F
+    t "D first visit to a never-generated Domain spawn (pass: no new Can't-keep-up line, player arrives)"
+    FRESH=Zq9xFresh$TAG; FX=$([ "$TAG" = before ] && echo 150000 || echo 200000)
+    R "nxile domain unguest $OWN $P" "execute as $P run hub" >/dev/null; sleep 3
+    R "nxile domain assign $FRESH $FX 0" "nxile domain guest $FRESH $P 0 visit" | tee -a $F
+    N0=$(grep -c "Can't keep up" $SRV/logs/latest.log); R "execute as $P run domain visit $FRESH" >/dev/null; sleep 25
+    N1=$(grep -c "Can't keep up" $SRV/logs/latest.log); echo "new Can't-keep-up lines: $((N1-N0))" | tee -a $F; R "nxile domain who $P" | tee -a $F
+    grep -a "Can't keep up" $SRV/logs/latest.log | tail -$((N1-N0)) | cut -c1-160 | tee -a $F
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  down; log "=== p1fix $TAG finished";;
+p1fix2) # second review's fixes on world A6, per jar (TAG=before|after): op-move allowance after a death, invite of a never-joined name, a visit guest's arrow
+  V=A; N=6; export NOFIX=1 OUTPFX=p1-; OWN=Zq9xNoAcct7
+  up A 6 || exit $?
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  ia(){ python3 -c 'import uuid,sys;v=uuid.UUID(sys.argv[1]).int;print(",".join(str(((v>>(96-32*i))&0xffffffff)-(1<<32 if (v>>(96-32*i))&0x80000000 else 0)) for i in range(4)))' "$1"; }
+  BOBU=$(ou $OWN); BOB=nxile:domain/$BOBU; F=$OUT/p1fix2-$TAG.txt; : > $F
+  t(){ echo "## $*" | tee -a $F; }
+  R "deop $P" "nxile domain enable" "nxile domain unguest $OWN $P" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-p1fix2.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-p1fix2.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-p1fix2.txt 2>&1; then
+    R "gamemode survival $P" "time set 6000" "gamerule doImmediateRespawn true" "gamerule keepInventory true" > /dev/null; sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    t "E op tp of a non-guest, then death: no visit afterwards (pass: in nxile:haven)"
+    R "nxile domain tp $BOBU $P" >/dev/null; sleep 25; R "kill $P" >/dev/null; sleep 6; R "execute as $P run hub" >/dev/null; sleep 3
+    R "execute as $P run domain visit $OWN" >/dev/null; sleep 8; R "nxile domain who $P" | tee -a $F
+    t "F invite of a name that never joined, wrong case (pass: 0 invite lines)"
+    N0=$(grep -c "\[domain\] zq9xnobody invited" $SRV/logs/latest.log); R "execute as $P run domain invite zq9xnobody" >/dev/null; sleep 1
+    echo "invite lines: $(( $(grep -c "\[domain\] zq9xnobody invited" $SRV/logs/latest.log) - N0 ))" | tee -a $F
+    t "G a visit guest's arrow at the owner's cow (pass: Health 10.0)"
+    R "execute as $P run hub" >/dev/null; sleep 2; R "nxile domain guest $OWN $P 0 visit" >/dev/null; R "execute as $P run domain visit $OWN" >/dev/null; sleep 4
+    R "execute in $BOB run setblock 100000 199 0 minecraft:barrier" "execute in $BOB run tp $P 100000.5 200 0.5 0 0" "execute in $BOB run kill @e[type=cow,tag=p1t]" \
+      "execute in $BOB run summon cow 100006.5 201 0.5 {NoAI:1b,NoGravity:1b,Tags:[\"p1t\"]}" >/dev/null; sleep 1
+    R "execute in $BOB run summon arrow 100002.5 201.4 0.5 {Motion:[2.0d,0.0d,0.0d],NoGravity:1b,Owner:[I;$(ia $(ou $P))]}" >/dev/null; sleep 3
+    R "execute in $BOB run data get entity @e[type=cow,tag=p1t,limit=1] Health" | tee -a $F
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  down; log "=== p1fix2 $TAG finished";;
 p0border) # P0: a client in Domain b sees the Domain's border (west edge x 40000), not the overworld's. TAG names the shot.
   V=A; N=6; export NOFIX=1 OUTPFX=p0-; DB=nxile:domain/b
   up A 6 || exit $?

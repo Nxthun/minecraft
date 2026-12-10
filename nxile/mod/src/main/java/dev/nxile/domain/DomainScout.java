@@ -41,28 +41,34 @@ final class DomainScout {
         String what = want.asPrintable();
         CompletableFuture.runAsync(() -> {
             long t0 = System.nanoTime();
-            int samples = 0;
-            String found = null;
-            int qy = QuartPos.fromBlock(Y);
-            outer:
-            for (int ring = 0; ring * STEP <= radius; ring++) {
-                for (int i = -ring; i <= ring; i++) for (int j = -ring; j <= ring; j++) {
-                    if (Math.max(Math.abs(i), Math.abs(j)) != ring) continue;   // ring edge only
-                    int x = e.spawnX + i * STEP, z = e.spawnZ + j * STEP;
-                    samples++;
-                    var b = source.getNoiseBiome(QuartPos.fromBlock(x), qy, QuartPos.fromBlock(z), sampler);
-                    if (want.test(b)) {
-                        found = x + " " + z + " " + Domains.biomeName(b) + " (" + (int) Math.hypot(x - e.spawnX, z - e.spawnZ) + " blocks)";
-                        break outer;
-                    }
-                }
-            }
+            Hit h = find(source, sampler, e.spawnX, e.spawnZ, radius, want);
+            String found = h.biome() == null ? null
+                    : h.x() + " " + h.z() + " " + Domains.biomeName(h.biome()) + " (" + (int) Math.hypot(h.x() - e.spawnX, h.z() - e.spawnZ) + " blocks)";
             long ms = (System.nanoTime() - t0) / 1_000_000;
             String msg = "scout " + what + " in " + l.dimension().location() + ": " + (found == null ? "none within " + radius : found)
-                    + ", " + samples + " samples, " + ms + " ms on " + Thread.currentThread().getName();
+                    + ", " + h.samples() + " samples, " + ms + " ms on " + Thread.currentThread().getName();
             Nxile.LOG.info("[domain] {}", msg);
             server.execute(() -> src.sendSuccess(() -> Component.literal(msg), false));
         }, Util.backgroundExecutor());
         return 1;
+    }
+
+    /** Result of a ring search: biome is null when nothing matched within the radius. */
+    record Hit(int x, int z, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome, int samples) {}
+
+    /** Nearest sample (square rings every STEP blocks from cx/cz, at y 64) whose biome passes the test. Safe off the server thread. */
+    static Hit find(BiomeSource source, Climate.Sampler sampler, int cx, int cz, int radius,
+                    java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> want) {
+        int samples = 0, qy = QuartPos.fromBlock(Y);
+        for (int ring = 0; ring * STEP <= radius; ring++) {
+            for (int i = -ring; i <= ring; i++) for (int j = -ring; j <= ring; j++) {
+                if (Math.max(Math.abs(i), Math.abs(j)) != ring) continue;   // ring edge only
+                int x = cx + i * STEP, z = cz + j * STEP;
+                samples++;
+                var b = source.getNoiseBiome(QuartPos.fromBlock(x), qy, QuartPos.fromBlock(z), sampler);
+                if (want.test(b)) return new Hit(x, z, b, samples);
+            }
+        }
+        return new Hit(cx, cz, null, samples);
     }
 }
