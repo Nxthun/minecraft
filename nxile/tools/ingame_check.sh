@@ -5,7 +5,7 @@
 # Everything else is driven with rcon.py and client_linux.py between up and down.
 set -u
 T=~/nxile-test; S=$T/server; C=$T/lclient
-export NX_NEOFORGE=21.1.268 NX_DISPLAY=79
+export NX_NEOFORGE=21.1.268 NX_DISPLAY=79 ALSOFT_DRIVERS=null   # no sound card here: OpenAL Soft null output still plays and keeps time
 CL="python3 $C/client_linux.py"
 log(){ echo "[$(date +%T)] $*"; }
 
