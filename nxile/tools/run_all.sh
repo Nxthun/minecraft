@@ -30,4 +30,5 @@ echo "## loot weights (relics and RPG gear thinned in chests, boss loot kept)"; 
 echo "## Better Combat coverage (every melee weapon has attributes)"; bash weapon_tests.sh > weapon.log 2>&1; clean weapon.log | grep -v "^PASS"; echo "weapon PASS: $(grep -c ^PASS weapon.log)"
 echo "## hostile density (night, near the vanilla cap)"; bash spawn_tests.sh > spawn.log 2>&1; clean spawn.log | grep -v -e "^PASS" -e "^INFO spot"; echo "spawn PASS: $(grep -c ^PASS spawn.log)"
 echo "## backups (hourly, 7 days; live speed-up check)"; bash backup_tests.sh > backup.log 2>&1; clean backup.log | grep -v "^PASS"; echo "backup PASS: $(grep -c ^PASS backup.log)"
+echo "## quests (questbook hooks, titles, Reassessment)"; bash quest_tests.sh > quest.log 2>&1; clean quest.log | grep -v "^PASS"; echo "quest PASS: $(grep -c ^PASS quest.log)"
 down; echo "all stopped"
