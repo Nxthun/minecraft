@@ -107,7 +107,7 @@ public final class Mail extends SavedData {
         return Optional.ofNullable(get(s).ids.get(name.toLowerCase(java.util.Locale.ROOT)));
     }
 
-    static String nameOf(MinecraftServer s, UUID id) {
+    public static String nameOf(MinecraftServer s, UUID id) {
         ServerPlayer on = s.getPlayerList().getPlayer(id);
         if (on != null) return on.getGameProfile().getName();
         String n = get(s).names.get(id);

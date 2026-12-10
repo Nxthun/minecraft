@@ -93,6 +93,10 @@ file = "config/ftbultimine-server.snbt"
 hash = "a62fb0e3872247c060c9f29cbb4a635b205fec8cdd71c59c2aac632c28401d56"
 
 [[files]]
+file = "config/inventoryprofilesnext/integrationHints/nxile.json"
+hash = "80502221e3679690f57a459e8cea8b76ce07e866638d1034cb6bf4effe4555e0"
+
+[[files]]
 file = "config/inventoryprofilesnext/inventoryprofiles.json"
 hash = "b07a7d659026de564aca82cf021ca8bd6c11ef463ae48f87f3ab9b4007c7aadf"
 
@@ -959,7 +963,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "faf93cd77cfecf5799ccbba0bd32ef06c48f738629076f724ded520886f8c7e6"
+hash = "b1eae57d04fff3a65b6691e2f6e46a8c07a2628b8432de2756c159d15ff43666"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"

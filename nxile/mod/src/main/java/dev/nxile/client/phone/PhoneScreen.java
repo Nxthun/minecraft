@@ -263,8 +263,17 @@ public final class PhoneScreen extends Screen {
                 if (PhoneState.claimed) r.add(new Row("Daily claim", PhoneDraw.TEXT, "claimed", PhoneDraw.DIM, null));
                 else r.add(new Row("Daily claim", PhoneDraw.TEXT, "Claim", PhoneDraw.SHARD, () -> run("nxile daily")));
                 r.add(new Row("Streak", PhoneDraw.DIM, PhoneState.streak + " day" + (PhoneState.streak == 1 ? "" : "s"), PhoneDraw.TEXT, null));
-                r.add(Row.info("Sell finds at the Nexus bank."));
-                r.add(Row.info("Loans and IOUs come with /trade."));
+                for (PhoneState.LedgerRow l : PhoneState.ledger) {
+                    switch (l.kind()) {
+                        case "owe" -> r.add(new Row(l.who(), PhoneDraw.TEXT, PhoneDraw.shards(Long.parseLong(l.what())), 0xFFFFC46B,
+                                "you owe (half your pay)", null));
+                        case "owed" -> r.add(new Row(l.who(), PhoneDraw.TEXT, PhoneDraw.shards(Long.parseLong(l.what())), PhoneDraw.SHARD,
+                                "owes you (half their pay)", null));
+                        case "lent" -> r.add(new Row("Lent " + l.what(), PhoneDraw.TEXT, left(l), 0xFFB18CFF, "to " + l.who(), null));
+                        default -> r.add(new Row("Borrowed " + l.what(), PhoneDraw.TEXT, left(l), 0xFFB18CFF, "from " + l.who(), null));
+                    }
+                }
+                r.add(Row.info("Sell finds at the Nexus bank. Trade with /trade <name>."));
             }
             case CAM -> {
                 r.add(new Row("Take photo", PhoneDraw.TEXT, "", 0, () -> { closingAt = 1; PhoneClient.takePhoto(); }));
@@ -275,6 +284,12 @@ public final class PhoneScreen extends Screen {
             default -> { }
         }
         return r;
+    }
+
+    /** Time left on a loan, counted down since the server sent it. */
+    private static String left(PhoneState.LedgerRow l) {
+        long s = Math.max(0, l.secondsLeft() - (System.currentTimeMillis() - l.at()) / 1000);
+        return s >= 3600 ? (s / 3600) + " h" : s >= 60 ? (s / 60) + " min" : s + " s";
     }
 
     private void openThread(String name) {
