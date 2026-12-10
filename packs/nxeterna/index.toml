@@ -78,7 +78,7 @@ hash = "dd49b8e8ba701e52962465ce3f9ad7682f424c27a31463eb8346a37acf6e11ef"
 
 [[files]]
 file = "config/EndRemastered-NeoForge/endrem.json"
-hash = "5a8e5f5fa575402b8c9d415833a7acc1858e124729ae81fdfa305a602cb4c180"
+hash = "aaa4e2f3bf17c7da5f4ec517ed63d758afac60144abde4ac1a44ab1cf1b29d40"
 
 [[files]]
 file = "config/MouseTweaks.cfg"
@@ -2294,7 +2294,7 @@ hash = "425e37c38bf11ff781db6646e46941dd288e407392342747cca30b7f68569cbf"
 
 [[files]]
 file = "config/ftbquests/quests/lang/en_us.snbt"
-hash = "618d94073a6cdd4920ae579d97881d59f24483d30bffacdc619e9854a63ed782"
+hash = "ceaf0aaecb596b9ee61737f94dc8662d7faea3d25ac66d203a7ba57e3c37c634"
 
 [[files]]
 file = "config/ftbquests/quests/reward_tables/nx_keepsakes.snbt"
@@ -10743,7 +10743,7 @@ hash = "e12e7bfb037d72265eb55656d6c77157297edd5420a67ee6ad56059e1ac0d824"
 
 [[files]]
 file = "kubejs/server_scripts/mob_drops.js"
-hash = "b19f138e0f7ac97ff3f32ce85b970992582acb29a20c561e8ada585660a3be31"
+hash = "7b7904676bfce8ae650899d2ff2332bba17d59afe23d63261b3d44f4e9d3b493"
 
 [[files]]
 file = "kubejs/server_scripts/nx_boss_credit.js"
@@ -10784,6 +10784,10 @@ hash = "3726e1f2d7a3eb7486f63c651fda381c5f3b578deae82dafc46be00de4578270"
 [[files]]
 file = "kubejs/server_scripts/nx_quest_credit.js"
 hash = "327249474cef9a7ca693c176a946561146d98c2e9707b555f573868fd1c9f050"
+
+[[files]]
+file = "kubejs/server_scripts/nx_quest_worn.js"
+hash = "ecb68ab4d05d3ec30daccaa01ec3794f47a530e928ea402ed5d218aa7f641974"
 
 [[files]]
 file = "kubejs/server_scripts/nx_recipe_conflicts.js"
