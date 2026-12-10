@@ -121,7 +121,7 @@ public final class NxHud {
         return b <= 0 ? 0 : Math.max(0, Math.min(1, a / (float) b));
     }
 
-    static String direction(double dx, double dz) {
+    public static String direction(double dx, double dz) {
         String[] d = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
         double a = Math.toDegrees(Math.atan2(dx, -dz));
         return d[(int) Math.floorMod(Math.round(a / 45), 8)];

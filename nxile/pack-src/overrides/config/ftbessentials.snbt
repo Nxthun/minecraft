@@ -1,5 +1,6 @@
 # FTB Essentials config file
-# Nxile: 2 homes (60 s cooldown), /back only after death, FTB /rtp, /spawn and admin warps off (the Nxile mod has /rtp from the Haven, /spawn = /hub and 4 personal warps); /nick off (display names come from the Awakening, locked decision 11).
+# Nxile (2026-12-09, realms-loop-v1 pack cuts): /home, /tpa and /back off (they cross into Domains; graves replace /back), /enderchest, /near and /kickme off
+# (remote vault, stealth leak, combat-log escape). FTB /rtp, /spawn and admin warps stay off: /hub, /spawn, /rtp, /pay, /setwarp, /warp are the Nxile mod's own; /nick off (locked decision 11).
 # If you're a modpack maker, edit defaultconfigs/ftbessentials-server.snbt instead
 
 {
@@ -101,7 +102,7 @@
 		# Allows users to access their ender chest, as well as admins to manage other players' ender chests.
 		enderchest: {
 			# Default: true
-			enabled: true
+			enabled: false
 		}
 		
 		# Allows users to set a custom hat as their head item by using a command
@@ -113,7 +114,7 @@
 		# Allows users to kick themselves from the server, for example if they are stuck or desynced
 		kickme: {
 			# Default: true
-			enabled: true
+			enabled: false
 		}
 		
 		# Allows users to view leaderboard stats about everyone on the server.
@@ -125,7 +126,7 @@
 		# Allows users to list nearby players, sorted by distance
 		near: {
 			# Default: true
-			enabled: true
+			enabled: false
 		}
 		
 		# Allows users to change their display name, as well as admins to change nicknames for other users
@@ -176,7 +177,7 @@
 			cooldown: 30
 			
 			# Default: true
-			enabled: true
+			enabled: false
 			
 			# Max size of the teleport history. This limits how many times you can use /back
 			# You can override this with FTB Ranks using ftbessentials.back.max
@@ -216,7 +217,7 @@
 			cooldown: 60
 			
 			# Default: true
-			enabled: true
+			enabled: false
 			
 			# The minimum Y value for homes, as set by the /sethome command
 			# Default: -2147483648
@@ -338,7 +339,7 @@
 			cooldown: 10
 			
 			# Default: true
-			enabled: true
+			enabled: false
 			
 			# Warm-up time before /tpa command executes (in seconds)
 			# You can override this with FTB Ranks using ftbessentials.tpa.warmup

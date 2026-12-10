@@ -1,6 +1,7 @@
 package dev.nxile.haven;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.nxile.Chat;
 import dev.nxile.Coins;
 import dev.nxile.Hunter;
 import dev.nxile.NxAttachments;
@@ -41,7 +42,7 @@ import java.util.UUID;
  *   Haven or a rift, never in a dimension your rank has not opened, never within 128 blocks of an open rift.
  *   Each warp trip costs WARP_COST, paid into the treasury, with a WARP_COOLDOWN between trips.
  * - /spawn is an alias of /hub (locked decision 10).
- * Homes (2) and /back (after death only) are FTB Essentials settings in config/ftbessentials.snbt.
+ * Homes, /back and /tpa are off (realms loop, Dec 9: no teleports between Domains).
  */
 @EventBusSubscriber(modid = Nxile.MODID)
 public final class Travel {
@@ -50,7 +51,7 @@ public final class Travel {
     public static final long WARP_COST = 16;          // spurs (1 sprocket)
     public static final long WARP_COOLDOWN = 20L * 60;
     public static final int RIFT_CLEARANCE = 128;
-    static final Set<String> TAGGED_BLOCKS = Set.of("hub", "home", "tpa", "tpahere", "tpaccept", "back", "spawn", "rtp", "warp", "playerspawn");
+    static final Set<String> TAGGED_BLOCKS = Set.of("hub", "spawn", "rtp", "warp", "playerspawn");
     static final Set<String> NXILE_TELEPORTS = Set.of("farm", "wilds");
     /** Kept across logouts, so relogging doesn't clear a tag; entries go when they run out. */
     private static final Map<UUID, Long> LAST_PVP = new HashMap<>();
@@ -86,88 +87,10 @@ public final class Travel {
         boolean teleport = TAGGED_BLOCKS.contains(root)
                 || root.equals("nxile") && words.length > 1 && NXILE_TELEPORTS.contains(words[1]);   // /nxile farm [visit], /nxile wilds
         if (!teleport) return;
-        if (root.equals("tpaccept") && words.length > 1) {
-            ServerPlayer other = tpaOther(p, words[1]);
-            if (other != null && tagLeft(other) > 0) {
-                e.setCanceled(true);
-                p.sendSystemMessage(Component.literal(other.getGameProfile().getName() + " is in combat; their request can't be accepted for "
-                        + ((tagLeft(other) + 19) / 20) + "s.").withStyle(ChatFormatting.RED));
-                return;
-            }
-        }
         long left = tagLeft(p);
         if (left <= 0 || p.hasPermissions(2) && p.isCreative()) return;
         e.setCanceled(true);
-        p.sendSystemMessage(Component.literal("You are in combat. /" + root + " works again in " + ((left + 19) / 20) + "s.").withStyle(ChatFormatting.RED));
-    }
-
-    /** The other player of FTB Essentials' pending /tpa request with this id (read by reflection: FTB Essentials is a
-     *  pack mod, not a compile dependency), or null. */
-    private static ServerPlayer tpaOther(ServerPlayer accepter, String id) {
-        try {
-            UUID rid = UUID.fromString(id.replace("\"", ""));
-            Class<?> c = Class.forName("dev.ftb.mods.ftbessentials.commands.impl.teleporting.TPACommand");
-            Object req = ((Map<?, ?>) c.getMethod("requests").invoke(null)).get(rid);
-            if (req == null) return null;
-            for (String side : new String[]{"source", "target"}) {
-                Object data = req.getClass().getMethod(side).invoke(req);
-                UUID u = (UUID) data.getClass().getMethod("getUuid").invoke(data);
-                if (!u.equals(accepter.getUUID())) return accepter.getServer().getPlayerList().getPlayer(u);
-            }
-        } catch (IllegalArgumentException ignored) {
-            // not a request id
-        } catch (ReflectiveOperationException | ClassCastException | NullPointerException ex) {
-            Nxile.LOG.warn("[nxile-travel] could not read FTB tpa requests: {}", ex.toString());
-        }
-        return null;
-    }
-
-    /** Waystones, sharestones and their scrolls/warp stones are teleports too: not while tagged. */
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onUseItem(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem e) {
-        if (e.getEntity() instanceof ServerPlayer p && isWaystoneThing(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem())) && refuseTagged(p, "Waystone travel")) {
-            e.setCanceled(true);
-            e.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onUseBlock(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
-        if (e.getEntity() instanceof ServerPlayer p
-                && isWaystoneThing(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.getLevel().getBlockState(e.getPos()).getBlock()))
-                && refuseTagged(p, "Waystone travel")) {
-            e.setCanceled(true);
-            e.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
-        }
-    }
-
-    /** A waystone menu opened (or a scroll started) before the hit can't be finished while tagged. */
-    @SubscribeEvent
-    public static void onTaggedTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e) {
-        if (!(e.getEntity() instanceof ServerPlayer p) || p.tickCount % 5 != 0 || LAST_PVP.isEmpty() || tagLeft(p) <= 0) return;
-        if (p.hasPermissions(2) && p.isCreative()) return;
-        if (p.containerMenu != p.inventoryMenu && p.containerMenu.getClass().getName().startsWith("net.blay09.mods.waystones")) {
-            p.closeContainer();
-            refuseTagged(p, "Waystone travel");
-        }
-        if (p.isUsingItem() && isWaystoneThing(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(p.getUseItem().getItem()))) {
-            p.stopUsingItem();
-            refuseTagged(p, "Waystone travel");
-        }
-    }
-
-    static boolean isWaystoneThing(ResourceLocation id) {
-        if (id == null || !id.getNamespace().equals("waystones")) return false;
-        String n = id.getPath();
-        return n.endsWith("waystone") || n.endsWith("sharestone") || n.endsWith("portstone") || n.endsWith("_scroll")
-                || n.equals("warp_stone") || n.equals("warp_plate");
-    }
-
-    private static boolean refuseTagged(ServerPlayer p, String what) {
-        long left = tagLeft(p);
-        if (left <= 0 || p.hasPermissions(2) && p.isCreative()) return false;
-        p.sendSystemMessage(Component.literal("You are in combat. " + what + " works again in " + ((left + 19) / 20) + "s.").withStyle(ChatFormatting.RED));
-        return true;
+        Chat.warn(p, "You are in combat. /" + root + " works again in ", Chat.hi(Chat.Ch.SYSTEM, ((left + 19) / 20) + "s"), ".");
     }
 
     private static double flat(BlockPos a, BlockPos b) {
@@ -197,7 +120,7 @@ public final class Travel {
     /** Why p may not keep a warp where they stand, or null if they may. */
     static String warpRefusal(ServerPlayer p) {
         ResourceKey<Level> dim = p.level().dimension();
-        if (dim == Haven.DIM) return "The Haven has /hub; warps are for the world outside.";
+        if (dim == Haven.DIM) return "The Nexus has /hub; warps are for the world outside.";
         if (dim == Rifts.DIM) return "Rifts close behind you; you can't keep a warp in one.";
         Integer need = RankLocks.DIMENSIONS.get(dim.location().toString());
         if (need != null && Hunter.rankIndex(Hunter.data(p).level) < need) return "Your rank has not opened this dimension.";
@@ -214,12 +137,12 @@ public final class Travel {
         name = name.toLowerCase(Locale.ROOT);
         String no = warpRefusal(p);
         if (no != null) {
-            p.sendSystemMessage(Component.literal(no).withStyle(ChatFormatting.RED));
+            Chat.warn(p, no);
             return 0;
         }
         CompoundTag w = warps(p);
         if (!w.contains(name) && w.size() >= MAX_WARPS) {
-            p.sendSystemMessage(Component.literal("You have " + MAX_WARPS + " warps already. Remove one with /delwarp <name>.").withStyle(ChatFormatting.RED));
+            Chat.warn(p, "You have " + MAX_WARPS + " warps already. Remove one with ", Chat.dim("/delwarp <name>"), ".");
             return 0;
         }
         CompoundTag t = new CompoundTag();
@@ -231,8 +154,8 @@ public final class Travel {
         boolean moved = w.contains(name);
         w.put(name, t);
         saveWarps(p, w);
-        p.sendSystemMessage(Component.literal("Warp '" + name + "' " + (moved ? "moved here" : "set") + " (" + w.size() + "/" + MAX_WARPS
-                + "). Each trip costs " + Coins.format(WARP_COST) + ".").withStyle(ChatFormatting.GREEN));
+        Chat.info(p, "Warp ", Chat.hi(Chat.Ch.SYSTEM, name), " " + (moved ? "moved here" : "set"),
+                Chat.dim(" (" + w.size() + "/" + MAX_WARPS + ")  ·  each trip costs "), Chat.coins(WARP_COST));
         return 1;
     }
 
@@ -240,41 +163,41 @@ public final class Travel {
         name = name.toLowerCase(Locale.ROOT);
         CompoundTag w = warps(p);
         if (!w.contains(name)) {
-            p.sendSystemMessage(Component.literal("No warp called '" + name + "'. Your warps: " + list(w)).withStyle(ChatFormatting.RED));
+            Chat.warn(p, "No warp called '" + name + "'. ", Chat.dim("Your warps: " + list(w)));
             return 0;
         }
         if (p.level().dimension() == Rifts.DIM) {
-            p.sendSystemMessage(Component.literal("Finish the rift or use /nxile rift leave first.").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "Finish the rift or use ", Chat.dim("/nxile rift leave"), " first.");
             return 0;
         }
         CompoundTag f = p.getData(NxAttachments.FLAGS);
         long now = p.getServer().overworld().getGameTime(), last = f.getLong("warp_at");
         if (last > 0 && now - last < WARP_COOLDOWN && !p.hasPermissions(2)) {
-            p.sendSystemMessage(Component.literal("Warps recharge in " + (WARP_COOLDOWN - (now - last) + 19) / 20 + "s.").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "Warps recharge in ", Chat.hi(Chat.Ch.SYSTEM, (WARP_COOLDOWN - (now - last) + 19) / 20 + "s"), ".");
             return 0;
         }
         CompoundTag t = w.getCompound(name);
         ResourceLocation dimId = ResourceLocation.tryParse(t.getString("dim"));
         ServerLevel lvl = dimId == null ? null : p.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, dimId));
         if (lvl == null) {
-            p.sendSystemMessage(Component.literal("That warp's dimension is gone.").withStyle(ChatFormatting.RED));
+            Chat.warn(p, "That warp's dimension is gone.");
             return 0;
         }
         if (lvl.dimension() == Level.OVERWORLD) {
             BlockPos to = BlockPos.containing(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
             for (Rifts.Rift r : Rifts.get(p.getServer()).all())
                 if (flat(r.pos(), to) < (double) RIFT_CLEARANCE * RIFT_CLEARANCE) {
-                    p.sendSystemMessage(Component.literal("A rift has opened near that warp; it won't take you there until the rift closes.").withStyle(ChatFormatting.RED));
+                    Chat.warn(p, "A rift has opened near that warp. ", Chat.dim("It won't take you there until the rift closes."));
                     return 0;
                 }
         }
         Integer need = RankLocks.DIMENSIONS.get(dimId.toString());
         if (need != null && Hunter.rankIndex(Hunter.data(p).level) < need && !p.isCreative()) {
-            p.sendSystemMessage(Component.literal("Your rank has not opened that dimension.").withStyle(ChatFormatting.RED));
+            Chat.warn(p, "Your rank has not opened that dimension.");
             return 0;
         }
         if (!Coins.take(p, WARP_COST)) {
-            p.sendSystemMessage(Component.literal("A warp trip costs " + Coins.format(WARP_COST) + "; your wallet has " + Coins.format(Coins.balance(p)) + ".").withStyle(ChatFormatting.RED));
+            Chat.warn(p, "A warp trip costs ", Chat.coins(WARP_COST), "; your wallet has ", Chat.coins(Coins.balance(p)), ".");
             return 0;
         }
         Treasury.get(p.getServer()).deposit(WARP_COST);
@@ -296,15 +219,10 @@ public final class Travel {
         d.register(Commands.literal("spawn").executes(c -> {
             ServerPlayer p = c.getSource().getPlayerOrException();
             if (p.level().dimension() == Rifts.DIM) {
-                p.sendSystemMessage(Component.literal("Finish the rift or use /nxile rift leave first.").withStyle(ChatFormatting.GRAY));
+                Chat.warn(p, "Finish the rift or use ", Chat.dim("/nxile rift leave"), " first.");
                 return 0;
             }
             Haven.sendToHaven(p);
-            return 1;
-        }));
-        // what players guess first; FTB Essentials calls it /listhomes
-        d.register(Commands.literal("homes").executes(c -> {
-            c.getSource().getServer().getCommands().performPrefixedCommand(c.getSource(), "listhomes");
             return 1;
         }));
         // player-to-player payment (coins in the wallet can't be handed over as items: picked-up coins go back into a wallet)
@@ -314,16 +232,16 @@ public final class Travel {
                     ServerPlayer to = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player");
                     long n = com.mojang.brigadier.arguments.LongArgumentType.getLong(c, "amount");
                     if (to == from) {
-                        from.sendSystemMessage(Component.literal("You can't pay yourself.").withStyle(ChatFormatting.GRAY));
+                        Chat.warn(from, "You can't pay yourself.");
                         return 0;
                     }
                     if (!Coins.take(from, n)) {
-                        from.sendSystemMessage(Component.literal("Your wallet has " + Coins.format(Coins.balance(from)) + ".").withStyle(ChatFormatting.RED));
+                        Chat.warn(from, "Not enough Shards. Your wallet has ", Chat.coins(Coins.balance(from)), ".");
                         return 0;
                     }
                     Coins.give(to, n);
-                    from.sendSystemMessage(Component.literal("Paid " + to.getGameProfile().getName() + " " + Coins.format(n) + ".").withStyle(ChatFormatting.GOLD));
-                    to.sendSystemMessage(Component.literal(from.getGameProfile().getName() + " paid you " + Coins.format(n) + ".").withStyle(ChatFormatting.GOLD));
+                    Chat.send(from, Chat.Ch.SHARD, "Paid ", Chat.hi(Chat.Ch.SHARD, to.getGameProfile().getName()), " ", Chat.coins(n), ".");
+                    Chat.send(to, Chat.Ch.SHARD, Chat.hi(Chat.Ch.SHARD, from.getGameProfile().getName()), " paid you ", Chat.coins(n), ".");
                     Nxile.LOG.info("[nxile-coins] {} paid {} {} spurs", from.getGameProfile().getName(), to.getGameProfile().getName(), n);
                     return 1;
                 }))));
@@ -337,7 +255,7 @@ public final class Travel {
         d.register(Commands.literal("warps").executes(c -> {
             ServerPlayer p = c.getSource().getPlayerOrException();
             CompoundTag w = warps(p);
-            p.sendSystemMessage(Component.literal("Your warps (" + w.size() + "/" + MAX_WARPS + "): " + list(w)).withStyle(ChatFormatting.GOLD));
+            Chat.info(p, "Your warps ", Chat.dim("(" + w.size() + "/" + MAX_WARPS + "): "), Chat.hi(Chat.Ch.SYSTEM, list(w)));
             return w.size();
         }));
         d.register(Commands.literal("delwarp").then(Commands.argument("name", StringArgumentType.word())
@@ -348,12 +266,12 @@ public final class Travel {
                     String n = StringArgumentType.getString(c, "name").toLowerCase(Locale.ROOT);
                     CompoundTag w = warps(p);
                     if (!w.contains(n)) {
-                        p.sendSystemMessage(Component.literal("No warp called '" + n + "'.").withStyle(ChatFormatting.RED));
+                        Chat.warn(p, "No warp called '" + n + "'.");
                         return 0;
                     }
                     w.remove(n);
                     saveWarps(p, w);
-                    p.sendSystemMessage(Component.literal("Warp '" + n + "' removed.").withStyle(ChatFormatting.GRAY));
+                    Chat.info(p, "Warp ", Chat.hi(Chat.Ch.SYSTEM, n), " removed.");
                     return 1;
                 })));
     }

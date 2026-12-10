@@ -16,7 +16,7 @@ check(){ if printf '%s' "$3" | grep -q -- "$2"; then echo "PASS $1"; else echo "
 blk(){ R "execute in $F if block $1 $2"; }
 biome(){ R "execute in $F if biome $1 $2"; }
 waitlog(){ for i in $(seq 1 $2); do grep -q "$1" $LOG && return 0; sleep 1; done; return 1; }
-W(){ R "nxile wallet $1" | sed -n 's/.* wallet \([0-9]*\) Nx Coins.*/\1/p'; }
+W(){ R "nxile wallet $1" | sed -n 's/.* wallet \([0-9]*\) Shards.*/\1/p'; }
 stats(){ R "nxile farm cropstats $A"; }
 # summed growth stage per crop, x100, for open sky (field 1) or glass roof (field 2)
 avg(){ stats | awk -v k=$1 '{ if (match($0, k" [0-9]+ age [0-9]+")) { split(substr($0,RSTART,RLENGTH),a," "); if (a[2]>0) print int(a[4]*100/a[2]); else print 0 } }'; }

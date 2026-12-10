@@ -190,16 +190,13 @@ public final class Rifts extends SavedData {
         BlockPos spawn = server.overworld().getSharedSpawnPos();
         int dist = (int) Math.sqrt(spawn.distSqr(r.pos));
         String dir = direction(r.pos.getX() - spawn.getX(), r.pos.getZ() - spawn.getZ());
-        // Xaero's Minimap turns this chat text into an "add waypoint" button
-        String wp = "xaero-waypoint:" + r.rank + "-Rank Rift:R:" + r.pos.getX() + ":" + r.pos.getY() + ":" + r.pos.getZ() + ":5:false:0:Internal-overworld-waypoints";
-        Component msg = Component.literal("[Rift] ").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD)
-                .append(Component.literal("An " + r.rank + "-Rank rift opened " + dist + " blocks " + dir + " of spawn at "
-                        + r.pos.getX() + ", " + r.pos.getY() + ", " + r.pos.getZ() + ". Parties of up to " + MAX_PARTY + ".")
-                        .withStyle(s -> s.withBold(false).withColor(ChatFormatting.LIGHT_PURPLE)
-                                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Closes in " + lifetime(r.rank) / 1200 + " minutes if nobody clears it")))));
-        server.getPlayerList().broadcastSystemMessage(msg, false);
-        server.getPlayerList().broadcastSystemMessage(Component.literal(wp).withStyle(ChatFormatting.DARK_GRAY)
-                .withStyle(s -> s.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, r.pos.getX() + " " + r.pos.getY() + " " + r.pos.getZ()))), false);
+        // one line; the rift is already on everyone's minimap (marker), so no raw Xaero waypoint line any more
+        String xyz = r.pos.getX() + " " + r.pos.getY() + " " + r.pos.getZ();
+        String article = "AES".contains(r.rank) ? "An " : "A ";   // "an E", "a D"
+        dev.nxile.Chat.broadcast(server, dev.nxile.Chat.Ch.RIFT, dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, article + r.rank + "-Rank rift"),
+                " opened " + dist + " blocks " + dir + " of spawn  ",
+                dev.nxile.Chat.suggest("Coords", xyz, xyz + "  (click to copy). Parties of up to " + MAX_PARTY
+                        + ". Closes in " + lifetime(r.rank) / 1200 + " minutes if nobody clears it.", true));
         int need = RiftRanks.index(r.rank);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.playNotifySound(SoundEvents.END_PORTAL_SPAWN, SoundSource.AMBIENT, 0.4f, 1.4f);
@@ -286,21 +283,20 @@ public final class Rifts extends SavedData {
         MinecraftServer server = p.getServer();
         ServerLevel lvl = server.getLevel(DIM);
         if (lvl == null) {
-            p.sendSystemMessage(Component.literal("The rift dimension is missing (datapack not loaded).").withStyle(ChatFormatting.RED));
+            dev.nxile.Chat.warn(p, "The rift dimension is missing ", dev.nxile.Chat.dim("(datapack not loaded)"));
             return;
         }
         if (p.level().dimension() == DIM) return;
         if (lvl.getDifficulty() == Difficulty.PEACEFUL) {   // peaceful deletes the waves: no free rewards
-            p.sendSystemMessage(Component.literal("Rifts are sealed on Peaceful.").withStyle(ChatFormatting.GRAY));
+            dev.nxile.Chat.warn(p, "Rifts are sealed on Peaceful.");
             return;
         }
         int own = Hunter.rankIndex(Hunter.data(p).level), need = RiftRanks.index(r.rank), reach = Parties.reach(p);
         if (need > own + reach && !p.hasPermissions(2)) {   // party sync: alone 1 rank up, with a party member online 2
-            p.sendSystemMessage(Component.literal("A " + r.rank + "-Rank rift is too dangerous: "
-                    + (reach >= 2 ? "even in a party you can enter rifts up to 2 ranks above your own ("
-                    : "without a party member online you can enter rifts 1 rank above your own (") + Hunter.rank(Hunter.data(p).level) + ")"
-                    + (reach >= 2 ? "." : "; join a party for 2."))
-                    .withStyle(ChatFormatting.RED));
+            String you = Hunter.rank(Hunter.data(p).level);
+            dev.nxile.Chat.warn(p, ("AES".contains(r.rank) ? "An " : "A ") + r.rank + "-Rank rift is too dangerous: ", dev.nxile.Chat.dim(reach >= 2
+                    ? "even in a party you can enter rifts up to 2 ranks above your own (" + you + ")."
+                    : "alone you can enter rifts 1 rank above your own (" + you + "); join a party for 2."));
             return;
         }
         Instance in = r.instance >= 0 ? INSTANCES.get(r.instance) : null;
@@ -320,13 +316,13 @@ public final class Rifts extends SavedData {
             r.instance = in.slot;
             Nxile.LOG.info("[nxile-rift] instance {} for rift #{} at {}", in.slot, r.id, in.origin.toShortString());
         } else if (in.wave > in.waves + 1) {
-            p.sendSystemMessage(Component.literal("This rift has already been cleared.").withStyle(ChatFormatting.GRAY));
+            dev.nxile.Chat.warn(p, "This rift has already been cleared.");
             return;
         } else if (in.players.size() >= MAX_PARTY) {
-            p.sendSystemMessage(Component.literal("This rift's party is full (" + MAX_PARTY + ").").withStyle(ChatFormatting.GRAY));
+            dev.nxile.Chat.warn(p, "This rift's party is full (" + MAX_PARTY + ").");
             return;
         } else if (in.wave > 1) {
-            p.sendSystemMessage(Component.literal("The fight inside has gone too far to join.").withStyle(ChatFormatting.GRAY));
+            dev.nxile.Chat.warn(p, "The fight inside has gone too far to join.");
             return;
         }
         CompoundTag ret = new CompoundTag();
@@ -341,10 +337,10 @@ public final class Rifts extends SavedData {
         if (!p.isCreative() && !p.isSpectator()) p.setGameMode(GameType.ADVENTURE);
         BlockPos s = in.origin.offset(0, 1, RiftRoom.HALF - 2);
         p.teleportTo(lvl, s.getX() + 0.5, s.getY(), s.getZ() + 0.5, 180f, 0f);
-        p.sendSystemMessage(Component.literal(RiftRoom.THEME + " (" + in.rank + "-Rank). Clear " + in.waves
-                + " waves and the warden. No building, no PvP. 15 minutes.").withStyle(ChatFormatting.LIGHT_PURPLE));
+        dev.nxile.Chat.send(p, dev.nxile.Chat.Ch.RIFT, dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, RiftRoom.THEME + " · " + in.rank + "-Rank"),
+                "  Clear " + in.waves + " waves and the warden", dev.nxile.Chat.dim("  ·  15 min · no building, no PvP"));
         for (RiftRanks.Modifier m : in.mods)
-            p.sendSystemMessage(Component.literal("  Modifier: " + m.title + " - " + m.text + " (+25% rewards)").withStyle(ChatFormatting.RED));
+            dev.nxile.Chat.send(p, dev.nxile.Chat.Ch.RIFT, dev.nxile.Chat.col(0xFF8078, m.title), " " + m.text, dev.nxile.Chat.dim("  +25% rewards"));
         lvl.playSound(null, s, SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.3f, 1.2f);
     }
 
@@ -370,7 +366,7 @@ public final class Rifts extends SavedData {
         if (p.gameMode.getGameModeForPlayer() == GameType.ADVENTURE && mode != GameType.ADVENTURE) p.setGameMode(mode);
         p.teleportTo(to, ret.getDouble("x"), ret.getDouble("y"), ret.getDouble("z"), ret.getFloat("yaw"), 0f);
         p.setData(NxAttachments.RIFT_RETURN, new CompoundTag());
-        if (msg != null) p.sendSystemMessage(Component.literal(msg).withStyle(ChatFormatting.LIGHT_PURPLE));
+        if (msg != null) dev.nxile.Chat.send(p, dev.nxile.Chat.Ch.RIFT, msg);
     }
 
     /** Game mode back and return point cleared, without a teleport (the player already left the rift). */
@@ -436,8 +432,8 @@ public final class Rifts extends SavedData {
         for (Rift r : new ArrayList<>(rifts.values()))
             if (now > r.expires && r.instance < 0) {
                 close(server, r, "expired");
-                server.getPlayerList().broadcastSystemMessage(Component.literal("[Rift] The " + r.rank + "-Rank rift at "
-                        + r.pos.getX() + ", " + r.pos.getZ() + " collapsed.").withStyle(ChatFormatting.DARK_PURPLE), false);
+                dev.nxile.Chat.broadcast(server, dev.nxile.Chat.Ch.RIFT, "The ", dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, r.rank + "-Rank rift"),
+                        " at " + r.pos.getX() + ", " + r.pos.getZ() + " collapsed", dev.nxile.Chat.dim("  ·  nobody cleared it"));
             }
         if (lastSpawnTry == 0) lastSpawnTry = now;   // first natural rift 20 min after start, not on every restart
         if (!autoOpen) { lastSpawnTry = now; return; }   // switching back on waits a full interval
@@ -640,9 +636,10 @@ public final class Rifts extends SavedData {
             p.setData(NxAttachments.HUNTER, hd);
             Nxile.LOG.info("[nxile-rift] {} earned {} rift tokens (now {}) for rank {} with {} modifiers", p.getGameProfile().getName(),
                     tok, hd.tokens, in.rank, in.mods.size());
-            p.sendSystemMessage(Component.literal("Rift cleared: +" + got + " Hunter XP" + (gap > 0 ? " (+" + 50 * Math.min(2, gap) + " % catch-up)" : "")
-                    + ", " + Coins.format(paid) + ", +" + tok
-                    + " rift token" + (tok == 1 ? "" : "s") + ". Loot the chest; the rift closes in 2 minutes.").withStyle(ChatFormatting.GOLD));
+            dev.nxile.Chat.send(p, dev.nxile.Chat.Ch.RIFT, dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, "Rift cleared"),
+                    "   +", dev.nxile.Chat.hi(dev.nxile.Chat.Ch.HUNTER, got + " XP"), gap > 0 ? dev.nxile.Chat.dim(" (+" + 50 * Math.min(2, gap) + " % catch-up)") : "",
+                    "   +", dev.nxile.Chat.coins(paid), "   +", dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, tok + " token" + (tok == 1 ? "" : "s")),
+                    dev.nxile.Chat.dim("   ·  loot the chest, 2 min"));
             p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.6f, 1f);
             dev.nxile.Progress.grant(p, "rift/clear_" + Hunter.rank(in.rankIdx * 10).toLowerCase());   // questbook hook
         }

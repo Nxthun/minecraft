@@ -356,7 +356,7 @@ public final class Haven extends SavedData {
         Haven h = get(server);
         ServerLevel lvl = server.getLevel(DIM);
         if (lvl == null || !h.built) {
-            p.sendSystemMessage(Component.literal("The Haven is still being built. Try again in a minute.").withStyle(ChatFormatting.GRAY));
+            dev.nxile.Chat.warn(p, "The Nexus is still being built. ", dev.nxile.Chat.dim("Try again in a minute."));
             return;
         }
         saveBack(p);

@@ -1,2 +1,9 @@
 resourcePacks:["vanilla","mod_resources","file/fluid-foolish-1.0.1.zip","file/nxile-dark"]
 incompatibleResourcePacks:[]
+chatScale:0.85
+chatWidth:0.9
+chatLineSpacing:0.1
+textBackgroundOpacity:0.45
+chatOpacity:1.0
+chatHeightFocused:0.85
+chatHeightUnfocused:0.42

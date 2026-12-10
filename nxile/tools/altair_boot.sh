@@ -44,6 +44,8 @@ simulation-distance=6
 spawn-protection=0
 max-tick-time=${MAXTICK:-60000}
 allow-flight=true
+broadcast-rcon-to-ops=false
+broadcast-console-to-ops=false
 EOF
 echo "-Xms4G -Xmx10G" > user_jvm_args.txt
 

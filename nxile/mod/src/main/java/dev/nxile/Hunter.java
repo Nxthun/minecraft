@@ -104,8 +104,8 @@ public final class Hunter {
         if (rankIndex(d.level) > rankIndex(before)) {
             Progress.syncRank(p, d.level);   // questbook hook (Reassessment quests)
             MinecraftServer s = p.getServer();
-            s.getPlayerList().broadcastSystemMessage(Component.literal(p.getGameProfile().getName() + " reached ")
-                    .append(Component.literal("Rank " + rank(d.level)).withStyle(rankColor(d.level), ChatFormatting.BOLD)), false);
+            Chat.broadcast(s, Chat.Ch.HUNTER, Chat.hi(Chat.Ch.HUNTER, p.getGameProfile().getName()), " reached ",
+                    Component.literal("Rank " + rank(d.level)).withStyle(rankColor(d.level)));
         }
     }
 
@@ -128,12 +128,12 @@ public final class Hunter {
         String next = d.level >= MAX_LEVEL ? "max" : d.xp + "/" + xpToNext(d.level);
         long day = today();
         int ncLeft = NONCOMBAT_DAILY_CAP - (d.ncDay == day ? d.ncXp : 0);
-        return Component.literal("Hunter ").withStyle(ChatFormatting.WHITE)
-                .append(Component.literal("Rank " + rank(d.level)).withStyle(rankColor(d.level), ChatFormatting.BOLD))
-                .append(Component.literal("  Level " + d.level + "  XP " + next
-                        + "\nRested bonus: " + d.rested + "   Non-combat XP left today: " + ncLeft
-                        + "\nDaily streak: " + d.streak + (d.claimDay == day ? " (claimed today)" : " (claim ready: /nxile daily)")
-                        + "\nRift tokens: " + d.tokens)
-                        .withStyle(ChatFormatting.GRAY));
+        Chat.Ch h = Chat.Ch.HUNTER;
+        return Chat.line(h, "Hunter ", Component.literal("Rank " + rank(d.level)).withStyle(rankColor(d.level), ChatFormatting.BOLD),
+                Chat.dim("  ·  "), "Level ", Chat.hi(h, d.level), Chat.dim("  ·  XP " + next),
+                "\n   ", Chat.dim("Rested bonus: "), Chat.hi(h, d.rested), Chat.dim("   Non-combat XP left today: "), Chat.hi(h, ncLeft),
+                "\n   ", Chat.dim("Daily streak: "), Chat.hi(Chat.Ch.SHARD, d.streak),
+                d.claimDay == day ? Chat.dim(" (claimed today)") : Component.empty().append(" ").append(Chat.button("Claim", "/nxile daily", "Claim today's Shards")),
+                "\n   ", Chat.dim("Rift tokens: "), Chat.hi(Chat.Ch.RIFT, d.tokens));
     }
 }

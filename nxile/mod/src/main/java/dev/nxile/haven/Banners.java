@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.nxile.Chat;
 import dev.nxile.Coins;
 import dev.nxile.Hunter;
 import dev.nxile.NxAttachments;
@@ -151,7 +152,7 @@ public final class Banners {
             throw new IllegalArgumentException("banner " + b.id + ": min_rank must be one of E D C B A S");
         b.color = colour(str(o, "color", "white"), ChatFormatting.WHITE);
         b.cost = o.get("cost").getAsLong();
-        if (b.cost <= 0 || b.cost > 1_000_000) throw new IllegalArgumentException("banner " + b.id + ": cost must be 1 to 1000000 Nx Coins");
+        if (b.cost <= 0 || b.cost > 1_000_000) throw new IllegalArgumentException("banner " + b.id + ": cost must be 1 to 1000000 Shards");
         b.bind = o.has("bind") && o.get("bind").getAsBoolean();
         JsonObject odds = o.getAsJsonObject("odds"), pity = o.getAsJsonObject("pity"), tiers = o.getAsJsonObject("tiers");
         for (int t = 1; t < 4; t++) b.odds[t] = odds.get(TIERS[t]).getAsDouble();
@@ -188,17 +189,18 @@ public final class Banners {
     static void showOdds(ServerPlayer p, String id) {
         Banner b = BANNERS.get(id);
         if (b == null) {
-            p.sendSystemMessage(Component.literal("No banner called " + id + ".").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "No banner called " + id + ".");
             return;
         }
-        p.sendSystemMessage(Component.literal("== " + b.title + " ==").withStyle(b.color, ChatFormatting.BOLD));
-        String rank = b.minRank.isEmpty() ? "" : " Rank " + b.minRank + " and up.";
-        p.sendSystemMessage(Component.literal("Cost: " + Coins.format(b.cost) + " a pull." + rank + " Base odds:").withStyle(ChatFormatting.GRAY));
+        p.sendSystemMessage(Chat.line(Chat.Ch.TITLE, Chat.col(b.color.getColor(), b.title)));
+        String rank = b.minRank.isEmpty() ? "" : "  ·  Rank " + b.minRank + " and up";
+        p.sendSystemMessage(Component.empty().append("  ").append(Chat.coins(b.cost)).append(Chat.dim(" a pull" + rank + "  ·  base odds")));
         for (int t = 3; t >= 0; t--)
-            p.sendSystemMessage(Component.literal("  " + TIER_NAMES[t] + " " + pct(b.odds[t]) + "  - " + b.labels[t]).withStyle(TIER_COLORS[t]));
-        if (!b.note.isEmpty()) p.sendSystemMessage(Component.literal(b.note).withStyle(ChatFormatting.DARK_GRAY));
-        p.sendSystemMessage(Component.literal("  ").append(button("[Pull x1]", "/nxile banner " + b.id + " pull", Coins.format(b.cost)))
-                .append(Component.literal("  ")).append(button("[Pull x10]", "/nxile banner " + b.id + " pull10", Coins.format(b.cost * 10))));
+            p.sendSystemMessage(Component.empty().append("  ").append(Chat.col(TIER_COLORS[t].getColor(), TIER_NAMES[t] + " " + pct(b.odds[t])))
+                    .append(Chat.dim("  " + b.labels[t])));
+        if (!b.note.isEmpty()) p.sendSystemMessage(Component.empty().append("  ").append(Chat.dim(b.note)));
+        p.sendSystemMessage(Component.empty().append("  ").append(Chat.button("Pull x1", "/nxile banner " + b.id + " pull", Coins.format(b.cost)))
+                .append("  ").append(Chat.button("Pull x10", "/nxile banner " + b.id + " pull10", Coins.format(b.cost * 10))));
     }
 
     private static String pct(double v) {
@@ -216,21 +218,21 @@ public final class Banners {
     static int pull(ServerPlayer p, String id, int n) {
         Banner b = BANNERS.get(id);
         if (b == null) {
-            p.sendSystemMessage(Component.literal("No banner called " + id + ".").withStyle(ChatFormatting.GRAY));
+            Chat.warn(p, "No banner called " + id + ".");
             return 0;
         }
         if (!b.minRank.isEmpty()) {
             int need = List.of("E", "D", "C", "B", "A", "S").indexOf(b.minRank);
             int lvl = p.getData(NxAttachments.HUNTER).level;
             if (Hunter.rankIndex(lvl) < need) {
-                p.sendSystemMessage(Component.literal("The " + b.title + " opens at Rank " + b.minRank + ". You are Rank " + Hunter.rank(lvl) + ".").withStyle(ChatFormatting.RED));
+                Chat.warn(p, "The " + b.title + " opens at ", Chat.hi(Chat.Ch.HUNTER, "Rank " + b.minRank), ". You are Rank " + Hunter.rank(lvl) + ".");
                 return 0;
             }
         }
         long total = b.cost * n;
         if (Coins.balance(p) < total) {
-            p.sendSystemMessage(Component.literal((n == 1 ? "A pull" : n + " pulls") + " on the " + b.title + " cost " + Coins.format(total)
-                    + ". Your wallet holds " + Coins.format(Coins.balance(p)) + ".").withStyle(ChatFormatting.RED));
+            Chat.warn(p, (n == 1 ? "A pull" : n + " pulls") + " on the " + b.title + " cost ", Chat.coins(total),
+                    ". Your wallet holds ", Chat.coins(Coins.balance(p)), ".");
             return 0;
         }
         // roll and build everything first, on a copy of the pity counters: nothing is charged or changed if this fails
@@ -243,7 +245,7 @@ public final class Banners {
             ItemStack s = make(b, tier, p);
             if (s.isEmpty()) {
                 Nxile.LOG.warn("[nxile-gacha] banner {}: no prize in tier {} can be made; pull refused", b.id, tier);
-                p.sendSystemMessage(Component.literal("The " + b.title + " is out of order (a prize is missing). Nothing was charged; tell the admin.").withStyle(ChatFormatting.RED));
+                Chat.warn(p, "The " + b.title + " is out of order (a prize is missing). ", Chat.dim("Nothing was charged; tell the admin."));
                 return 0;
             }
             prizes.add(s);
@@ -256,19 +258,20 @@ public final class Banners {
         for (int i = 0; i < n; i++)
             Nxile.LOG.info("[nxile-gacha] {} {} tier {} ({})", p.getGameProfile().getName(), b.id, tiers.get(i), BuiltInRegistries.ITEM.getKey(prizes.get(i).getItem()));
         if (n == 1) {
-            p.sendSystemMessage(Component.literal(b.title.replace(" Banner", "") + ": " + TIER_NAMES[tiers.get(0)] + "! ").withStyle(TIER_COLORS[tiers.get(0)], ChatFormatting.BOLD)
-                    .append(prizes.get(0).getHoverName().copy().withStyle(s -> s.withBold(false))));
+            Chat.send(p, Chat.Ch.TITLE, b.title.replace(" Banner", "") + ": ",
+                    Component.literal(TIER_NAMES[tiers.get(0)] + "! ").withStyle(TIER_COLORS[tiers.get(0)], ChatFormatting.BOLD),
+                    prizes.get(0).getHoverName().copy());
         } else {
-            p.sendSystemMessage(Component.literal(b.title.replace(" Banner", "") + " x" + n + ":").withStyle(b.color, ChatFormatting.BOLD));
+            p.sendSystemMessage(Chat.line(Chat.Ch.TITLE, Chat.col(b.color.getColor(), b.title.replace(" Banner", "") + " x" + n)));
             for (int i = 0; i < n; i++)
-                p.sendSystemMessage(Component.literal("  " + TIER_NAMES[tiers.get(i)] + "  ").withStyle(TIER_COLORS[tiers.get(i)])
-                        .append(prizes.get(i).getHoverName().copy().withStyle(ChatFormatting.WHITE)));
+                p.sendSystemMessage(Component.empty().append("  ").append(Chat.col(TIER_COLORS[tiers.get(i)].getColor(), TIER_NAMES[tiers.get(i)] + "  "))
+                        .append(prizes.get(i).getHoverName().copy()));
         }
         p.playNotifySound(best >= 2 ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 1f);
         for (int i = 0; i < n; i++)
             if (tiers.get(i) == 3)
-                p.getServer().getPlayerList().broadcastSystemMessage(Component.literal(p.getGameProfile().getName() + " pulled a Legendary on the " + b.title + ": ")
-                        .withStyle(ChatFormatting.GOLD).append(prizes.get(i).getHoverName()), false);
+                Chat.broadcast(p.getServer(), Chat.Ch.TITLE, Chat.hi(Chat.Ch.TITLE, p.getGameProfile().getName()),
+                        " pulled a Legendary on the " + b.title + ": ", prizes.get(i).getHoverName());
         for (ItemStack s : prizes) if (!p.getInventory().add(s)) p.drop(s, false);
         return n;
     }
@@ -599,13 +602,13 @@ public final class Banners {
         String name = s.getHoverName().getString();
         if (o != null) giveSafely(o, s);
         if (s.isEmpty()) {
-            o.sendSystemMessage(Component.literal("Your " + name + " came back to you.").withStyle(ChatFormatting.GRAY));
+            Chat.info(o, "Your ", Chat.hi(Chat.Ch.SYSTEM, name), " came back to you.");
         } else {
             // owner offline or full: it waits in the world's bound-item mail (never dropped, so lava or hoppers can't take it)
             BoundMail.get(server).post(owner, s);
-            if (o != null) o.sendSystemMessage(Component.literal("Your " + name + " is waiting for you: make room in your inventory.").withStyle(ChatFormatting.YELLOW));
+            if (o != null) Chat.warn(o, "Your ", Chat.hi(Chat.Ch.SYSTEM, name), " is waiting for you. Make room in your inventory.");
         }
-        holder.sendSystemMessage(Component.literal(name + " is bound to someone else and went back to its owner.").withStyle(ChatFormatting.GRAY));
+        Chat.info(holder, Chat.hi(Chat.Ch.SYSTEM, name), " is bound to someone else and went back to its owner.");
         Nxile.LOG.info("[nxile-gacha] bound {} returned from {} to {}", name, holder.getGameProfile().getName(), owner);
     }
 }

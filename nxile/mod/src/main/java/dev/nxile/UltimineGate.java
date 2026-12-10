@@ -43,8 +43,8 @@ public final class UltimineGate {
         if (f.getBoolean("ultimine")) return 0;
         f.putBoolean("ultimine", true);
         p.setData(NxAttachments.FLAGS, f);
-        p.sendSystemMessage(Component.literal("Ultimine unlocked: hold the Ultimine key (default `) while you mine to break up to 32 connected blocks.")
-                .withStyle(ChatFormatting.GOLD));
+        Chat.send(p, Chat.Ch.HUNTER, Chat.hi(Chat.Ch.HUNTER, "Ultimine unlocked"), "  hold the Ultimine key while you mine",
+                Chat.hover(Chat.dim("  (details)"), "Hold the Ultimine key (default `) while you mine to break up to 32 connected blocks."));
         return 1;
     }
 

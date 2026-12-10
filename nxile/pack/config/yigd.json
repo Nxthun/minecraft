@@ -6,10 +6,10 @@
   },
   "graveConfig": {
     "graveRobbing": {
-      "enabled": false,
-      "killerSkipWaitTime": false,
-      "afterTime": 1,
-      "timeUnit": "HOURS",
+      "enabled": true,
+      "killerSkipWaitTime": true,
+      "afterTime": 5,
+      "timeUnit": "MINUTES",
       "robPriority": "INVENTORY",
       "notifyWhenRobbed": true,
       "tellWhoRobbed": true

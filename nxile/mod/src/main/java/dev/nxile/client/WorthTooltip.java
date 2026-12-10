@@ -24,7 +24,7 @@ public final class WorthTooltip {
         long w = ShopNet.worth(s);
         if (w < 0) return;                            // no price list (not on an Nxile server yet)
         Component line;
-        if (w > 0) line = Component.literal("Sells for " + Coins.format(w) + (s.getCount() > 1 ? " each" : "")).withStyle(ChatFormatting.GOLD);
+        if (w > 0) line = Component.literal("Sells for " + Coins.format(w) + (s.getCount() > 1 ? " each" : "")).withStyle(s2 -> s2.withColor(dev.nxile.Chat.Ch.SHARD.color));
         else if (ShopNet.limitReached(s)) line = Component.literal("Sells for 0 today (daily limit reached)").withStyle(ChatFormatting.DARK_GRAY);
         else line = Component.literal("Sells for 0").withStyle(ChatFormatting.DARK_GRAY);
         e.getToolTip().add(Math.min(1, e.getToolTip().size()), line);

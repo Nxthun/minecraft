@@ -150,7 +150,7 @@ rightclickharvest | Right Click Harvest
 universal-bone-meal | Universal Bone Meal
 
 ## Travel
-waystones | Waystones
+# 2026-12-09 realms-loop-v1 pack cuts: Waystones, Lootr and Exposure removed (cross-dimension travel, per-player loot, phone has its own camera).
 cf:410811 | FTB Essentials
 comforts | Comforts
 
@@ -162,7 +162,6 @@ xaeros-map-server-utils | Xaero's Map Server Utils
 spark | spark
 simple-backups | backup mod (hourly, 7 days)
 simple-voice-chat | Simple Voice Chat
-lootr | Lootr
 carry-on | Carry On
 
 ## QoL
@@ -210,7 +209,6 @@ drippy-loading-screen | Drippy Loading Screen
 waterframes | WATERFrAMES 3.0 alpha (owner Dec 6: 2.1.23 needs WATERMeDIA 2, FancyMenu needs 3) | pin=v3.0.0-alpha
 watermedia | WATERMeDIA (WATERFrAMES 3 needs it on the server too) | side=both
 phonon | Phonon
-exposure | Exposure
 sound-physics-remastered | Sound Physics Remastered
 ambientsounds | AmbientSounds
 particle-rain | Particle Rain
@@ -232,3 +230,9 @@ runiclib | RunicLib (for Dungeon's Delight)
 shatterbyte-lib | OctoLib (for Relics)
 bundle-api | Bundle API (for Archers)
 forgified-fabric-api | Forgified Fabric API (for LambDynamicLights; it lists Fabric API)
+
+## Chat look (UI pass, owner Dec 9: "the chat looks so boring and plain"); research in ui-layout/chat/chat-mods.md
+chat-heads | Chat Heads (player face beside each message)
+chatanimation | Chat Animation (new lines slide in)
+compact-chat | Compact Chat (repeated lines fold to x2, x3)
+chatnotify | ChatNotify (sound and highlight when your name is said)

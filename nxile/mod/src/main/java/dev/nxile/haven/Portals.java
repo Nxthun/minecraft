@@ -196,8 +196,8 @@ public final class Portals extends SavedData {
     /** Admin: put a portal back on an automatically chosen clear spot (walkway free of stations). */
     static String autoPlace(ServerLevel lvl, Type t, BlockPos spawn) {
         Portals ps = get(lvl.getServer());
-        if (!Haven.get(lvl.getServer()).built()) return "The Haven is not built yet.";
-        if (!stationsLoaded(lvl, spawn)) return "The Haven plaza is not loaded; stand near the Haven spawn and try again.";
+        if (!Haven.get(lvl.getServer()).built()) return "The Nexus is not built yet.";
+        if (!stationsLoaded(lvl, spawn)) return "The Nexus plaza is not loaded; stand near the Nexus spawn and try again.";
         BlockPos old = ps.base.get(t);
         Direction oldF = ps.facing.get(t);
         ps.remove(lvl, t);

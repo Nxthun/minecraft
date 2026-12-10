@@ -12,7 +12,7 @@
 			id: "952418CC0313A23C"
 			title: "Welcome, Hunter"
 			subtitle: "Read me first"
-			description: ["Nxile is a hunter RPG. You earn &6Hunter XP&r by hunting monsters, and a little from mining, farming and exploring." "Every level gives one &bskill point&r. Open the skill tree with &eK&r." "Coins are the money here. They only come from the server treasury: quests, bounties and your daily claim."]
+			description: ["Nxile is a hunter RPG. You earn &6Hunter XP&r by hunting monsters, and a little from mining, farming and exploring." "Every level gives one &bskill point&r. Open the skill tree with &eK&r." "Shards are the money here. They only come from the server treasury: quests, bounties and your daily claim."]
 			icon: { id: "minecraft:compass", count: 1 }
 			x: 0.0d
 			y: 0.0d
@@ -24,7 +24,7 @@
 			id: "1AEE649340AB422F"
 			title: "The Daily Claim"
 			subtitle: "Type /nxile daily"
-			description: ["Once a day (resets at midnight Eastern) type &e/nxile daily&r for coins." "Your streak never resets; missed days just pause it."]
+			description: ["Once a day (resets at midnight Eastern) type &e/nxile daily&r for Shards." "Your streak never resets; missed days just pause it."]
 			icon: { id: "minecraft:clock", count: 1 }
 			x: 2.0d
 			y: -1.0d
@@ -132,7 +132,7 @@
 			id: "5A10B2C3D4E5F601"
 			title: "Into the Wilds"
 			subtitle: "Walk through the Wilds arch"
-			description: ["The Haven is safe: no damage, no building. The world outside is not." "Walk into the &aTo the Wilds&r arch on the plaza (or type &e/rtp&r in the Haven) to land somewhere wild. Danger grows the further you go from spawn."]
+			description: ["The Nexus is safe: no damage, no building. The world outside is not." "Walk into the &aTo the Wilds&r arch on the plaza (or type &e/rtp&r in the Nexus) to land somewhere wild. Danger grows the further you go from spawn."]
 			icon: { id: "minecraft:grass_block", count: 1 }
 			x: -2.0d
 			y: 2.0d
@@ -156,7 +156,7 @@
 			id: "6B21C3D4E5F60701"
 			title: "A Mount of Your Own"
 			subtitle: "Choose your starter mount"
-			description: ["Visit the &bstable&r in the Haven, or type &e/nxile mount choose&r." "Three kinds: ground (fastest on roads), climber (scales cliffs) and swimmer. You get one, for good." "Lost it? &e/nxile mount call&r brings it back."]
+			description: ["Visit the &bstable&r in the Nexus, or type &e/nxile mount choose&r." "Three kinds: ground (fastest on roads), climber (scales cliffs) and swimmer. You get one, for good." "Lost it? &e/nxile mount call&r brings it back."]
 			icon: { id: "minecraft:saddle", count: 1 }
 			x: 0.0d
 			y: -2.0d
@@ -168,7 +168,7 @@
 			id: "5A10B2C3D4E5F603"
 			title: "Rift Runner"
 			subtitle: "Clear an E-rank rift"
-			description: ["Rifts open in the wilds every so often. The &bRift Board&r in the Haven lists them with their rank." "Step into one with up to 3 friends, clear the waves and the boss, and loot the chest. Dying in a rift throws you out; you keep your items."]
+			description: ["Rifts open in the wilds every so often. The &bRift Board&r in the Nexus lists them with their rank." "Step into one with up to 3 friends, clear the waves and the boss, and loot the chest. Dying in a rift throws you out; you keep your items."]
 			icon: { id: "minecraft:ender_eye", count: 1 }
 			x: 0.0d
 			y: 4.0d
@@ -180,7 +180,7 @@
 			id: "5A10B2C3D4E5F604"
 			title: "The Treasury"
 			subtitle: "Check the treasury shop"
-			description: ["The bank in the Haven pays your &6daily claim&r, and its &a[Treasury shop]&r buys rare finds, boss parts and rare fish." "Coins live in your wallet: picked-up coins go straight in. Type &e/nxile shop&r to see today's prices."]
+			description: ["The bank in the Nexus pays your &6daily claim&r, and its &a[Treasury shop]&r buys rare finds, boss parts and rare fish." "Shards live in your wallet: picked-up Shards go straight in. Type &e/nxile shop&r to see today's prices."]
 			icon: { id: "minecraft:gold_nugget", count: 1 }
 			x: -4.0d
 			y: 3.0d

@@ -163,7 +163,8 @@
 		#This value can be overridden with a player permission.
 		# Default: 10
 		# Range: > 0
-		maxPlayerClaimForceloads = 10
+		#Nxile 2026-12-09 (realms-loop-v1): no player chunk loaders. Turning claim protection off during a Breach is a Nxile mod hook (not done yet).
+		maxPlayerClaimForceloads = 0
 		#The maximum number of claiming anchors that a player can add in a dimension. Additional claiming anchors can be configured in the player config.
 		#The bonus claiming anchors in the wilderness config apply to every player, which supports the dimension-based sub-configs.
 		#This value can be overridden with a player permission.

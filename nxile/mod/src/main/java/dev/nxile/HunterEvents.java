@@ -89,8 +89,8 @@ public final class HunterEvents {
         Nxile.LOG.info("[nxile-coins] {} login wallet {} spurs", p.getGameProfile().getName(), Coins.balance(p));
         Hunter.syncSkillPoints(p, d);
         p.setData(NxAttachments.HUNTER, d);
-        if (d.rested > 0) p.sendSystemMessage(Component.literal("Rested: your next " + d.rested + " combat XP is doubled.").withStyle(ChatFormatting.LIGHT_PURPLE));
-        if (d.claimDay != Hunter.today()) p.sendSystemMessage(Component.literal("Your daily claim is ready: /nxile daily").withStyle(ChatFormatting.GOLD));
+        if (d.rested > 0) Chat.send(p, Chat.Ch.HUNTER, "Rested: your next ", Chat.hi(Chat.Ch.HUNTER, d.rested + " combat XP"), " is doubled");
+        if (d.claimDay != Hunter.today()) Chat.send(p, Chat.Ch.SHARD, "Your daily claim is ready  ", Chat.button("Claim", "/nxile daily", "Claim today's Shards"));
     }
 
     @SubscribeEvent
