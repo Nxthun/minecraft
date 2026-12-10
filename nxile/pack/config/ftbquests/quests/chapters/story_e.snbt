@@ -1,0 +1,97 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "story_e"
+	group: ""
+	icon: { id: "minecraft:compass", count: 1 }
+	id: "3C37E0EE124A11FD"
+	order_index: 1
+	quest_links: [ ]
+	quests: [
+		{
+			id: "071E97DB9328AB72"
+			title: "Awakened"
+			subtitle: "Your story starts here"
+			description: ["You woke up as a &7Rank E&r hunter, the lowest there is." "Hunters climb by hunting: every ten Hunter Levels is a new rank, E, D, C, B, A, S." "Reward: the title &7E-Rank Hunter&r. Wear it with &e/nxile title&r."]
+			icon: { id: "minecraft:compass", count: 1 }
+			x: 0.0d
+			y: 0.0d
+			dependencies: []
+			tasks: [{ id: "3E98BF0D0CE19267", type: "checkmark" }]
+			rewards: [{ id: "56EAF417693CB3BB", type: "command", command: "/nxile title grant {p} rank_e", elevate_perms: true, silent: true, player_command: false } { id: "18697D3C6F6AC761", type: "command", command: "/nxile pay {p} 64", elevate_perms: true, silent: true, player_command: false } { id: "5962A492A04B51EB", type: "command", command: "/nxile xp {p} 50", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "31FF8B234FFE9059"
+			title: "Gate Hunter"
+			subtitle: "Clear an E-rank rift"
+			description: ["Rifts open in the wilds; the &bRift Board&r in the Haven and your map show where." "Clear the waves and the boss inside 15 minutes, then loot the chest."]
+			icon: { id: "minecraft:ender_eye", count: 1 }
+			x: 2.0d
+			y: 0.0d
+			dependencies: ["071E97DB9328AB72"]
+			tasks: [{ id: "3E0B3AB1082F4AB4", type: "advancement", advancement: "nxile:rift/clear_e", criterion: "" }]
+			rewards: [{ id: "3FCF8FA75C00BE54", type: "command", command: "/nxile pay {p} 96", elevate_perms: true, silent: true, player_command: false } { id: "0F8F9942E144980F", type: "command", command: "/nxile xp {p} 150", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "594A16AD581BCC96"
+			title: "The Bonescaller"
+			subtitle: "Defeat the Bonescaller"
+			description: ["The boss of the E-rank crypts raises the dead around it. Kill the summoner first, not the summons."]
+			icon: { id: "minecraft:bone", count: 1 }
+			x: 4.0d
+			y: -1.0d
+			dependencies: ["31FF8B234FFE9059"]
+			tasks: [{ id: "220C3E4C34FA2FA1", type: "kill", entity: "born_in_chaos_v1:bonescaller", value: 1L }]
+			rewards: [{ id: "7FB83FF5EEF70E7E", type: "command", command: "/nxile pay {p} 96", elevate_perms: true, silent: true, player_command: false } { id: "2A0A877473E79F41", type: "command", command: "/nxile xp {p} 250", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "35AC88B4E710787F"
+			title: "Forge Ahead"
+			subtitle: "Craft an iron chestplate"
+			description: ["Iron gear is &aRank D&r. Gear above your rank works, but the next rank's monsters hit hard: dress for them."]
+			icon: { id: "minecraft:iron_chestplate", count: 1 }
+			x: 4.0d
+			y: 1.0d
+			dependencies: ["31FF8B234FFE9059"]
+			tasks: [{ id: "256F9AB6C579129A", type: "item", item: { id: "minecraft:iron_chestplate", count: 1 }, count: 1L }]
+			rewards: [{ id: "6F5482268F93AE63", type: "command", command: "/nxile pay {p} 64", elevate_perms: true, silent: true, player_command: false } { id: "03A2CEB7CCDF603C", type: "command", command: "/nxile xp {p} 100", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "0D9B22DA839E88E3"
+			title: "Into the Twilight"
+			subtitle: "Enter the Twilight Forest"
+			description: ["Build a ring of flowers around a 2x2 pool of water and throw in a diamond." "The Twilight Forest is open from Rank E. Its own chapter lists its bosses."]
+			icon: { id: "minecraft:oak_sapling", count: 1 }
+			x: 6.0d
+			y: -1.0d
+			dependencies: ["594A16AD581BCC96"]
+			tasks: [{ id: "7BA57B859C3A4CFB", type: "dimension", dimension: "twilightforest:twilight_forest" }]
+			rewards: [{ id: "11B5C50EF8CB63E0", type: "command", command: "/nxile pay {p} 64", elevate_perms: true, silent: true, player_command: false } { id: "12A1F1F682357A7D", type: "command", command: "/nxile xp {p} 100", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "32EF4810F73079C1"
+			title: "Serpent of the Courtyard"
+			subtitle: "Defeat the Naga"
+			description: ["A giant serpent guards a ruined courtyard in the Twilight Forest. It charges in straight lines: step aside."]
+			icon: { id: "minecraft:scute", count: 1 }
+			x: 8.0d
+			y: -1.0d
+			dependencies: ["0D9B22DA839E88E3"]
+			tasks: [{ id: "14C1BDF3F902F6DE", type: "kill", entity: "twilightforest:naga", value: 1L }]
+			rewards: [{ id: "0C63B7A786F7E9D0", type: "command", command: "/nxile pay {p} 128", elevate_perms: true, silent: true, player_command: false } { id: "6510CE3ABD0F215E", type: "command", command: "/nxile xp {p} 300", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "057B7269B5603065"
+			title: "Reassessment: Rank D"
+			subtitle: "Reach Rank D and clear a Rank D rift"
+			description: ["The Association reassesses every hunter who reaches Hunter Level 10." "Prove it: clear one &eRank D&r rift (with a party you can enter up to two ranks above your own)." "Reward: the title &eD-Rank Hunter&r, announced to the whole server."]
+			icon: { id: "minecraft:nether_star", count: 1 }
+			x: 8.0d
+			y: 1.0d
+			dependencies: ["35AC88B4E710787F" "32EF4810F73079C1"]
+			tasks: [{ id: "50BEA169DD37851D", type: "advancement", advancement: "nxile:rank/d", criterion: "" } { id: "3AEC3D26305F1421", type: "advancement", advancement: "nxile:rift/clear_d", criterion: "" }]
+			rewards: [{ id: "1B3F8043B1FC72DC", type: "command", command: "/nxile title grant {p} rank_d", elevate_perms: true, silent: true, player_command: false } { id: "13B71111A8E05DF9", type: "command", command: "/nxile pay {p} 256", elevate_perms: true, silent: true, player_command: false }]
+		}
+	]
+	title: "Rank E: Awakened"
+}

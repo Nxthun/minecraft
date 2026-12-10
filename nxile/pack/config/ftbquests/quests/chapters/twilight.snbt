@@ -1,0 +1,85 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "twilight"
+	group: ""
+	icon: { id: "minecraft:oak_sapling", count: 1 }
+	id: "3819FA6A0B6398E7"
+	order_index: 3
+	quest_links: [ ]
+	quests: [
+		{
+			id: "032508633FAA4E37"
+			title: "The Twilight Forest"
+			subtitle: "Enter the Twilight Forest"
+			description: ["A forest of endless dusk, opened by a diamond thrown into a flower-ringed pool." "Its bosses unlock its regions one by one. Clear them all for a title."]
+			icon: { id: "minecraft:oak_sapling", count: 1 }
+			x: 0.0d
+			y: 0.0d
+			dependencies: []
+			tasks: [{ id: "1EBE31B078A7E3C9", type: "dimension", dimension: "twilightforest:twilight_forest" }]
+			rewards: [{ id: "661E103111C3DE4B", type: "command", command: "/nxile pay {p} 32", elevate_perms: true, silent: true, player_command: false } { id: "1871C54A7CFC254D", type: "command", command: "/nxile xp {p} 50", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "39B8BBD64533A8C0"
+			title: "The Naga"
+			subtitle: "Defeat the Naga"
+			description: ["The serpent of the courtyard."]
+			icon: { id: "minecraft:scute", count: 1 }
+			x: 2.0d
+			y: 0.0d
+			dependencies: ["032508633FAA4E37"]
+			tasks: [{ id: "56064E4AC35026A1", type: "kill", entity: "twilightforest:naga", value: 1L }]
+			rewards: [{ id: "5CCB7725DDB06342", type: "command", command: "/nxile pay {p} 64", elevate_perms: true, silent: true, player_command: false } { id: "3A25D3654356AD35", type: "command", command: "/nxile xp {p} 100", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "220393FC9871F95D"
+			title: "The Lich"
+			subtitle: "Defeat the Lich"
+			description: ["The sorcerer of the tower."]
+			icon: { id: "minecraft:golden_sword", count: 1 }
+			x: 4.0d
+			y: 0.0d
+			dependencies: ["39B8BBD64533A8C0"]
+			tasks: [{ id: "6F9DEEF3D7DE2FD6", type: "kill", entity: "twilightforest:lich", value: 1L }]
+			rewards: [{ id: "1BFA04B150B40CBD", type: "command", command: "/nxile pay {p} 96", elevate_perms: true, silent: true, player_command: false } { id: "0E1879B983B37185", type: "command", command: "/nxile xp {p} 200", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "1BA8320D05ECC2B0"
+			title: "The Minoshroom"
+			subtitle: "Defeat the Minoshroom"
+			description: ["Deep in the labyrinth under the swamp."]
+			icon: { id: "minecraft:red_mushroom", count: 1 }
+			x: 6.0d
+			y: -1.0d
+			dependencies: ["220393FC9871F95D"]
+			tasks: [{ id: "7E47D5E7AC68AB94", type: "kill", entity: "twilightforest:minoshroom", value: 1L }]
+			rewards: [{ id: "3A1372A1CA7D1252", type: "command", command: "/nxile pay {p} 128", elevate_perms: true, silent: true, player_command: false } { id: "34FB29B028B07003", type: "command", command: "/nxile xp {p} 400", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "63FEA7673EE3067A"
+			title: "The Hydra"
+			subtitle: "Defeat the Hydra"
+			description: ["Three heads in the fire swamp. Cut the heads; the body follows. Rank C or a strong party."]
+			icon: { id: "minecraft:fire_charge", count: 1 }
+			x: 8.0d
+			y: 0.0d
+			dependencies: ["1BA8320D05ECC2B0"]
+			tasks: [{ id: "01958A398597FABF", type: "kill", entity: "twilightforest:hydra", value: 1L }]
+			rewards: [{ id: "4BA70F838DFEB22E", type: "command", command: "/nxile pay {p} 256", elevate_perms: true, silent: true, player_command: false } { id: "4E002BD494620935", type: "command", command: "/nxile xp {p} 1200", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "126EB4AD46CDAFD7"
+			title: "Thornbreaker"
+			subtitle: "Clear the forest's first four bosses"
+			description: ["Naga, Lich, Minoshroom and Hydra are down." "Reward: the title &2Thornbreaker&r."]
+			icon: { id: "minecraft:vine", count: 1 }
+			x: 10.0d
+			y: 0.0d
+			dependencies: ["63FEA7673EE3067A"]
+			tasks: [{ id: "46D6EC7CA71EBA65", type: "checkmark" }]
+			rewards: [{ id: "5A68CD7C2C2050D1", type: "command", command: "/nxile title grant {p} thornbreaker", elevate_perms: true, silent: true, player_command: false } { id: "0432148927A34470", type: "command", command: "/nxile pay {p} 128", elevate_perms: true, silent: true, player_command: false }]
+		}
+	]
+	title: "Twilight Forest"
+}

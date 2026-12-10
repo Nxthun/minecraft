@@ -5,11 +5,11 @@
 	group: ""
 	icon: { id: "immersiveengineering:hammer", count: 1 }
 	id: "181D3368629B84DB"
-	order_index: 1
+	order_index: 4
 	quest_links: [ ]
 	quests: [
 		{
-			id: "B2639EFE252A987D"
+			id: "32639EFE252A987D"
 			title: "The Engineer's Hammer"
 			subtitle: "Craft an Engineer's Hammer"
 			description: ["Tech in Nxile starts with &6Immersive Engineering&r: big machines you build block by block and hit with the hammer." "Open the &eEngineer's Manual&r for every structure's layout."]
@@ -18,7 +18,7 @@
 			y: 0.0d
 			dependencies: []
 			tasks: [{ id: "30FECDB897FB9C5E", type: "item", item: { id: "immersiveengineering:hammer", count: 1 }, count: 1L }]
-			rewards: [{ id: "FB11C7A99AD2C810", type: "command", command: "/nxile pay {p} 32", elevate_perms: true, silent: true, player_command: false } { id: "C3DF0F0BA42675DD", type: "command", command: "/nxile xp {p} 40", elevate_perms: true, silent: true, player_command: false }]
+			rewards: [{ id: "7B11C7A99AD2C810", type: "command", command: "/nxile pay {p} 32", elevate_perms: true, silent: true, player_command: false } { id: "43DF0F0BA42675DD", type: "command", command: "/nxile xp {p} 40", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
 			id: "62ED075B0F81F73C"
@@ -28,8 +28,8 @@
 			icon: { id: "immersiveengineering:coal_coke", count: 1 }
 			x: 2.0d
 			y: -1.0d
-			dependencies: ["B2639EFE252A987D"]
-			tasks: [{ id: "B28444CCADCD6526", type: "item", item: { id: "immersiveengineering:coal_coke", count: 1 }, count: 8L }]
+			dependencies: ["32639EFE252A987D"]
+			tasks: [{ id: "328444CCADCD6526", type: "item", item: { id: "immersiveengineering:coal_coke", count: 1 }, count: 8L }]
 			rewards: [{ id: "6475D38E46BE95CB", type: "command", command: "/nxile pay {p} 48", elevate_perms: true, silent: true, player_command: false } { id: "2FF527F04B4559DA", type: "command", command: "/nxile xp {p} 50", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
@@ -41,20 +41,20 @@
 			x: 4.0d
 			y: -1.0d
 			dependencies: ["62ED075B0F81F73C"]
-			tasks: [{ id: "922D2F3198B1DC15", type: "item", item: { id: "immersiveengineering:ingot_steel", count: 1 }, count: 1L }]
-			rewards: [{ id: "FEE48E1AB81C5CA6", type: "command", command: "/nxile pay {p} 64", elevate_perms: true, silent: true, player_command: false } { id: "DB866171FB36102D", type: "command", command: "/nxile xp {p} 80", elevate_perms: true, silent: true, player_command: false }]
+			tasks: [{ id: "122D2F3198B1DC15", type: "item", item: { id: "immersiveengineering:ingot_steel", count: 1 }, count: 1L }]
+			rewards: [{ id: "7EE48E1AB81C5CA6", type: "command", command: "/nxile pay {p} 64", elevate_perms: true, silent: true, player_command: false } { id: "5B866171FB36102D", type: "command", command: "/nxile xp {p} 80", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
-			id: "9F079715E460D187"
+			id: "1F079715E460D187"
 			title: "Spin It Up"
 			subtitle: "Craft a Kinetic Dynamo"
 			description: ["A &eWater Wheel&r or &eWindmill&r on a &eKinetic Dynamo&r makes your first power." "Run it through &eLV wire&r into a capacitor."]
 			icon: { id: "immersiveengineering:dynamo", count: 1 }
 			x: 2.0d
 			y: 1.0d
-			dependencies: ["B2639EFE252A987D"]
-			tasks: [{ id: "99DB77D8D34ACDCD", type: "item", item: { id: "immersiveengineering:dynamo", count: 1 }, count: 1L }]
-			rewards: [{ id: "A893B213B092C053", type: "command", command: "/nxile pay {p} 48", elevate_perms: true, silent: true, player_command: false } { id: "BD8E92483EC32EC0", type: "command", command: "/nxile xp {p} 50", elevate_perms: true, silent: true, player_command: false }]
+			dependencies: ["32639EFE252A987D"]
+			tasks: [{ id: "19DB77D8D34ACDCD", type: "item", item: { id: "immersiveengineering:dynamo", count: 1 }, count: 1L }]
+			rewards: [{ id: "2893B213B092C053", type: "command", command: "/nxile pay {p} 48", elevate_perms: true, silent: true, player_command: false } { id: "3D8E92483EC32EC0", type: "command", command: "/nxile xp {p} 50", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
 			id: "1D70E07A788C7372"
@@ -64,12 +64,12 @@
 			icon: { id: "pipez:item_pipe", count: 1 }
 			x: 4.0d
 			y: 1.0d
-			dependencies: ["9F079715E460D187"]
+			dependencies: ["1F079715E460D187"]
 			tasks: [{ id: "10F129A050B3BB65", type: "item", item: { id: "pipez:item_pipe", count: 1 }, count: 8L }]
-			rewards: [{ id: "B2C65999DF18BA22", type: "command", command: "/nxile pay {p} 32", elevate_perms: true, silent: true, player_command: false } { id: "DCC4A81A7D725DC8", type: "command", command: "/nxile xp {p} 40", elevate_perms: true, silent: true, player_command: false }]
+			rewards: [{ id: "32C65999DF18BA22", type: "command", command: "/nxile pay {p} 32", elevate_perms: true, silent: true, player_command: false } { id: "5CC4A81A7D725DC8", type: "command", command: "/nxile xp {p} 40", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
-			id: "EAAFC49215D209E0"
+			id: "6AAFC49215D209E0"
 			title: "A Place for Everything"
 			subtitle: "Craft a Storage Terminal"
 			description: ["&6Tom's Simple Storage&r links your chests to one terminal. Cheap and good until Refined Storage."]
@@ -78,7 +78,7 @@
 			y: 3.0d
 			dependencies: ["1D70E07A788C7372"]
 			tasks: [{ id: "64BB8A4EEA1846B5", type: "item", item: { id: "toms_storage:storage_terminal", count: 1 }, count: 1L }]
-			rewards: [{ id: "FF4F1ADFE1AC5C90", type: "command", command: "/nxile pay {p} 32", elevate_perms: true, silent: true, player_command: false } { id: "24653D10F059EAED", type: "command", command: "/nxile xp {p} 40", elevate_perms: true, silent: true, player_command: false }]
+			rewards: [{ id: "7F4F1ADFE1AC5C90", type: "command", command: "/nxile pay {p} 32", elevate_perms: true, silent: true, player_command: false } { id: "24653D10F059EAED", type: "command", command: "/nxile xp {p} 40", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
 			id: "76933E5F5D48D46D"
@@ -89,8 +89,8 @@
 			x: 6.0d
 			y: 0.0d
 			dependencies: ["2B1F6EA895284E35" "1D70E07A788C7372"]
-			tasks: [{ id: "BE5D3AFB72CEB3FA", type: "item", item: { id: "oritech:machine_core_1", count: 1 }, count: 1L }]
-			rewards: [{ id: "D06AD901025E0EAB", type: "command", command: "/nxile pay {p} 96", elevate_perms: true, silent: true, player_command: false } { id: "1B1320B73C655D71", type: "command", command: "/nxile xp {p} 100", elevate_perms: true, silent: true, player_command: false }]
+			tasks: [{ id: "3E5D3AFB72CEB3FA", type: "item", item: { id: "oritech:machine_core_1", count: 1 }, count: 1L }]
+			rewards: [{ id: "506AD901025E0EAB", type: "command", command: "/nxile pay {p} 96", elevate_perms: true, silent: true, player_command: false } { id: "1B1320B73C655D71", type: "command", command: "/nxile xp {p} 100", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
 			id: "170DE9CC4251D646"
@@ -101,7 +101,7 @@
 			x: 8.0d
 			y: -1.0d
 			dependencies: ["76933E5F5D48D46D"]
-			tasks: [{ id: "99A0882C9D6232F2", type: "item", item: { id: "oritech:pulverizer_block", count: 1 }, count: 1L }]
+			tasks: [{ id: "19A0882C9D6232F2", type: "item", item: { id: "oritech:pulverizer_block", count: 1 }, count: 1L }]
 			rewards: [{ id: "7266173435378799", type: "command", command: "/nxile pay {p} 96", elevate_perms: true, silent: true, player_command: false } { id: "68A822C2918B87D5", type: "command", command: "/nxile xp {p} 80", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
@@ -112,12 +112,12 @@
 			icon: { id: "refinedstorage:controller", count: 1 }
 			x: 8.0d
 			y: 1.0d
-			dependencies: ["76933E5F5D48D46D" "EAAFC49215D209E0"]
-			tasks: [{ id: "AEE72B4267393E40", type: "item", item: { id: "refinedstorage:controller", count: 1 }, count: 1L }]
-			rewards: [{ id: "74AE7A10782AEE15", type: "command", command: "/nxile pay {p} 128", elevate_perms: true, silent: true, player_command: false } { id: "83E09513090E1CBE", type: "command", command: "/nxile xp {p} 120", elevate_perms: true, silent: true, player_command: false }]
+			dependencies: ["76933E5F5D48D46D" "6AAFC49215D209E0"]
+			tasks: [{ id: "2EE72B4267393E40", type: "item", item: { id: "refinedstorage:controller", count: 1 }, count: 1L }]
+			rewards: [{ id: "74AE7A10782AEE15", type: "command", command: "/nxile pay {p} 128", elevate_perms: true, silent: true, player_command: false } { id: "03E09513090E1CBE", type: "command", command: "/nxile xp {p} 120", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
-			id: "BCF210184206CF4D"
+			id: "3CF210184206CF4D"
 			title: "Everything at Hand"
 			subtitle: "Craft a Crafting Grid"
 			description: ["Craft straight from your network."]
@@ -126,7 +126,7 @@
 			y: 3.0d
 			dependencies: ["39DE298003EE12F7"]
 			tasks: [{ id: "384E20A68BCB64DF", type: "item", item: { id: "refinedstorage:crafting_grid", count: 1 }, count: 1L }]
-			rewards: [{ id: "7CEA5422A8AB2914", type: "command", command: "/nxile pay {p} 96", elevate_perms: true, silent: true, player_command: false } { id: "D11E206C88C82FA5", type: "command", command: "/nxile xp {p} 80", elevate_perms: true, silent: true, player_command: false }]
+			rewards: [{ id: "7CEA5422A8AB2914", type: "command", command: "/nxile pay {p} 96", elevate_perms: true, silent: true, player_command: false } { id: "511E206C88C82FA5", type: "command", command: "/nxile xp {p} 80", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
 			id: "403D3DEE1A327CAC"
@@ -150,7 +150,7 @@
 			y: -1.0d
 			dependencies: ["403D3DEE1A327CAC"]
 			tasks: [{ id: "75C5BA27331002F8", type: "item", item: { id: "mekanism:ingot_osmium", count: 1 }, count: 16L }]
-			rewards: [{ id: "BF773D640D6479BA", type: "command", command: "/nxile pay {p} 128", elevate_perms: true, silent: true, player_command: false } { id: "9F21BA5ABAB6C788", type: "command", command: "/nxile xp {p} 100", elevate_perms: true, silent: true, player_command: false }]
+			rewards: [{ id: "3F773D640D6479BA", type: "command", command: "/nxile pay {p} 128", elevate_perms: true, silent: true, player_command: false } { id: "1F21BA5ABAB6C788", type: "command", command: "/nxile xp {p} 100", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
 			id: "2E0C90B45A56DBDF"
@@ -162,7 +162,7 @@
 			y: 1.0d
 			dependencies: ["403D3DEE1A327CAC"]
 			tasks: [{ id: "0C3766DCB838DBEF", type: "item", item: { id: "mekanism:enrichment_chamber", count: 1 }, count: 1L }]
-			rewards: [{ id: "3A59A27A307AAD65", type: "command", command: "/nxile pay {p} 192", elevate_perms: true, silent: true, player_command: false } { id: "8F63B68258B95D52", type: "command", command: "/nxile xp {p} 150", elevate_perms: true, silent: true, player_command: false }]
+			rewards: [{ id: "3A59A27A307AAD65", type: "command", command: "/nxile pay {p} 192", elevate_perms: true, silent: true, player_command: false } { id: "0F63B68258B95D52", type: "command", command: "/nxile xp {p} 150", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
 			id: "71E3711260081812"
@@ -172,7 +172,7 @@
 			icon: { id: "mekanism:qio_drive_array", count: 1 }
 			x: 12.0d
 			y: 3.0d
-			dependencies: ["2E0C90B45A56DBDF" "BCF210184206CF4D"]
+			dependencies: ["2E0C90B45A56DBDF" "3CF210184206CF4D"]
 			tasks: [{ id: "774A297E9BA6674C", type: "item", item: { id: "mekanism:qio_drive_array", count: 1 }, count: 1L }]
 			rewards: [{ id: "412243415E65B469", type: "command", command: "/nxile pay {p} 384", elevate_perms: true, silent: true, player_command: false } { id: "6DAD7419F728276A", type: "command", command: "/nxile xp {p} 300", elevate_perms: true, silent: true, player_command: false }]
 		}
@@ -210,7 +210,7 @@
 			y: 0.0d
 			dependencies: ["4368B39FF771B490" "625F68C481729CD9"]
 			tasks: [{ id: "1344A14F472B87DA", type: "item", item: { id: "pneumaticcraft:drone", count: 1 }, count: 1L }]
-			rewards: [{ id: "EBB04504AC533CF6", type: "command", command: "/nxile pay {p} 512", elevate_perms: true, silent: true, player_command: false } { id: "318EE8652A9ECCBC", type: "command", command: "/nxile xp {p} 400", elevate_perms: true, silent: true, player_command: false }]
+			rewards: [{ id: "6BB04504AC533CF6", type: "command", command: "/nxile pay {p} 512", elevate_perms: true, silent: true, player_command: false } { id: "318EE8652A9ECCBC", type: "command", command: "/nxile xp {p} 400", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
 			id: "1F3906B555CA4B9F"
@@ -221,8 +221,8 @@
 			x: 6.0d
 			y: 3.0d
 			dependencies: ["2B1F6EA895284E35"]
-			tasks: [{ id: "BDA784C3F48D6462", type: "item", item: { id: "immersive_aircraft:biplane", count: 1 }, count: 1L }]
-			rewards: [{ id: "B71CA71C00550F8A", type: "command", command: "/nxile pay {p} 192", elevate_perms: true, silent: true, player_command: false } { id: "867BDC17C90F6EA3", type: "command", command: "/nxile xp {p} 150", elevate_perms: true, silent: true, player_command: false }]
+			tasks: [{ id: "3DA784C3F48D6462", type: "item", item: { id: "immersive_aircraft:biplane", count: 1 }, count: 1L }]
+			rewards: [{ id: "371CA71C00550F8A", type: "command", command: "/nxile pay {p} 192", elevate_perms: true, silent: true, player_command: false } { id: "067BDC17C90F6EA3", type: "command", command: "/nxile xp {p} 150", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
 			id: "58FE0EA292A9551E"
@@ -234,7 +234,7 @@
 			y: 5.0d
 			dependencies: ["1F3906B555CA4B9F"]
 			tasks: [{ id: "3573E20DACF2C43F", type: "item", item: { id: "immersive_aircraft:airship", count: 1 }, count: 1L }]
-			rewards: [{ id: "D0F87EAE4D3DF955", type: "command", command: "/nxile pay {p} 256", elevate_perms: true, silent: true, player_command: false } { id: "52A78E01A610CE72", type: "command", command: "/nxile xp {p} 200", elevate_perms: true, silent: true, player_command: false }]
+			rewards: [{ id: "50F87EAE4D3DF955", type: "command", command: "/nxile pay {p} 256", elevate_perms: true, silent: true, player_command: false } { id: "52A78E01A610CE72", type: "command", command: "/nxile xp {p} 200", elevate_perms: true, silent: true, player_command: false }]
 		}
 	]
 	title: "Workshop"

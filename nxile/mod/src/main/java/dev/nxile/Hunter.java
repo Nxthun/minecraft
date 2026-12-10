@@ -102,6 +102,7 @@ public final class Hunter {
         HudNet.levelUp(p, before, d.level, rankIndex(d.level) > rankIndex(before));   // the HUD's level card (was a title)
         p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.2f);
         if (rankIndex(d.level) > rankIndex(before)) {
+            Progress.syncRank(p, d.level);   // questbook hook (Reassessment quests)
             MinecraftServer s = p.getServer();
             s.getPlayerList().broadcastSystemMessage(Component.literal(p.getGameProfile().getName() + " reached ")
                     .append(Component.literal("Rank " + rank(d.level)).withStyle(rankColor(d.level), ChatFormatting.BOLD)), false);

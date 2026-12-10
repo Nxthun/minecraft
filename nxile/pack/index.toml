@@ -65,12 +65,24 @@ file = "config/ftbessentials.snbt"
 hash = "135e8a586d2cd623a3b2208209037a52309919b84e061ada99a8e0213f0f2d86"
 
 [[files]]
+file = "config/ftbquests/quests/chapters/story_d.snbt"
+hash = "a3b5eb055cc2f45b16687ad4c666ba5382e56b59d2570077ec3b78a47bf39d24"
+
+[[files]]
+file = "config/ftbquests/quests/chapters/story_e.snbt"
+hash = "428977df8ed27be302b8829d458bc9adfe7aaa7727d042487a2342855f8df303"
+
+[[files]]
 file = "config/ftbquests/quests/chapters/tech.snbt"
-hash = "511206e6125cc0faff46b66b86343759fec26e4a5ced36df934740a940fd5d3e"
+hash = "ed9a7655adffa71047ca8cae9c00fbd6075f2c929fefc73d2a7315011daae9d8"
+
+[[files]]
+file = "config/ftbquests/quests/chapters/twilight.snbt"
+hash = "41ad2db240e09fcceb3252689e3a4d0e5a91db284122ba47288456ac2dbdd6bf"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/welcome.snbt"
-hash = "b2da62d0f26f8c6e99415c4644328b03d8fe79910cf843397dbde3218ae72b4e"
+hash = "e64806123dc93bf0d5fd830bcbac9a76cd7a456b5b9200f620ed85e84c571e5c"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -933,7 +945,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "10d74bf9471a0542e0d40dba0edf2fe9aa11ea053749811e52dc779999f028c2"
+hash = "7fd363a76088994aae7440e25db900a68007cf6a42f353fa237806d9ecd22f66"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"

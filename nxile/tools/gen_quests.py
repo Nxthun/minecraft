@@ -10,7 +10,8 @@ OUT = Path(__file__).resolve().parent.parent / "pack-src" / "overrides" / "confi
 
 
 def qid(key):
-    return hashlib.sha1(("nxile:" + key).encode()).hexdigest()[:16].upper()
+    # top bit clear: FTB Quests' command argument parses ids as signed longs (Phase 25: 8000... and up were refused)
+    return "%016X" % (int(hashlib.sha1(("nxile:" + key).encode()).hexdigest()[:16], 16) & 0x7FFFFFFFFFFFFFFF)
 
 
 def s(v):
@@ -128,8 +129,18 @@ TECH = [
 ]
 
 
-def task(key, t):
-    tid = qid(key + ":task")
+def tasks(key, t):
+    """One task tuple, or a list of them (ids: key:task, key:task2, ...)."""
+    ts = t if isinstance(t, list) else [t]
+    return " ".join(task(key, x, "" if i == 0 else str(i + 1)) for i, x in enumerate(ts))
+
+
+def task(key, t, n=""):
+    tid = qid(key + ":task" + n)
+    if t[0] == "advancement":   # nxile:rift/clear_<r>, nxile:rank/<r>, nxile:mount/chosen (granted by the mod)
+        return f'{{ id: {s(tid)}, type: "advancement", advancement: {s(t[1])}, criterion: "" }}'
+    if t[0] == "dimension":
+        return f'{{ id: {s(tid)}, type: "dimension", dimension: {s(t[1])} }}'
     if t[0] == "checkmark":
         return f'{{ id: {s(tid)}, type: "checkmark" }}'
     if t[0] == "item":
@@ -140,8 +151,11 @@ def task(key, t):
     raise ValueError(t)
 
 
-def rewards(key, spurs, xp):
+def rewards(key, spurs, xp, cmds=()):
     out = []
+    for i, c in enumerate(cmds):   # e.g. "/nxile title grant {p} rank_d"
+        out.append(f'{{ id: {s(qid(key + ":cmd" + str(i)))}, type: "command", command: {s(c)}, '
+                   f'elevate_perms: true, silent: true, player_command: false }}')
     if spurs:
         out.append(f'{{ id: {s(qid(key + ":pay"))}, type: "command", command: "/nxile pay {{p}} {spurs}", '
                    f'elevate_perms: true, silent: true, player_command: false }}')
@@ -156,7 +170,8 @@ def rewards(key, spurs, xp):
 
 def chapter_text(name, title, icon, order, quests):
     qs = []
-    for key, qtitle, sub, desc, x, y, deps, t, (spurs, xp), qicon in quests:
+    for key, qtitle, sub, desc, x, y, deps, t, rw, qicon in quests:
+        spurs, xp, cmds = (rw + ((),))[:3]
         lines = [
             "\t\t{",
             f"\t\t\tid: {s(qid(key))}",
@@ -167,8 +182,8 @@ def chapter_text(name, title, icon, order, quests):
             f"\t\t\tx: {x:.1f}d",
             f"\t\t\ty: {y:.1f}d",
             "\t\t\tdependencies: [" + " ".join(s(qid(d)) for d in deps) + "]",
-            "\t\t\ttasks: [" + task(key, t) + "]",
-            "\t\t\trewards: [" + " ".join(rewards(key, spurs, xp)) + "]",
+            "\t\t\ttasks: [" + tasks(key, t) + "]",
+            "\t\t\trewards: [" + " ".join(rewards(key, spurs, xp, cmds)) + "]",
             "\t\t}",
         ]
         qs.append("\n".join(lines))
@@ -191,13 +206,106 @@ def chapter_text(name, title, icon, order, quests):
     ])
 
 
+# Main story (design/questline-v1.md, Phase 25). Rank titles come from the Reassessment quests; a chapter pays
+# about 10 % of its rank's Hunter XP, so quests guide rather than carry.
+def reassess(key, rank, nxt, x, y, deps, spurs):
+    r = nxt.lower()
+    return (key, f"Reassessment: Rank {nxt}", f"Reach Rank {nxt} and clear a Rank {nxt} rift",
+            [f"The Association reassesses every hunter who reaches Hunter Level {10 * 'EDCBAS'.index(nxt)}.",
+             f"Prove it: clear one &eRank {nxt}&r rift (with a party you can enter up to two ranks above your own).",
+             f"Reward: the title &e{nxt}-Rank Hunter&r, announced to the whole server."],
+            x, y, deps, [("advancement", f"nxile:rank/{r}"), ("advancement", f"nxile:rift/clear_{r}")],
+            (spurs, 0, (f"/nxile title grant {{p}} rank_{r}",)), "minecraft:nether_star")
+
+
+STORY_E = [
+    ("e_awakened", "Awakened", "Your story starts here",
+     ["You woke up as a &7Rank E&r hunter, the lowest there is.",
+      "Hunters climb by hunting: every ten Hunter Levels is a new rank, E, D, C, B, A, S.",
+      "Reward: the title &7E-Rank Hunter&r. Wear it with &e/nxile title&r."],
+     0, 0, [], ("checkmark", None), (64, 50, ("/nxile title grant {p} rank_e",)), "minecraft:compass"),
+    ("e_gate", "Gate Hunter", "Clear an E-rank rift",
+     ["Rifts open in the wilds; the &bRift Board&r in the Haven and your map show where.",
+      "Clear the waves and the boss inside 15 minutes, then loot the chest."],
+     2, 0, ["e_awakened"], ("advancement", "nxile:rift/clear_e"), (96, 150), "minecraft:ender_eye"),
+    ("e_bonescaller", "The Bonescaller", "Defeat the Bonescaller",
+     ["The boss of the E-rank crypts raises the dead around it. Kill the summoner first, not the summons."],
+     4, -1, ["e_gate"], ("kill", "born_in_chaos_v1:bonescaller", 1), (96, 250), "minecraft:bone"),
+    ("e_forge", "Forge Ahead", "Craft an iron chestplate",
+     ["Iron gear is &aRank D&r. Gear above your rank works, but the next rank's monsters hit hard: dress for them."],
+     4, 1, ["e_gate"], ("item", "minecraft:iron_chestplate"), (64, 100), "minecraft:iron_chestplate"),
+    ("e_twilight", "Into the Twilight", "Enter the Twilight Forest",
+     ["Build a ring of flowers around a 2x2 pool of water and throw in a diamond.",
+      "The Twilight Forest is open from Rank E. Its own chapter lists its bosses."],
+     6, -1, ["e_bonescaller"], ("dimension", "twilightforest:twilight_forest"), (64, 100), "minecraft:oak_sapling"),
+    ("e_naga", "Serpent of the Courtyard", "Defeat the Naga",
+     ["A giant serpent guards a ruined courtyard in the Twilight Forest. It charges in straight lines: step aside."],
+     8, -1, ["e_twilight"], ("kill", "twilightforest:naga", 1), (128, 300), "minecraft:scute"),
+    reassess("e_reassess", "E", "D", 8, 1, ["e_forge", "e_naga"], 256),
+]
+
+STORY_D = [
+    ("d_undergarden", "Below the Stone", "Enter the Undergarden",
+     ["Light a frame of stone bricks with a &ecatalyst&r to open the Undergarden, a cavern world under the world.",
+      "It opens at Rank D."],
+     0, 0, [], ("dimension", "undergarden:undergarden"), (96, 300), "minecraft:stone_bricks"),
+    ("d_guardian", "The Forgotten Guardian", "Defeat the Forgotten Guardian",
+     ["An ancient stone construct guards the Undergarden's catacombs. It is slow; never let it corner you."],
+     2, -1, ["d_undergarden"], ("kill", "undergarden:forgotten_guardian", 1), (192, 900), "minecraft:mossy_stone_bricks"),
+    ("d_nether", "Through the Fire", "Enter the Nether",
+     ["The Nether opens at Rank D. Bring fire resistance; respawn anchors work, beds explode."],
+     2, 1, ["d_undergarden"], ("dimension", "minecraft:the_nether"), (96, 300), "minecraft:netherrack"),
+    ("d_gate", "Plague Pits", "Clear a D-rank rift",
+     ["D-rank rifts are plague pits: bruisers, barrel zombies and hounds. Fight in the open."],
+     4, 0, ["d_guardian", "d_nether"], ("advancement", "nxile:rift/clear_d"), (192, 600), "minecraft:ender_eye"),
+    ("d_brood", "The Brood Mother", "Defeat the Brood Mother",
+     ["The D-rank rift boss. Burn her nests and her brood stops coming."],
+     6, -1, ["d_gate"], ("kill", "born_in_chaos_v1:mother_spider", 1), (192, 900), "minecraft:cobweb"),
+    ("d_wroughtnaut", "Iron Colossus", "Defeat the Ferrous Wroughtnaut",
+     ["A living suit of armour sleeps in a hidden cave hall. Its axe swings wide: dodge, then hit its back."],
+     6, 1, ["d_gate"], ("kill", "mowziesmobs:ferrous_wroughtnaut", 1), (192, 900), "minecraft:iron_axe"),
+    ("d_lich", "Tower of the Lich", "Defeat the Twilight Lich",
+     ["The Lich waits on top of its tower in the Twilight Forest. Hit it back with its own fireballs."],
+     8, 0, ["d_brood", "d_wroughtnaut"], ("kill", "twilightforest:lich", 1), (256, 1200), "minecraft:golden_sword"),
+    reassess("d_reassess", "D", "C", 10, 0, ["d_lich"], 512),
+]
+
+TWILIGHT = [
+    ("tf_enter", "The Twilight Forest", "Enter the Twilight Forest",
+     ["A forest of endless dusk, opened by a diamond thrown into a flower-ringed pool.",
+      "Its bosses unlock its regions one by one. Clear them all for a title."],
+     0, 0, [], ("dimension", "twilightforest:twilight_forest"), (32, 50), "minecraft:oak_sapling"),
+    ("tf_naga", "The Naga", "Defeat the Naga", ["The serpent of the courtyard."],
+     2, 0, ["tf_enter"], ("kill", "twilightforest:naga", 1), (64, 100), "minecraft:scute"),
+    ("tf_lich", "The Lich", "Defeat the Lich", ["The sorcerer of the tower."],
+     4, 0, ["tf_naga"], ("kill", "twilightforest:lich", 1), (96, 200), "minecraft:golden_sword"),
+    ("tf_minoshroom", "The Minoshroom", "Defeat the Minoshroom", ["Deep in the labyrinth under the swamp."],
+     6, -1, ["tf_lich"], ("kill", "twilightforest:minoshroom", 1), (128, 400), "minecraft:red_mushroom"),
+    ("tf_hydra", "The Hydra", "Defeat the Hydra",
+     ["Three heads in the fire swamp. Cut the heads; the body follows. Rank C or a strong party."],
+     8, 0, ["tf_minoshroom"], ("kill", "twilightforest:hydra", 1), (256, 1200), "minecraft:fire_charge"),
+    ("tf_title", "Thornbreaker", "Clear the forest's first four bosses",
+     ["Naga, Lich, Minoshroom and Hydra are down.", "Reward: the title &2Thornbreaker&r."],
+     10, 0, ["tf_hydra"], ("checkmark", None), (128, 0, ("/nxile title grant {p} thornbreaker",)), "minecraft:vine"),
+]
+
+# filename, title, icon, order, quests (Welcome is 0 and hand-edited; Workshop is 4)
+STORY = [
+    ("story_e", "Rank E: Awakened", "minecraft:compass", 1, STORY_E),
+    ("story_d", "Rank D: Iron and Ash", "minecraft:iron_sword", 2, STORY_D),
+    ("twilight", "Twilight Forest", "minecraft:oak_sapling", 3, TWILIGHT),
+]
+
+
 def main():
     (OUT / "chapters").mkdir(parents=True, exist_ok=True)
     # welcome.snbt was hand-edited after generation (Ultimine, Into the Wilds ...): written only when missing
     welcome = OUT / "chapters" / "welcome.snbt"
     if not welcome.exists():
         welcome.write_text(chapter_text("welcome", "Welcome to Nxile", "minecraft:compass", 0, QUESTS), encoding="utf-8", newline="\n")
-    (OUT / "chapters" / "tech.snbt").write_text(chapter_text("tech", "Workshop", "immersiveengineering:hammer", 1, TECH),
+    for name, title, icon, order, qs in STORY:
+        (OUT / "chapters" / f"{name}.snbt").write_text(chapter_text(name, title, icon, order, qs), encoding="utf-8", newline="\n")
+    (OUT / "chapters" / "tech.snbt").write_text(chapter_text("tech", "Workshop", "immersiveengineering:hammer", 4, TECH),
                                                  encoding="utf-8", newline="\n")
     data = "\n".join([
         "{",
@@ -218,7 +326,7 @@ def main():
         "",
     ])
     (OUT / "data.snbt").write_text(data, encoding="utf-8", newline="\n")
-    print("quests:", len(QUESTS), "tech:", len(TECH))
+    print("quests:", len(QUESTS), "tech:", len(TECH), "story:", {n: len(q) for n, _, _, _, q in STORY})
 
 
 if __name__ == "__main__":

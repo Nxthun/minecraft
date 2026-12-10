@@ -72,6 +72,7 @@ public final class Mounts {
         spawn(p, b);
         p.sendSystemMessage(Component.literal("Your " + b.title.toLowerCase() + " mount is ready. Lost it? /nxile mount call").withStyle(ChatFormatting.GREEN));
         Nxile.LOG.info("[nxile-mount] {} chose {}", p.getGameProfile().getName(), b);
+        dev.nxile.Progress.grant(p, "mount/chosen");   // questbook hook
         return 1;
     }
 

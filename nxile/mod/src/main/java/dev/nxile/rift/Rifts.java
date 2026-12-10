@@ -644,6 +644,7 @@ public final class Rifts extends SavedData {
                     + ", " + Coins.format(paid) + ", +" + tok
                     + " rift token" + (tok == 1 ? "" : "s") + ". Loot the chest; the rift closes in 2 minutes.").withStyle(ChatFormatting.GOLD));
             p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.6f, 1f);
+            dev.nxile.Progress.grant(p, "rift/clear_" + Hunter.rank(in.rankIdx * 10).toLowerCase());   // questbook hook
         }
         BlockPos c = in.origin.offset(0, 1, 0);
         lvl.setBlock(c, Blocks.CHEST.defaultBlockState(), 3);
