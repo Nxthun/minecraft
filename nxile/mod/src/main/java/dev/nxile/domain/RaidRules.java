@@ -182,10 +182,33 @@ public final class RaidRules {
         head.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(List.of(
                 Component.literal("Taken by " + killer.getGameProfile().getName()).withStyle(st -> st.withItalic(false).withColor(0xB8BAC6)),
                 Component.literal("Breach of " + dom + "'s Domain, " + day).withStyle(st -> st.withItalic(false).withColor(0xB8BAC6)))));
+        // design Foolproof 17: trophies are bound to their owner (no stealing, no trading; Banners' binding rules) and are
+        // marked so they can't be placed as a block (a placed head would come back unbound)
+        dev.nxile.haven.Banners.bind(head, killer);
+        net.minecraft.nbt.CompoundTag cd = head.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
+        cd.putBoolean("nxile_trophy", true);
+        head.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(cd));
         TROPHIES.put(victim.getUUID(), head);
         TROPHY_TICK.put(victim.getUUID(), victim.getServer().getTickCount());
         TROPHY_BY.put(victim.getUUID(), killer);
         Nxile.LOG.info("[raid] trophy: {}'s head, taken by {}", victim.getGameProfile().getName(), killer.getGameProfile().getName());
+    }
+
+    static final Map<UUID, Integer> TROPHY_WARNED = new HashMap<>();
+
+    static boolean isTrophy(ItemStack s) {
+        var cd = s.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        return cd != null && cd.copyTag().getBoolean("nxile_trophy");
+    }
+
+    /** A trophy head can't be placed: the placed block would drop an unbound head. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onPlaceTrophy(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock ev) {
+        if (!isTrophy(ev.getItemStack())) return;
+        ev.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE);
+        if (ev.getEntity() instanceof ServerPlayer p && p.getServer().getTickCount() - TROPHY_WARNED.getOrDefault(p.getUUID(), -100) >= 20
+                && TROPHY_WARNED.put(p.getUUID(), p.getServer().getTickCount()) != Integer.MIN_VALUE)
+            Chat.warn(p, "Trophies stay trophies: they can't be placed. They are bound to you and will become charms.");
     }
 
     static void feed(MinecraftServer s, String line) {
@@ -327,7 +350,7 @@ public final class RaidRules {
         Map<Integer, ItemStack> blades = new LinkedHashMap<>();
         Map<Integer, ItemStack> all = takeSlots(p, true);
         List<ItemStack> lost = new ArrayList<>();
-        all.forEach((slot, st) -> { if (Evolving.isBlade(st)) blades.put(slot, st); else lost.add(st); });
+        all.forEach((slot, st) -> { if (Evolving.isBlade(st) || dev.nxile.haven.Banners.boundTo(st) != null) blades.put(slot, st); else lost.add(st); });
         if (!blades.isEmpty()) { rec.kept.put(p.getUUID(), blades); rec.setDirty(); }
         ServerLevel l = p.serverLevel();
         for (ItemStack st : lost) {
@@ -375,12 +398,12 @@ public final class RaidRules {
         var inv = p.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack st = inv.getItem(i);
-            if (st.isEmpty() || Evolving.isBlade(st)) continue;
+            if (st.isEmpty() || Evolving.isBlade(st) || dev.nxile.haven.Banners.boundTo(st) != null) continue;
             out.add(st.copy());
             inv.setItem(i, ItemStack.EMPTY);
         }
         ItemStack cur = p.containerMenu.getCarried();
-        if (!cur.isEmpty() && !Evolving.isBlade(cur)) { out.add(cur.copy()); p.containerMenu.setCarried(ItemStack.EMPTY); }
+        if (!cur.isEmpty() && !Evolving.isBlade(cur) && dev.nxile.haven.Banners.boundTo(cur) == null) { out.add(cur.copy()); p.containerMenu.setCarried(ItemStack.EMPTY); }
         return out;
     }
 

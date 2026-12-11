@@ -68,6 +68,7 @@ public final class Hunter {
 
     /** Adds Hunter XP; {@code what} names the source on the HUD ("Zombie", "Mining"). */
     public static int add(ServerPlayer p, int amount, Source src, String what) {
+        if (p instanceof net.neoforged.neoforge.common.util.FakePlayer) return 0;   // no HUD connection; fake killers (tests, mod machines) earn nothing
         if (amount <= 0 || p.getServer() == null) return 0;
         HunterData d = data(p);
         if (d.level >= MAX_LEVEL) return 0;   // before the daily room and rested pool are spent

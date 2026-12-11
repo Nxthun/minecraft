@@ -389,7 +389,7 @@ public final class Banners {
 
     // ---------------------------------------------------------------- binding
 
-    static void bind(ItemStack s, ServerPlayer p) {
+    public static void bind(ItemStack s, ServerPlayer p) {
         CompoundTag root = s.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         CompoundTag bind = new CompoundTag();
         bind.putUUID("bound", p.getUUID());

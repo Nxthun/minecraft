@@ -1097,6 +1097,46 @@ k1) # K1 repair kits (design L336)
     CL stop >/dev/null 2>&1
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   down; log "=== k1 finished";;
+t1) # T1 trophies bound to their owner (Foolproof 17)
+  V=A; N=6; export NOFIX=1 OUTPFX=t1-; OWN=Zq9xNoAcct7
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  BOB=nxile:domain/$(ou $OWN); MINE=nxile:domain/$(ou $P)
+  up A 6 || exit $?
+  F=$OUT/t1.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  W(){ for i in $(seq 1 ${3:-30}); do sleep 2; tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -aq "$2" && return 0; done; return 1; }
+  openb(){ L=$(M); R "nxile breach close $1" "nxile breach test $1 played" "nxile breach test $1 nocooldown" "nxile breach open $1" >/dev/null; W $L "portal for\|OPEN" 20; }
+  HEAD='@e[type=minecraft:item,nbt={Item:{id:"minecraft:player_head"}},limit=1]'
+  R "deop $P" "nxile domain enable" "nxile rift auto off" "difficulty peaceful" "gamerule doImmediateRespawn true" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-t1.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-t1.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-t1.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1; R "gamemode survival $P" "clear $P" >/dev/null; sleep 3
+    t "1 $P raids $OWN and $OWN kills them → the dropped head is bound to $OWN and marked a trophy (before: plain head)"
+    R "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 4; openb $OWN
+    L=$(M); R "nxile breach test $OWN skipprep" "nxile breach testenter $P $OWN" >/dev/null; sleep 4; g $L "entered" 1
+    XYZ=$(R "data get entity $P Pos" | grep -o "\[.*\]" | tr -d '[]d,' ); read PX PY PZ <<< "$XYZ"; PX=${PX%.*}; PY=${PY%.*}; PZ=${PZ%.*}
+    echo "  raider at $PX $PY $PZ" | tee -a $F; R "execute in $BOB run forceload add $PX $PZ" >/dev/null
+    HEAD="@e[type=minecraft:item,x=$PX,y=$PY,z=$PZ,distance=..12,nbt={Item:{id:\"minecraft:player_head\"}},limit=1]"
+    L=$(M); R "nxile breach testkill $P $OWN" | tr -d '\n' | cut -c1-160 | sed 's/^/  rcon: /' | tee -a $F; echo | tee -a $F; sleep 5; g $L "trophy\|died\|test kill" 3
+    echo "  head data: $(R "execute in $BOB run data get entity $HEAD Item.components.\"minecraft:custom_data\"" | tr -d '\n' | cut -c1-220)" | tee -a $F
+    t "2 $P (not the owner) stands on the head for 5 s → it stays on the ground (before: $P picks it up)"
+    R "nxile breach close $OWN" >/dev/null; sleep 2
+    R "execute in $BOB run tp $P $PX $PY $PZ" >/dev/null; sleep 6
+    echo "  head on the ground: $(R "execute in $BOB if entity $HEAD" | tr -d '\n' | cut -c1-30)   heads on $P: $(R "clear $P minecraft:player_head 0" | tr -d '\n' | cut -c1-50)" | tee -a $F
+    R "clear $P" >/dev/null
+    t "3 fix check: $P carries a head bound to themself into a raid and dies → it comes back at the respawn (before the fix: dropped where only they could pick it up)"
+    UI=$(python3 -c 'import uuid,sys;u=uuid.UUID(sys.argv[1]).int;print(",".join(str(((u>>s)&0xffffffff)-(1<<32) if (u>>s)&0x80000000 else (u>>s)&0xffffffff) for s in (96,64,32,0)))' "$(ou $P)")
+    R "give $P minecraft:player_head[custom_data={nxile_bind:{bound:[I;$UI],bound_name:\"$P\"},nxile_trophy:1b}]" >/dev/null
+    echo "  before the raid: $(R "clear $P minecraft:player_head 0" | tr -d '\n' | cut -c1-50)" | tee -a $F
+    R "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 4; openb $OWN
+    L=$(M); R "nxile breach test $OWN skipprep" "nxile breach testenter $P $OWN" >/dev/null; sleep 4; g $L "entered" 1
+    L=$(M); R "nxile breach testkill $P $OWN" | tr -d '\n' | cut -c1-160 | sed 's/^/  rcon: /' | tee -a $F; echo | tee -a $F; sleep 5; g $L "died\|test kill" 3
+    echo "  after death + respawn: $(R "clear $P minecraft:player_head 0" | tr -d '\n' | cut -c1-50)" | tee -a $F
+    R "nxile breach close $OWN" "clear $P" >/dev/null
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  [ -n "$PX" ] && R "execute in $BOB run forceload remove $PX $PZ" >/dev/null
+  down; log "=== t1 finished";;
 h1) # Nexus Hall H1: a statue per player, plaque, rank pedestal, trophy shelf
   V=A; N=6; export NOFIX=1 OUTPFX=h1-; OWN=Zq9xNoAcct7; HV=nxile:haven
   ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
