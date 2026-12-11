@@ -58,6 +58,8 @@ import java.util.UUID;
  * Rifts (phase 3 slice): an E-rank rift opens in the overworld, a party of up to 4 steps in, each party gets its own
  * room in the nxile:rifts dimension, clears waves and a warden, collects rewards, and the room is wiped afterwards.
  * Open rifts are saved with the world; instances are not (players inside on restart are sent back out on login).
+ * Red rifts (Dec 10) open only in the Abyss: S-rank, double rewards, opt-in, and death inside feeds the boss's hoard
+ * (RedHoards) instead of keeping your items.
  */
 public final class Rifts extends SavedData {
     public static final ResourceKey<Level> DIM = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(Nxile.MODID, "rifts"));
@@ -74,17 +76,26 @@ public final class Rifts extends SavedData {
     public static final long EXIT_AFTER_CLEAR = 20L * 120;      // 2 minutes to loot, then everyone is sent out
     public static final int WAVES = 3;
 
-    /** An open rift in the overworld. */
+    /** Red Rifts open only in the Abyss (the dimension may be absent: then none ever opens). */
+    public static final ResourceKey<Level> ABYSS = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse("nxile:abyss"));
+    public static final int MAX_RED = 2;
+    public static final long RED_CONFIRM = 20L * 10;           // second click within 10 s enters a red rift
+
+    /** An open rift: normal ones in the overworld, red ones in the Abyss. */
     public static final class Rift {
         int id;
         BlockPos pos;
         String rank = "E";
         long expires;
         int instance = -1;
+        boolean red;
+        ResourceKey<Level> dim = Level.OVERWORLD;
 
         public BlockPos pos() { return pos; }
         public String rank() { return rank; }
         public boolean busy() { return instance >= 0; }
+        public boolean red() { return red; }
+        public ResourceKey<Level> dim() { return dim; }
     }
 
     /** A party's room. Kept in memory only. */
@@ -105,7 +116,15 @@ public final class Rifts extends SavedData {
         int sentWave = -1;   // the wave last sent to the HUD
         String bossName;     // the boss that really spawned (a broken roster falls back to the Crypt Warden)
         List<RiftRanks.Modifier> mods = new ArrayList<>();
+        boolean red;         // death costs everything carried; rewards doubled
+        String bossId;       // red: the hoard key (configured boss entity id, or crypt_warden)
+        final Map<UUID, Long> graves = new java.util.HashMap<>();   // red: player -> death time of the grave spawned here
     }
+
+    /** Red rift opt-in: "uuid#riftId" -> overworld game time of the first click. Memory only. */
+    private static final Map<String, Long> CONFIRMS = new java.util.HashMap<>();
+
+    public static void clearConfirms() { CONFIRMS.clear(); }
 
     private final Map<Integer, Rift> rifts = new LinkedHashMap<>();
     private int nextId = 1;
@@ -118,7 +137,7 @@ public final class Rifts extends SavedData {
     public void setAutoOpen(boolean on) { autoOpen = on; setDirty(); }
     private static final Map<Integer, Instance> INSTANCES = new LinkedHashMap<>();
 
-    /** The rifts open in the overworld right now. */
+    /** The rifts open right now (red ones in the Abyss included: filter on red()). */
     public java.util.Collection<Rift> all() {
         return java.util.Collections.unmodifiableCollection(rifts.values());
     }
@@ -138,6 +157,9 @@ public final class Rifts extends SavedData {
             rift.pos = BlockPos.of(c.getLong("pos"));
             rift.rank = c.getString("rank");
             rift.expires = c.getLong("expires");
+            rift.red = c.getBoolean("red");   // old saves: false, overworld
+            ResourceLocation dim = c.contains("dim") ? ResourceLocation.tryParse(c.getString("dim")) : null;
+            if (dim != null) rift.dim = ResourceKey.create(Registries.DIMENSION, dim);
             r.rifts.put(rift.id, rift);
         }
         return r;
@@ -154,6 +176,8 @@ public final class Rifts extends SavedData {
             c.putLong("pos", rift.pos.asLong());
             c.putString("rank", rift.rank);
             c.putLong("expires", rift.expires);
+            c.putBoolean("red", rift.red);
+            c.putString("dim", rift.dim.location().toString());
             list.add(c);
         }
         tag.put("rifts", list);
@@ -165,25 +189,46 @@ public final class Rifts extends SavedData {
     // ------------------------------------------------------------------ opening and closing rifts in the overworld
 
     public Rift open(MinecraftServer server, BlockPos pos, String rank) {
+        return open(server, server.overworld(), pos, rank, false);
+    }
+
+    /** Opens a rift in {@code lvl}; a red one is always S-rank. Expiry runs on overworld game time like the rest. */
+    public Rift open(MinecraftServer server, ServerLevel lvl, BlockPos pos, String rank, boolean red) {
         ServerLevel ow = server.overworld();
         Rift r = new Rift();
         r.id = nextId++;
         r.pos = pos;
-        r.rank = rank;
-        r.expires = ow.getGameTime() + lifetime(rank);
+        r.red = red;
+        r.rank = red ? "S" : rank;
+        r.dim = lvl.dimension();
+        r.expires = ow.getGameTime() + lifetime(r.rank);
         rifts.put(r.id, r);
         setDirty();
-        spawnMarker(ow, r);
-        announce(server, r);
-        Nxile.LOG.info("[nxile-rift] opened #{} rank {} at {} (open {} min)", r.id, rank, pos.toShortString(), lifetime(rank) / 1200);
+        spawnMarker(lvl, r);
+        if (red) announceRed(server, r);
+        else announce(server, r);
+        Nxile.LOG.info("[nxile-rift] opened #{} rank {}{} at {} in {} (open {} min)", r.id, r.rank, red ? " RED" : "", pos.toShortString(),
+                r.dim.location(), lifetime(r.rank) / 1200);
         return r;
     }
 
     public void close(MinecraftServer server, Rift r, String why) {
         rifts.remove(r.id);
         setDirty();
-        removeMarker(server.overworld(), r.id);
+        ServerLevel lvl = server.getLevel(r.dim);
+        if (lvl != null) removeMarker(lvl, r.id);   // a marker in a level that is gone is dropped on load (isLiveMarker)
+        if (r.red) RedHoards.get(server).riftClosed(server, r.id);
         Nxile.LOG.info("[nxile-rift] closed #{} ({})", r.id, why);
+    }
+
+    /** Red rifts: one chat line for everyone, no overworld minimap alert (the rift is in the Abyss). */
+    private static void announceRed(MinecraftServer server, Rift r) {
+        String xyz = r.pos.getX() + " " + r.pos.getY() + " " + r.pos.getZ();
+        dev.nxile.Chat.broadcast(server, dev.nxile.Chat.Ch.RIFT, dev.nxile.Chat.col(0xFF3B3B, "A Red Rift"), " opened in the Abyss  ",
+                dev.nxile.Chat.suggest("Coords", xyz, xyz + "  (click to copy). S-Rank, double rewards. Die inside and its boss"
+                        + " keeps everything you carry. Closes in " + lifetime(r.rank) / 1200 + " minutes if nobody clears it.", true));
+        for (ServerPlayer p : server.getPlayerList().getPlayers())
+            if (p.level().dimension() == r.dim) p.playNotifySound(SoundEvents.END_PORTAL_SPAWN, SoundSource.AMBIENT, 0.4f, 0.7f);
     }
 
     private static void announce(MinecraftServer server, Rift r) {
@@ -217,6 +262,19 @@ public final class Rifts extends SavedData {
     private static void spawnMarker(ServerLevel ow, Rift r) {
         String tags = "Tags:[\"" + TAG + "\",\"nxrift_" + r.id + "\"]";
         double x = r.pos.getX() + 0.5, y = r.pos.getY(), z = r.pos.getZ() + 0.5;
+        if (r.red) {   // same entity set, red: a glowing red glass pane on nether bricks, "RED RIFT" over the rank
+            spawnNbt(ow, "{id:\"minecraft:block_display\"," + tags + ",block_state:{Name:\"minecraft:red_stained_glass\"},"
+                    + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-1f,0f,-0.1f],scale:[2f,3f,0.2f]},"
+                    + "brightness:{sky:15,block:15}}", x, y, z);
+            spawnNbt(ow, "{id:\"minecraft:block_display\"," + tags + ",block_state:{Name:\"minecraft:red_nether_bricks\"},"
+                    + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-1.25f,-0.25f,-0.6f],scale:[2.5f,0.25f,1.2f]}}", x, y, z);
+            spawnNbt(ow, "{id:\"minecraft:text_display\"," + tags + ",billboard:\"center\",text:'[{\"text\":\"RED RIFT\",\"color\":\"red\",\"bold\":true},"
+                    + "{\"text\":\"\\\\n" + r.rank + "-Rank\",\"color\":\"dark_red\",\"bold\":true},"
+                    + "{\"text\":\"\\\\nRight-click to enter\",\"color\":\"gray\",\"bold\":false}]',"
+                    + "background:1073741824}", x, y + 3.4, z);
+            spawnNbt(ow, "{id:\"minecraft:interaction\"," + tags + ",width:2.2f,height:3.2f,response:1b}", x, y, z);
+            return;
+        }
         spawnNbt(ow, "{id:\"minecraft:block_display\"," + tags + ",block_state:{Name:\"minecraft:nether_portal\",Properties:{axis:\"x\"}},"
                 + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-1f,0f,-0.5f],scale:[2f,3f,1f]},"
                 + "brightness:{sky:15,block:15}}", x, y, z);
@@ -291,8 +349,12 @@ public final class Rifts extends SavedData {
             dev.nxile.Chat.warn(p, "Rifts are sealed on Peaceful.");
             return;
         }
+        long now = server.overworld().getGameTime();
+        // red: a live death record for this rift lets the player back in once past the normal join rules (reclaim)
+        RedHoards.Death reclaim = r.red ? RedHoards.get(server).reclaimFor(p, r.id, now) : null;
+        boolean bypass = reclaim != null && !reclaim.entered;
         int own = Hunter.rankIndex(Hunter.data(p).level), need = RiftRanks.index(r.rank), reach = Parties.reach(p);
-        if (need > own + reach && !p.hasPermissions(2)) {   // party sync: alone 1 rank up, with a party member online 2
+        if (need > own + reach && !p.hasPermissions(2) && !bypass) {   // party sync: alone 1 rank up, with a party member online 2
             String you = Hunter.rank(Hunter.data(p).level);
             dev.nxile.Chat.warn(p, ("AES".contains(r.rank) ? "An " : "A ") + r.rank + "-Rank rift is too dangerous: ", dev.nxile.Chat.dim(reach >= 2
                     ? "even in a party you can enter rifts up to 2 ranks above your own (" + you + ")."
@@ -300,6 +362,30 @@ public final class Rifts extends SavedData {
             return;
         }
         Instance in = r.instance >= 0 ? INSTANCES.get(r.instance) : null;
+        if (in != null) {   // join refusals before the red opt-in, so nobody confirms only to be turned away
+            // a reclaim skips only the rank gate and the "too far" rule: never into someone else's cleared loot or a full party
+            if (in.wave > in.waves + 1) {
+                dev.nxile.Chat.warn(p, "This rift has already been cleared.");
+                return;
+            } else if (in.players.size() >= MAX_PARTY) {
+                dev.nxile.Chat.warn(p, "This rift's party is full (" + MAX_PARTY + ").");
+                return;
+            } else if (in.wave > 1 && !bypass) {
+                dev.nxile.Chat.warn(p, "The fight inside has gone too far to join.");
+                return;
+            }
+        }
+        if (r.red) {   // opt-in: the first click warns, a second within 10 s enters (party members joining too)
+            String key = p.getUUID() + "#" + r.id;
+            Long first = CONFIRMS.get(key);
+            if (first == null || now - first > RED_CONFIRM || now < first) {
+                CONFIRMS.put(key, now);
+                dev.nxile.Chat.warn(p, "Red Rift: if you die inside, you lose everything you carry. Use it again within 10 s to enter.");
+                return;
+            }
+            CONFIRMS.remove(key);
+            if (bypass) RedHoards.get(server).markEntered(reclaim);
+        }
         if (in == null) {
             in = new Instance();
             in.slot = freeSlot();
@@ -310,20 +396,13 @@ public final class Rifts extends SavedData {
             in.mods = RiftRanks.roll(in.rankIdx, lvl.getRandom());
             in.origin = new BlockPos(in.slot * 1024, 64, 0);   // near 0,0: inside any world border
             in.started = lvl.getGameTime();
+            in.red = r.red;
+            in.bossId = bossId(in.rankIdx);
             forceRoom(lvl, in.origin, true);   // keeps mobs of a wiped party loaded until the cleanup removes them
             RiftRoom.build(lvl, in.origin);
             INSTANCES.put(in.slot, in);
             r.instance = in.slot;
-            Nxile.LOG.info("[nxile-rift] instance {} for rift #{} at {}", in.slot, r.id, in.origin.toShortString());
-        } else if (in.wave > in.waves + 1) {
-            dev.nxile.Chat.warn(p, "This rift has already been cleared.");
-            return;
-        } else if (in.players.size() >= MAX_PARTY) {
-            dev.nxile.Chat.warn(p, "This rift's party is full (" + MAX_PARTY + ").");
-            return;
-        } else if (in.wave > 1) {
-            dev.nxile.Chat.warn(p, "The fight inside has gone too far to join.");
-            return;
+            Nxile.LOG.info("[nxile-rift] instance {} for rift #{} at {}{}", in.slot, r.id, in.origin.toShortString(), in.red ? " (red)" : "");
         }
         CompoundTag ret = new CompoundTag();
         ret.putString("dim", p.level().dimension().location().toString());
@@ -341,7 +420,23 @@ public final class Rifts extends SavedData {
                 "  Clear " + in.waves + " waves and the warden", dev.nxile.Chat.dim("  ·  15 min · no building, no PvP"));
         for (RiftRanks.Modifier m : in.mods)
             dev.nxile.Chat.send(p, dev.nxile.Chat.Ch.RIFT, dev.nxile.Chat.col(0xFF8078, m.title), " " + m.text, dev.nxile.Chat.dim("  +25% rewards"));
+        if (in.red) {
+            dev.nxile.Chat.send(p, dev.nxile.Chat.Ch.RIFT, dev.nxile.Chat.col(0xFF3B3B, "Red Rift"), " double rewards",
+                    dev.nxile.Chat.dim("  ·  die here and the boss keeps everything you carry"));
+            if (reclaim != null && !Long.valueOf(reclaim.time).equals(in.graves.get(p.getUUID()))) {   // one grave per death per room
+                in.graves.put(p.getUUID(), reclaim.time);
+                RedHoards.spawnGrave(lvl, in.origin, p, reclaim);
+                dev.nxile.Chat.send(p, dev.nxile.Chat.Ch.RIFT, "Your grave is in this room. ", dev.nxile.Chat.dim("Right-click it to take back what you lost."));
+            }
+        }
         lvl.playSound(null, s, SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.3f, 1.2f);
+    }
+
+    /** The hoard key of a rank's boss: the configured boss entity id, or crypt_warden for the built-in one. */
+    static String bossId(int rankIdx) {
+        RiftContent.Rank rc = RiftContent.rank(rankIdx);
+        if (rc == null || rc.boss() == null) return "crypt_warden";
+        return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(rc.boss().type()).toString();
     }
 
     /** Sends a player back to where they entered from and restores their game mode. */
@@ -406,9 +501,15 @@ public final class Rifts extends SavedData {
         long now = ow.getGameTime();
         if (now % 10 == 0) {
             for (Rift r : rifts.values()) {
-                if (!ow.isLoaded(r.pos)) continue;
-                ow.sendParticles(ParticleTypes.PORTAL, r.pos.getX() + 0.5, r.pos.getY() + 1.5, r.pos.getZ() + 0.5, 12, 0.8, 1.2, 0.3, 0.4);
-                ow.sendParticles(ParticleTypes.REVERSE_PORTAL, r.pos.getX() + 0.5, r.pos.getY() + 1.5, r.pos.getZ() + 0.5, 3, 0.6, 1.0, 0.2, 0.02);
+                ServerLevel rl = r.dim == Level.OVERWORLD ? ow : server.getLevel(r.dim);
+                if (rl == null || !rl.isLoaded(r.pos)) continue;
+                if (r.red) {
+                    rl.sendParticles(RED_DUST, r.pos.getX() + 0.5, r.pos.getY() + 1.5, r.pos.getZ() + 0.5, 12, 0.8, 1.2, 0.3, 0.02);
+                    rl.sendParticles(ParticleTypes.CRIMSON_SPORE, r.pos.getX() + 0.5, r.pos.getY() + 1.5, r.pos.getZ() + 0.5, 4, 0.6, 1.0, 0.2, 0.02);
+                    continue;
+                }
+                rl.sendParticles(ParticleTypes.PORTAL, r.pos.getX() + 0.5, r.pos.getY() + 1.5, r.pos.getZ() + 0.5, 12, 0.8, 1.2, 0.3, 0.4);
+                rl.sendParticles(ParticleTypes.REVERSE_PORTAL, r.pos.getX() + 0.5, r.pos.getY() + 1.5, r.pos.getZ() + 0.5, 3, 0.6, 1.0, 0.2, 0.02);
             }
         }
         if (now % 20 != 0) return;
@@ -432,16 +533,75 @@ public final class Rifts extends SavedData {
         for (Rift r : new ArrayList<>(rifts.values()))
             if (now > r.expires && r.instance < 0) {
                 close(server, r, "expired");
-                dev.nxile.Chat.broadcast(server, dev.nxile.Chat.Ch.RIFT, "The ", dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, r.rank + "-Rank rift"),
+                dev.nxile.Chat.broadcast(server, dev.nxile.Chat.Ch.RIFT, "The ", dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, r.red ? "Red Rift" : r.rank + "-Rank rift"),
                         " at " + r.pos.getX() + ", " + r.pos.getZ() + " collapsed", dev.nxile.Chat.dim("  ·  nobody cleared it"));
             }
         if (lastSpawnTry == 0) lastSpawnTry = now;   // first natural rift 20 min after start, not on every restart
-        if (!autoOpen) { lastSpawnTry = now; return; }   // switching back on waits a full interval
+        if (lastRedTry == 0) lastRedTry = now;
+        if (!autoOpen) { lastSpawnTry = now; lastRedTry = now; return; }   // switching back on waits a full interval
         if (now - lastSpawnTry >= SPAWN_EVERY) {
             lastSpawnTry = now;
             trySpawnNatural(server, false);
         }
-        if (now % TOPUP_EVERY == 0 && lowOpen() < MIN_LOW && rifts.size() < MAX_OPEN + MIN_LOW) trySpawnNatural(server, true);
+        if (now % TOPUP_EVERY == 0 && lowOpen() < MIN_LOW && normalOpen() < MAX_OPEN + MIN_LOW) trySpawnNatural(server, true);
+        if (now - lastRedTry >= SPAWN_EVERY) {   // red rifts keep their own 20-minute timer
+            lastRedTry = now;
+            trySpawnRed(server);
+        }
+    }
+
+    private static final net.minecraft.core.particles.DustParticleOptions RED_DUST =
+            new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.9f, 0.05f, 0.05f), 1.4f);
+    private long lastRedTry;
+
+    /** Open normal (overworld) rifts: red ones never count against the normal caps. */
+    private long normalOpen() {
+        return rifts.values().stream().filter(r -> !r.red).count();
+    }
+
+    /**
+     * Natural red rift: near a random hunter in the Abyss, 24-64 blocks away, on solid ground with 2 air above (the
+     * Abyss is a roofed cave, so the column is scanned down from under the roof and the floor nearest the player's
+     * height wins), never in lava, only in chunks already loaded, 128 blocks from any other rift there.
+     * @return the rift opened, or null.
+     */
+    public Rift trySpawnRed(MinecraftServer server) {
+        ServerLevel ab = server.getLevel(ABYSS);
+        if (ab == null || ab.getDifficulty() == Difficulty.PEACEFUL) return null;
+        if (rifts.values().stream().filter(r -> r.red).count() >= MAX_RED) return null;
+        List<ServerPlayer> ps = server.getPlayerList().getPlayers().stream()
+                .filter(p -> p.level() == ab && !p.isSpectator() && !(p instanceof FakePlayer)).toList();
+        if (ps.isEmpty()) return null;
+        var rnd = ab.getRandom();
+        int top = Math.min(ab.getMinBuildHeight() + ab.getLogicalHeight(), ab.getMaxBuildHeight()) - 8;
+        for (int tries = 0; tries < 12; tries++) {
+            ServerPlayer p = ps.get(rnd.nextInt(ps.size()));
+            double a = rnd.nextDouble() * Math.PI * 2, d = 24 + rnd.nextInt(41);
+            int x = (int) Math.floor(p.getX() + Math.cos(a) * d), z = (int) Math.floor(p.getZ() + Math.sin(a) * d);
+            // getChunkNow never loads or generates: an unloaded chunk is skipped, the server thread never waits
+            net.minecraft.world.level.chunk.LevelChunk ch = ab.getChunkSource().getChunkNow(x >> 4, z >> 4);
+            if (ch == null) continue;
+            BlockPos at = null;
+            int py = p.getBlockY();
+            BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+            for (int y = top; y > ab.getMinBuildHeight() + 1; y--) {
+                if (!airAt(ch, m.set(x, y, z)) || !airAt(ch, m.set(x, y + 1, z))) continue;
+                var below = ch.getBlockState(m.set(x, y - 1, z));
+                if (!below.isSolid() || !below.getFluidState().isEmpty()) continue;
+                if (at == null || Math.abs(y - py) < Math.abs(at.getY() - py)) at = new BlockPos(x, y, z);
+            }
+            if (at == null) continue;
+            BlockPos spot = at;
+            if (rifts.values().stream().anyMatch(r -> r.dim == ab.dimension() && r.pos.distSqr(spot) < 128 * 128)) continue;
+            Nxile.LOG.info("[nxile-rift] red spot near {} at {}", p.getGameProfile().getName(), spot.toShortString());
+            return open(server, ab, spot, "S", true);
+        }
+        return null;
+    }
+
+    private static boolean airAt(net.minecraft.world.level.chunk.LevelChunk ch, BlockPos pos) {
+        var s = ch.getBlockState(pos);
+        return s.isAir() && s.getFluidState().isEmpty();
     }
 
     /** @return true when the instance should be wiped. */
@@ -618,8 +778,9 @@ public final class Rifts extends SavedData {
     private void reward(ServerLevel lvl, Instance in) {
         MinecraftServer server = lvl.getServer();
         Treasury t = Treasury.get(server);
-        int xp = RiftRanks.xp(in.rankIdx, in.mods.size());
-        long spurs = RiftRanks.spurs(in.rankIdx, in.mods.size());
+        int mult = in.red ? 2 : 1;   // red rifts pay double: XP, coins and tokens
+        int xp = RiftRanks.xp(in.rankIdx, in.mods.size()) * mult;
+        long spurs = RiftRanks.spurs(in.rankIdx, in.mods.size()) * mult;
         for (UUID u : in.players) {
             ServerPlayer p = server.getPlayerList().getPlayer(u);
             if (p == null) continue;
@@ -630,7 +791,7 @@ public final class Rifts extends SavedData {
             int got = Hunter.add(p, (int) Math.round(xp * factor), Hunter.Source.ADMIN, gap > 0 ? "Rift clear (catch-up)" : "Rift clear");
             long paid = t.withdraw(Math.round(spurs * t.payoutFactor()));
             Coins.give(p, paid);
-            int tok = RiftRanks.tokens(in.rankIdx, in.mods.size());
+            int tok = RiftRanks.tokens(in.rankIdx, in.mods.size()) * mult;
             HunterData hd = Hunter.data(p);
             hd.tokens += tok;
             p.setData(NxAttachments.HUNTER, hd);
@@ -639,9 +800,10 @@ public final class Rifts extends SavedData {
             dev.nxile.Chat.send(p, dev.nxile.Chat.Ch.RIFT, dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, "Rift cleared"),
                     "   +", dev.nxile.Chat.hi(dev.nxile.Chat.Ch.HUNTER, got + " XP"), gap > 0 ? dev.nxile.Chat.dim(" (+" + 50 * Math.min(2, gap) + " % catch-up)") : "",
                     "   +", dev.nxile.Chat.coins(paid), "   +", dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, tok + " token" + (tok == 1 ? "" : "s")),
-                    dev.nxile.Chat.dim("   ·  loot the chest, 2 min"));
+                    dev.nxile.Chat.dim((in.red ? "   ·  red x2" : "") + "   ·  loot the chest, 2 min"));
             p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.6f, 1f);
             dev.nxile.Progress.grant(p, "rift/clear_" + Hunter.rank(in.rankIdx * 10).toLowerCase());   // questbook hook
+            if (in.red && in.bossId != null) RedHoards.get(server).giveBack(p, in.bossId);   // the boss gives back all it won from p
         }
         BlockPos c = in.origin.offset(0, 1, 0);
         lvl.setBlock(c, Blocks.CHEST.defaultBlockState(), 3);
@@ -668,7 +830,7 @@ public final class Rifts extends SavedData {
     /** Natural spawning: near a random overworld player, 48-112 blocks away, on loaded ground that isn't water. */
     /** Open E-C rifts right now (locked FIX: a minimum number of E-C rifts is always open). */
     public long lowOpen() {
-        return rifts.values().stream().filter(r -> r.instance < 0 && RiftRanks.index(r.rank) <= 2).count();
+        return rifts.values().stream().filter(r -> !r.red && r.instance < 0 && RiftRanks.index(r.rank) <= 2).count();
     }
 
     /**
@@ -678,7 +840,7 @@ public final class Rifts extends SavedData {
      * @return the rift opened, or null.
      */
     public Rift trySpawnNatural(MinecraftServer server, boolean low) {
-        if (!low && rifts.size() >= MAX_OPEN) return null;
+        if (!low && normalOpen() >= MAX_OPEN) return null;
         ServerLevel ow = server.overworld();
         if (ow.getDifficulty() == Difficulty.PEACEFUL) return null;
         // connected players only: the player list, not level.players(), which also holds other mods' fake players
@@ -695,7 +857,7 @@ public final class Rifts extends SavedData {
             int y = ow.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos at = new BlockPos(x, y, z);
             if (!ow.getFluidState(at.below()).isEmpty() || !ow.getBlockState(at.below()).isSolid()) continue;
-            if (rifts.values().stream().anyMatch(r -> r.pos.distSqr(at) < 128 * 128)) continue;
+            if (rifts.values().stream().anyMatch(r -> r.dim == Level.OVERWORLD && r.pos.distSqr(at) < 128 * 128)) continue;
             if (Claims.near(server, ow, at, CLAIM_GAP)) {
                 Nxile.LOG.info("[nxile-rift] skipped a spot at {}: within {} blocks of a claim", at.toShortString(), CLAIM_GAP);
                 continue;

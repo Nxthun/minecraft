@@ -169,11 +169,13 @@ public final class Stations {
         CompoundTag f = p.getData(NxAttachments.FLAGS);
         boolean hasBack = f.contains("back_x");
         p.sendSystemMessage(Chat.line(Chat.Ch.RIFT, Chat.hi(Chat.Ch.RIFT, "Rift Board")));
-        if (r.rifts().isEmpty()) {
+        // overworld rifts only: red rifts live in the Abyss and are found there, not from the board
+        java.util.List<Rifts.Rift> open = r.rifts().values().stream().filter(x -> !x.red()).toList();
+        if (open.isEmpty()) {
             Chat.send(p, Chat.Ch.RIFT, "No rifts are open. ", Chat.dim("New ones open every 20 minutes near hunters."));
             return;
         }
-        for (Rifts.Rift rift : r.rifts().values()) {
+        for (Rifts.Rift rift : open) {
             BlockPos pos = rift.pos();
             int fromSpawn = (int) Math.sqrt(spawn.distSqr(pos));
             MutableComponent line = Component.empty().append("  ").append(Chat.hi(Chat.Ch.RIFT, rift.rank() + "-Rank"))

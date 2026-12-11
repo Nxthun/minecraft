@@ -8,7 +8,7 @@
 set -u
 D=~/nxile-domains; TOOLS=$D/tools; O=minecraft:overworld; P=DomTest
 SEEDS=(x 20261210 8675309 4815162342 20261210 20261210 20261210)   # 6: Domains P0   # 4, 5: world-gen freeze fix checks (wgfix), seed 1 again
-export NX_NEOFORGE=21.1.268 NX_DISPLAY=81 NX_LCLIENT=$D/lclient ALSOFT_DRIVERS=null
+export NX_NEOFORGE=21.1.268 NX_DISPLAY=${NX_DISPLAY:-83} NX_LCLIENT=$D/lclient ALSOFT_DRIVERS=null
 NICE="nice -n 19 ionice -c3"
 log(){ echo "[$(date +%T)] $*"; }
 CL(){ $NICE python3 $D/lclient/client_linux.py "$@"; }
@@ -432,6 +432,59 @@ p2portal) # P2: Nether portals between Domains and their owners' Nether regions 
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   echo "server stalls (Can't keep up): $(grep -ac "Can.t keep up" $SRV/logs/latest.log)" | tee -a $F
   down; log "=== p2portal finished";;
+p2red) # P2c: red Rifts in the Abyss (opt-in, hoard on death, grave reclaim, take back on clear) and a normal rift unchanged
+  V=A; N=6; export NOFIX=1 OUTPFX=p2-
+  up A 6 || exit $?
+  F=$OUT/p2red.txt; : > $F; X=-900; Z=-900; AB="execute in nxile:abyss run"
+  t(){ echo "## $*" | tee -a $F; }
+  who(){ sleep ${1:-3}; R "nxile domain who $P" | sed 's/; own Domain.*//;s/^/  /' | tee -a $F; }
+  has(){ R "clear $P minecraft:$1 0" | sed "s/^/  $1: /" | tee -a $F; }
+  hoard(){ R "nxile rift hoard $P" | cut -c1-200 | sed 's/^/  hoard: /' | tee -a $F; }
+  face(){ R "execute as $P at $P as @e[type=interaction,tag=$1,distance=..64,sort=nearest,limit=1] at @s run tp $P ~ ~ ~2.5 180 25" >/dev/null; sleep 2; }   # 2.5 south of it, looking at it
+  click(){ R "ride $P dismount" >/dev/null 2>&1; CL click 640 360 --no-move --button right >/dev/null; sleep ${1:-2}; }
+  buff(){ R "effect give $P minecraft:fire_resistance 10000" "effect give $P minecraft:resistance 10000 4" >/dev/null; }   # a rift death clears effects
+  R "deop $P" "nxile domain disable" "nxile rift closeall" >/dev/null   # closeall: leftovers from earlier runs
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-p2r.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-p2r.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-p2r.txt 2>&1; then
+    R "gamemode survival $P" "effect give $P minecraft:fire_resistance 10000" "effect give $P minecraft:resistance 10000 4" "clear $P" "nxile level $P 50" "difficulty normal" > /dev/null
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    R "$AB tp $P $X 70 $Z" >/dev/null; sleep 12
+    R "$AB fill $((X-4)) 69 $((Z-4)) $((X+4)) 74 $((Z+4)) minecraft:air" "$AB fill $((X-4)) 69 $((Z-4)) $((X+4)) 69 $((Z+4)) minecraft:blackstone" "$AB tp $P $X 70 $Z 180 0" >/dev/null
+    R "give $P minecraft:diamond_sword" "item replace entity $P armor.chest with minecraft:iron_chestplate" "give $P minecraft:golden_apple 5" >/dev/null
+    t "1 open a red Rift at the player in the Abyss"; R "execute as $P at $P run nxile rift open red" | cut -c1-160 | tee -a $F; R "nxile rift list" | grep -i "red\|abyss\| S" | cut -c1-160 | tee -a $F
+    t "2 first click warns (expect still nxile:abyss)"; face nxile_rift; R "execute as $P at $P run tp $P ~ ~ ~2 180 10" >/dev/null; sleep 3; CL screenshot $OUT/p2-red-marker.png >/dev/null; face nxile_rift; click; who
+    t "3 second click within 10 s enters (expect nxile:rifts)"; click 6; who
+    t "4 death inside → expect back in nxile:abyss, sword and chestplate gone, hoard holds them, reclaim open"
+    R "kill $P" >/dev/null; buff; who 5; has diamond_sword; has iron_chestplate; has golden_apple; hoard
+    t "5 re-enter (two clicks), click the grave → expect items back, reclaim used"
+    face nxile_rift; click; click 8; who; sleep 3
+    R "execute in nxile:rifts run kill @e[tag=nxile_rift_mob]" >/dev/null; face nxile_red_grave; R "execute in nxile:rifts run kill @e[tag=nxile_rift_mob]" >/dev/null
+    CL screenshot $OUT/p2-red-grave.png >/dev/null; click 3; has diamond_sword; has iron_chestplate; has golden_apple; hoard
+    t "6 die inside again, re-enter, clear the rift without the grave → expect 'took back' and the items back"
+    R "kill $P" >/dev/null; buff; who 5; has diamond_sword; hoard
+    face nxile_rift; click; click 8; who
+    if [ -n "${RED_FULL:-}" ]; then   # review fix: a full inventory on clear; before, the rest was dropped in the room and wiped
+      R "give $P minecraft:dirt 2304" >/dev/null; t "6b inventory full of dirt at the clear → expect the items to stay in the hoard (before: lost)"; fi
+    c0=$(grep -ac "cleared by" $SRV/logs/latest.log)
+    for i in $(seq 1 60); do R "execute in nxile:rifts run kill @e[tag=nxile_rift_mob]" >/dev/null; sleep 4; [ "$(grep -ac "cleared by" $SRV/logs/latest.log)" -gt "$c0" ] && break; done
+    sleep 3; has diamond_sword; has iron_chestplate; hoard
+    if [ -n "${RED_FULL:-}" ]; then R "clear $P minecraft:dirt" >/dev/null; sleep 130; t "6c after the room closed: hoard still holds them?"; hoard; fi
+    grep -a "took back\|\[nxile-rift\]" $SRV/logs/latest.log | tail -5 | cut -c60-220 | tee -a $F
+    sleep 125   # loot time after a clear, then everyone is sent out
+    t "7 a normal rift in the overworld: one click enters, death keeps items"
+    R "clear $P" "give $P minecraft:diamond_sword" "execute in minecraft:overworld run tp $P 0 200 300" >/dev/null; sleep 10
+    R "execute in minecraft:overworld run fill -4 199 296 4 199 304 minecraft:barrier" "execute in minecraft:overworld run tp $P 0 200 300 180 0" >/dev/null
+    R "execute as $P at $P run nxile rift open E" | cut -c1-160 | tee -a $F
+    face nxile_rift; click 6; who; R "kill $P" >/dev/null; buff; who 5; has diamond_sword
+    t "8 a plain death outside rifts (YIGD logged 'no cached death handler' earlier) → expect a grave block where the player died"
+    R "execute in minecraft:overworld run tp $P 0 200 300" "give $P minecraft:dirt 5" >/dev/null; sleep 3
+    g0=$(grep -ac "Did not find cached death handler" $SRV/logs/latest.log)
+    R "kill $P" >/dev/null; sleep 5
+    for y in 199 200 201; do R "execute in minecraft:overworld if block 0 $y 300 yigd:grave" | sed "s/^/  grave at y $y: /" | tee -a $F; done
+    echo "  YIGD 'no cached death handler' lines during this death: $(( $(grep -ac "Did not find cached death handler" $SRV/logs/latest.log) - g0 ))" | tee -a $F
+    has dirt
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  down; log "=== p2red finished";;
 p2ore) # P2b: ancient debris only below. Counts debris in the same fresh 4x4 chunks of each layer (replaced by barrier to count)
   V=A; N=6; export NOFIX=1 OUTPFX=p2-
   up A 6 || exit $?
