@@ -38,13 +38,15 @@ import java.util.concurrent.CompletableFuture;
 public final class Breaches {
     private Breaches() {}
 
-    static final long HOUR = 3_600_000L, WINDOW = HOUR, PREP = 10 * 60_000L, COOLDOWN = 20 * HOUR, OWNER_GRACE_TICKS = 2 * 72_000L;
+    static final long HOUR = 3_600_000L, WINDOW = HOUR, PREP = 10 * 60_000L, COOLDOWN = 20 * HOUR, OWNER_GRACE_TICKS = 2 * 72_000L, DORMANT = 14 * 24 * HOUR;
     static final int ANCHOR_MIN = 150, ANCHOR_MAX = 400, ZONE_RADIUS = 256;   // a 512-block zone (512 across)
     static final double PER_POINT = 0.02, BUSY = 1.5;
 
     static final class Dom {
         double instability;
         long lastBreach, lastRoll, ownerTicks;
+        /** When the owner was last seen online (0: not yet known); 14 days away and the Domain is dormant (Foolproof 16). */
+        long ownerSeen;
         /** An open Breach: anchor and times (0 when none). */
         int ax, ay, az; long opened, ends;
         /** This Breach's id (its open time; unlike opened it never moves): portal and anchor entities carry it. */
@@ -53,6 +55,8 @@ public final class Breaches {
         transient boolean zoneStarted, zoneCancelSent, zoneFailLogged;
         /** Raiders who have been through this Breach (one entry each). */
         final java.util.Set<java.util.UUID> entered = new java.util.HashSet<>();
+        /** Players who got a portal for this Breach (saved, so a restart doesn't give a second one), or were inside it at the open. */
+        final java.util.Set<java.util.UUID> given = new java.util.HashSet<>();
         boolean open(long now) { return ends > now; }
     }
 
@@ -69,9 +73,10 @@ public final class Breaches {
                 CompoundTag c = t.getCompound(k);
                 Dom x = new Dom();
                 x.instability = c.getDouble("inst"); x.lastBreach = c.getLong("last"); x.lastRoll = c.getLong("roll");
-                x.ownerTicks = c.getLong("owner_ticks"); x.ax = c.getInt("ax"); x.ay = c.getInt("ay"); x.az = c.getInt("az");
+                x.ownerTicks = c.getLong("owner_ticks"); x.ownerSeen = c.getLong("owner_seen"); x.ax = c.getInt("ax"); x.ay = c.getInt("ay"); x.az = c.getInt("az");
                 x.opened = c.getLong("opened"); x.ends = c.getLong("ends"); x.id = c.getLong("id");
                 for (net.minecraft.nbt.Tag u : c.getList("entered", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) x.entered.add(net.minecraft.nbt.NbtUtils.loadUUID(u));
+                for (net.minecraft.nbt.Tag u : c.getList("given", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) x.given.add(net.minecraft.nbt.NbtUtils.loadUUID(u));
                 d.doms.put(k, x);
             }
             return d;
@@ -82,11 +87,14 @@ public final class Breaches {
             doms.forEach((k, x) -> {
                 CompoundTag c = new CompoundTag();
                 c.putDouble("inst", x.instability); c.putLong("last", x.lastBreach); c.putLong("roll", x.lastRoll);
-                c.putLong("owner_ticks", x.ownerTicks); c.putInt("ax", x.ax); c.putInt("ay", x.ay); c.putInt("az", x.az);
+                c.putLong("owner_ticks", x.ownerTicks); c.putLong("owner_seen", x.ownerSeen); c.putInt("ax", x.ax); c.putInt("ay", x.ay); c.putInt("az", x.az);
                 c.putLong("opened", x.opened); c.putLong("ends", x.ends); c.putLong("id", x.id);
                 net.minecraft.nbt.ListTag en = new net.minecraft.nbt.ListTag();
                 for (java.util.UUID u : x.entered) en.add(net.minecraft.nbt.NbtUtils.createUUID(u));
                 c.put("entered", en);
+                net.minecraft.nbt.ListTag gv = new net.minecraft.nbt.ListTag();
+                for (java.util.UUID u : x.given) gv.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+                c.put("given", gv);
                 t.put(k, c);
             });
             return t;
@@ -138,6 +146,7 @@ public final class Breaches {
         if (x.open(now)) return "a Breach is open";
         if (x.lastBreach > 0 && now - x.lastBreach < COOLDOWN) return "last Breach " + (now - x.lastBreach) / HOUR + " h ago (needs 20)";
         if (x.ownerTicks < OWNER_GRACE_TICKS) return "owner has played " + x.ownerTicks / 1200 + " of 120 min";
+        if (x.ownerSeen > 0 && now - x.ownerSeen > DORMANT) return "dormant: owner away " + (now - x.ownerSeen) / (24 * HOUR) + " days";
         boolean other = false;
         for (ServerPlayer p : s.getPlayerList().getPlayers()) if (!p.getUUID().equals(e.owner)) other = true;
         if (!other) return "no non-owner online";
@@ -213,6 +222,7 @@ public final class Breaches {
             if (e.owner == null) continue;
             Dom x = d.of(e.name);
             ServerPlayer op = s.getPlayerList().getPlayer(e.owner);
+            if (op != null || x.ownerSeen == 0) { x.ownerSeen = now; d.setDirty(); }   // unknown until now: count from here
             if (op != null) {   // lifetime play time (the stat), so owners with hours already played get no new grace
                 int stat = op.getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.PLAY_TIME));
                 x.ownerTicks = Math.max(x.ownerTicks + 1200, stat);
@@ -417,7 +427,9 @@ public final class Breaches {
                                 case "nocooldown" -> x.lastBreach = 0;
                                 case "rollnow" -> x.lastRoll = 0;
                                 case "skipprep" -> x.opened -= PREP;
-                                default -> { c.getSource().sendFailure(Component.literal("played|fresh|nocooldown|rollnow|skipprep")); return 0; }
+                                case "away" -> x.ownerSeen = System.currentTimeMillis() - DORMANT - HOUR;   // owner gone 14 days and an hour
+                                case "back" -> x.ownerSeen = System.currentTimeMillis();
+                                default -> { c.getSource().sendFailure(Component.literal("played|fresh|nocooldown|rollnow|skipprep|away|back")); return 0; }
                             }
                             d.setDirty();
                             return status(c);

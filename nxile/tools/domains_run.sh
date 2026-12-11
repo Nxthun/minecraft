@@ -681,6 +681,51 @@ b3a) # Breaches B3a: deaths, bounty, kill feed, raid record, spawn bubble, logou
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   R "nxile breach close $OWN" "nxile breach close $P" "chunky cancel" "difficulty normal" "gamerule doImmediateRespawn false" >/dev/null 2>&1
   down; log "=== b3a finished";;
+b5) # Breaches B5: dormant Domains, late portals (after a Rift, after login)
+  V=A; N=6; export NOFIX=1 OUTPFX=b5-; OWN=Zq9xNoAcct7
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  BOB=nxile:domain/$(ou $OWN); MINE=nxile:domain/$(ou $P)
+  up A 6 || exit $?
+  F=$OUT/b5.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  W(){ for i in $(seq 1 ${3:-30}); do sleep 2; tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -aq "$2" && return 0; done; return 1; }
+  cnt(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -ac "$2"; }
+  dimof(){ R "execute as $P run data get entity @s Dimension" | grep -o '"[^"]*"' | tail -1; }
+  R "deop $P" "nxile domain enable" "nxile rift auto off" "difficulty peaceful" >/dev/null
+  t "1 dormancy: the owner away 14 days → expect status 'dormant'; back → not dormant"
+  R "nxile breach close $OWN" "nxile breach test $OWN played" "nxile breach test $OWN nocooldown" "nxile breach test $OWN away" >/dev/null
+  echo "  away: $(R "nxile breach status $OWN" | tr -d '\n' | grep -o "dormant[^,)]*\|hourly chance [^,]*" | head -2 | tr '\n' ' ')" | tee -a $F
+  R "nxile breach test $OWN back" >/dev/null
+  echo "  back: $(R "nxile breach status $OWN" | tr -d '\n' | grep -o "dormant[^,)]*\|hourly chance [^,]*" | head -2 | tr '\n' ' ')" | tee -a $F
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-b5.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-b5.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-b5.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1; R "gamemode survival $P" "effect give $P minecraft:resistance 600 4 true" "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 5
+    t "2 $P is in a Rift when $OWN's Breach opens → expect no portal then; a late portal once they leave the Rift (before the change: none)"
+    R "difficulty easy" >/dev/null; L=$(M); R "nxile breach testrift $P" >/dev/null; sleep 6; g $L "Rift of\|enter" 1; echo "  now in $(dimof)" | tee -a $F
+    L=$(M); R "nxile breach open $OWN" >/dev/null; sleep 4; echo "  portals for $P at the open: $(cnt $L "portal for $P")" | tee -a $F
+    L=$(M); R "execute as $P run nxile rift leave" >/dev/null; sleep 6; g $L "portal for $P" 2; echo "  now in $(dimof)" | tee -a $F
+    sleep 6; echo "  portal lines for $P after 12 s: $(cnt $L "portal for $P") (expect 1)" | tee -a $F
+    echo "  portal label near $P: $(R "execute as $P at @s if entity @e[type=minecraft:text_display,tag=nxile_breach,distance=..40]" | tr -d '\n') (before the label fix: failed)" | tee -a $F
+    R "difficulty peaceful" >/dev/null
+    t "3 $P logs out, a Breach opens, $P logs back in → expect a late portal after login (before: none)"
+    R "nxile breach close $OWN" >/dev/null; CL stop >/dev/null 2>&1; sleep 10; R "nxile breach test $OWN nocooldown" "nxile breach open $OWN" >/dev/null; sleep 3
+    L=$(M)
+    if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G >> $OUT/client-b5.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-b5.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-b5.txt 2>&1; then
+      sleep 20; CL wait-ready --settle 5 >/dev/null 2>&1; g $L "portal for $P" 2; echo "  portal lines for $P: $(cnt $L "portal for $P") (expect 1)" | tee -a $F
+      grep -a "\[CHAT\].*Breach portal" $D/lclient/game/logs/latest.log | tail -1 | cut -d']' -f4- | cut -c1-200 | sed 's/^/  chat: /' | tee -a $F
+    fi
+    CL stop >/dev/null 2>&1
+    t "4 the server restarts during the open Breach and $P comes back → expect no second portal (before the fix: a second one)"
+    R "save-all flush" >/dev/null; sleep 3; down; sleep 5; up A 6 || exit $?; R "difficulty peaceful" >/dev/null
+    L=$(M)
+    if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G >> $OUT/client-b5.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-b5.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-b5.txt 2>&1; then
+      sleep 20; CL wait-ready --settle 5 >/dev/null 2>&1; echo "  portal lines for $P after the restart: $(cnt $L "portal for $P") (expect 0)" | tee -a $F
+      echo "  breach still open: $(R "nxile breach status $OWN" | tr -d '\n' | grep -o "OPEN at[^,]*" | head -1)" | tee -a $F
+    fi
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  R "nxile breach close $OWN" "nxile breach test $OWN back" "difficulty normal" >/dev/null 2>&1
+  down; log "=== b5 finished";;
 h1) # Nexus Hall H1: a statue per player, plaque, rank pedestal, trophy shelf
   V=A; N=6; export NOFIX=1 OUTPFX=h1-; OWN=Zq9xNoAcct7; HV=nxile:haven
   ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }

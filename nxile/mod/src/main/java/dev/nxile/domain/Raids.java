@@ -70,24 +70,65 @@ public final class Raids {
 
     static void onOpen(MinecraftServer s, Domains.Entry e, Breaches.Dom x, ServerLevel domain) {
         x.entered.clear();
+        x.given.clear();
         String owner = DomainAccess.ownerName(s, e);
         List<Portal> list = new ArrayList<>();
         // the anchor, inside the Domain: where raiders arrive near and leave from
         pad(domain, x);
         spawnSet(domain, new BlockPos(x.ax, x.ay, x.az), e.name, x.id, true, "BREACH ANCHOR\\\\nCrouch here to leave");
         for (ServerPlayer p : s.getPlayerList().getPlayers()) {
-            if (p.getUUID().equals(e.owner) || p.level() == domain || p.level().dimension() == Rifts.DIM || p.isSpectator()) continue;
-            BlockPos at = spot(p);
-            UUID label = spawnSet(p.serverLevel(), at, e.name, x.id, false, label(owner, x, System.currentTimeMillis()));
-            list.add(new Portal(p.level().dimension(), at, label));
-            Nxile.LOG.info("[raid] portal for {} at {} {} {} {}", p.getGameProfile().getName(), p.level().dimension().location(), at.getX(), at.getY(), at.getZ());
-            p.playNotifySound(SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.MASTER, 0.5f, 0.5f);
-            String wp = "xaero-waypoint:Breach " + owner + ":B:" + at.getX() + ":" + at.getY() + ":" + at.getZ() + ":12:false:0:Internal-" + p.level().dimension().location().getPath().replace('/', '$') + "-waypoints";
-            Chat.send(p, Chat.Ch.BREACH, Chat.hi(Chat.Ch.BREACH, "A Breach portal has opened near you."), " It leads into " + owner + "'s Domain; it opens in 10 minutes. ",
-                    Chat.suggest("Waypoint", wp, "Copy a Xaero waypoint", true));
+            if (p.level() == domain) x.given.add(p.getUUID());   // inside it at the open (guests): warned, no portal, not later either
+            if (!wantsPortal(p, e, domain)) continue;
+            list.add(givePortal(p, e, x, owner, false));
+            x.given.add(p.getUUID());
         }
+        Breaches.Data.get(s).setDirty();
         PORTALS.put(e.name, new java.util.concurrent.CopyOnWriteArrayList<>(list));
         Nxile.LOG.info("[raid] {}: {} Breach portal(s) placed, anchor marker at {} {} {}", e.name, list.size(), x.ax, x.ay, x.az);
+    }
+
+    /** Who gets a portal: not the owner, not inside that Domain, not in a Rift room or a private skill fight, not a spectator. */
+    static boolean wantsPortal(ServerPlayer p, Domains.Entry e, ServerLevel domain) {
+        return !p.getUUID().equals(e.owner) && p.level() != domain && p.level().dimension() != Rifts.DIM && !p.isSpectator()
+                && !dev.nxile.duel.RhythmDuels.shielded(p);
+    }
+
+    static Portal givePortal(ServerPlayer p, Domains.Entry e, Breaches.Dom x, String owner, boolean late) {
+        BlockPos at = spot(p);
+        long now = System.currentTimeMillis();
+        UUID label = spawnSet(p.serverLevel(), at, e.name, x.id, false, label(owner, x, now));
+        Nxile.LOG.info("[raid] {}portal for {} at {} {} {} {}", late ? "late " : "", p.getGameProfile().getName(), p.level().dimension().location(), at.getX(), at.getY(), at.getZ());
+        p.playNotifySound(SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.MASTER, 0.5f, 0.5f);
+        String wp = "xaero-waypoint:Breach " + owner + ":B:" + at.getX() + ":" + at.getY() + ":" + at.getZ() + ":12:false:0:Internal-" + p.level().dimension().location().getPath().replace('/', '$') + "-waypoints";
+        long prep = x.opened + Breaches.PREP - now;
+        String when = prep > 0 ? "it opens in " + Math.max(1, (prep + 59_999) / 60_000) + " minutes. " : "it is open now, for " + Math.max(1, (x.ends - now) / 60_000) + " more minutes. ";
+        Chat.send(p, Chat.Ch.BREACH, Chat.hi(Chat.Ch.BREACH, "A Breach portal has opened near you."), " It leads into " + owner + "'s Domain; " + when,
+                Chat.suggest("Waypoint", wp, "Copy a Xaero waypoint", true));
+        return new Portal(p.level().dimension(), at, label);
+    }
+
+    /**
+     * Foolproof 18: someone who was in a Rift or a skill fight when a Breach opened, or who logged in during it, gets their
+     * portal when they are free, if at least 2 minutes of the Breach are left.
+     */
+    static void latePortals(MinecraftServer s) {
+        long now = System.currentTimeMillis();
+        Breaches.Data d = Breaches.Data.get(s);
+        for (Domains.Entry e : Domains.Data.get(s).domains.values()) {
+            Breaches.Dom x = d.of(e.name);
+            if (!x.open(now) || x.ends - now < 120_000 || DomainAdmin.sealed(s, e.name)) continue;
+            ServerLevel domain = s.getLevel(Domains.key(e.name));
+            List<Portal> list = PORTALS.computeIfAbsent(e.name, k -> new java.util.concurrent.CopyOnWriteArrayList<>());
+            String owner = null;
+            for (ServerPlayer p : s.getPlayerList().getPlayers()) {
+                if (x.given.contains(p.getUUID()) || x.entered.contains(p.getUUID()) || raiding(p) || !wantsPortal(p, e, domain)) continue;
+                if (!Domains.isWorld(p.serverLevel())) continue;   // the Nexus and the like: wait until they are out in a world
+                if (owner == null) owner = DomainAccess.ownerName(s, e);
+                list.add(givePortal(p, e, x, owner, true));
+                x.given.add(p.getUUID());
+                d.setDirty();
+            }
+        }
     }
 
     /** Before a Domain is deleted: its raiders go back first (the travel guard would otherwise keep them in). */
@@ -129,7 +170,7 @@ public final class Raids {
                 + "brightness:{sky:15,block:15}}", x, y, z);
         Rifts.spawnNbt(l, "{id:\"minecraft:block_display\"," + tags + ",block_state:{Name:\"minecraft:polished_blackstone\"},"
                 + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-1.25f,-0.25f,-0.6f],scale:[2.5f,0.25f,1.2f]}}", x, y, z);
-        Entity label = Rifts.spawnNbt(l, "{id:\"minecraft:text_display\"," + tags + ",billboard:\"center\",text:'{\"text\":\"" + text + "\",\"color\":\"red\",\"bold\":true}',"
+        Entity label = Rifts.spawnNbt(l, "{id:\"minecraft:text_display\"," + tags + ",billboard:\"center\",text:'{\"text\":\"" + text.replace("'", "\\'") + "\",\"color\":\"red\",\"bold\":true}',"
                 + "background:1073741824}", x, y + 3.4, z);
         if (!anchor) Rifts.spawnNbt(l, "{id:\"minecraft:interaction\"," + tags + ",width:2.2f,height:3.2f,response:1b}", x, y, z);
         return label == null ? null : label.getUUID();
@@ -299,6 +340,7 @@ public final class Raids {
         MinecraftServer s = ev.getServer();
         int t = s.getTickCount();
         if (t % 10 == 0) RaidRules.passes(s, ACTIVE.keySet());   // claims don't stop raiders (OPAC full pass while raiding)
+        if (t % 20 == 5) latePortals(s);
         if (t % 10 == 0 && !ACTIVE.isEmpty()) {
             long now = System.currentTimeMillis();
             for (var en : List.copyOf(ACTIVE.entrySet())) {
