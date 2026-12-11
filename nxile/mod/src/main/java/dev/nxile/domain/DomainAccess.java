@@ -341,6 +341,15 @@ public final class DomainAccess {
     }
 
     // guests: visit only < build < containers
+    /** Singleplayer keeps statics between worlds: a Domain still being made when one world closed blocked it in the next. */
+    @SubscribeEvent
+    public static void onStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent ev) {
+        PENDING.clear();
+        PASS.clear();
+        LATER.clear();
+        WAITS.clear();
+    }
+
     @SubscribeEvent
     public static void onBreak(BlockEvent.BreakEvent ev) {
         if (ev.getPlayer() instanceof ServerPlayer p && below(p, Domains.GUEST_BUILD)) ev.setCanceled(true);

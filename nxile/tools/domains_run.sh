@@ -390,6 +390,107 @@ p1fix2) # second review's fixes on world A6, per jar (TAG=before|after): op-move
     CL stop >/dev/null 2>&1
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   down; log "=== p1fix2 $TAG finished";;
+p2portal) # P2: Nether portals between Domains and their owners' Nether regions (client walks through op-built portals)
+  V=A; N=6; export NOFIX=1 OUTPFX=p2-; OWN=Zq9xNoAcct7
+  up A 6 || exit $?
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  ME=nxile:domain/$(ou $P); BOB=nxile:domain/$(ou $OWN); F=$OUT/p2portal.txt; : > $F
+  t(){ echo "## $*" | tee -a $F; }
+  who(){ sleep ${1:-3}; R "nxile domain who $P" | sed 's/; own Domain.*//' | tee -a $F; }
+  portal(){ # dim x y z: obsidian frame on the x axis with portal blocks, barrier floor; then the client stands in it
+    R "execute in $1 run fill $(($2-1)) $(($3-1)) $(($4-1)) $(($2+4)) $(($3-1)) $(($4+1)) minecraft:barrier" "execute in $1 run fill $2 $3 $4 $(($2+3)) $(($3+4)) $4 minecraft:obsidian" \
+      "execute in $1 run fill $(($2+1)) $(($3+1)) $4 $(($2+2)) $(($3+3)) $4 minecraft:air" "execute in $1 run setblock $(($2+1)) $(($3+1)) $4 minecraft:fire" \
+      "execute in $1 run fill $2 $3 $(($4+1)) $(($2+3)) $3 $(($4+1)) minecraft:barrier" "execute in $1 run fill $2 $(($3+1)) $(($4+1)) $(($2+3)) $(($3+3)) $(($4+1)) minecraft:air" >/dev/null   # lit like flint and steel; walkway
+    sleep 1; R "execute in $1 if block $(($2+1)) $(($3+2)) $4 minecraft:nether_portal" | sed 's/^/portal lit: /' | tee -a $F; }
+  # dim x y z (z: inside the portal plane): stand one block south facing north, then walk in like a player (a command
+  # teleport into the portal leaves the player standing still, and vanilla never counted that as being in the portal)
+  enter(){ R "execute in $1 run tp $P $2 $3 $(echo "$4 + 1" | bc) 180 0" >/dev/null; sleep 12; CL key w --hold 0.3 >/dev/null; }
+  NP(){ enter minecraft:the_nether -618.5 61 -619.5; }   # into the fixed Upper Nether portal
+  R "deop $P" "nxile domain enable" "nxile domain unguest $OWN $P" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-p2.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-p2.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-p2.txt 2>&1; then
+    R "gamemode survival $P" "time set 6000" "effect give $P minecraft:fire_resistance 1000" "effect give $P minecraft:resistance 1000 4" "nxile level $P 10" > /dev/null; sleep 15   # RankLocks: the Nether needs D; CL wait-ready --settle 5 >/dev/null 2>&1
+    t "1 own Domain (spawn -50000,-50000, region offset -600,-600) portal at -49984 → expect the_nether near -598 -600"
+    R "nxile domain home $P" >/dev/null; sleep 15; portal $ME -49985 200 -50000; enter $ME -49983.5 201 -49999.5; who 12
+    R "execute in minecraft:the_nether run forceload add -630 -630 -610 -610" >/dev/null; portal minecraft:the_nether -620 60 -620
+    t "2 through an Upper Nether portal at -619,-620 → expect the own Domain near -50150 -50160"; NP
+    ( for i in 1 2 3 4 5 6 7 8; do sleep 4; jstack $(cat $D/server.pid) 2>/dev/null | grep -A28 '^"Server thread"' | sed "s/^/[$i] /"; done > $OUT/p2-stack.txt 2>&1 ) &
+    who 45
+    t "3 as a guest in the owner's Domain (spawn 100000,0, offset 1200,0), portal at 100016 → expect the_nether near 1202 0"
+    R "nxile domain guest $OWN $P 0 visit" "execute as $P run hub" >/dev/null; sleep 3; R "execute as $P run domain visit $OWN" >/dev/null; sleep 5
+    portal $BOB 100015 200 0; enter $BOB 100016.5 201 0.5; who 12
+    t "4 the guest through the same Upper Nether portal → expect the guest's OWN Domain, not the owner's"; NP; who 45
+    t "5 a dropped item (no player) in an Upper Nether portal → expect it stays in the_nether (Test passed there, Test failed in the overworld)"
+    R "execute in minecraft:the_nether run summon minecraft:item -618.5 61 -619.5 {Item:{id:\"minecraft:stone\",count:1},PickupDelay:32767,Tags:[\"p2pig\"]}" >/dev/null; sleep 8
+    R "execute in minecraft:the_nether if entity @e[tag=p2pig,distance=0..]" "execute in minecraft:overworld if entity @e[tag=p2pig,distance=0..]" | sed 's/^/pig: /' | tee -a $F
+    R "kill @e[tag=p2pig]" >/dev/null
+    t "6 a far exit: Upper Nether portal at 700,700 → own Domain at its border edge near -40000 -40000 (25 new chunks to generate; up to 120 s)"
+    R "execute in minecraft:the_nether run forceload add 690 690 710 710" >/dev/null; portal minecraft:the_nether 700 90 700; enter minecraft:the_nether 701.5 91 700.5; who 120
+    R "execute in minecraft:the_nether run forceload remove all" >/dev/null
+    CL screenshot $OUT/p2-portal-back.png >/dev/null
+    R "nxile domain unguest $OWN $P" >/dev/null
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  echo "server stalls (Can't keep up): $(grep -ac "Can.t keep up" $SRV/logs/latest.log)" | tee -a $F
+  down; log "=== p2portal finished";;
+p2dbg) # P2 diagnosis: why a command-built Upper Nether portal never sends the player anywhere
+  V=A; N=6; export NOFIX=1 OUTPFX=p2-
+  up A 6 || exit $?
+  F=$OUT/p2dbg.txt; : > $F
+  R "deop $P" "nxile domain enable" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-p2d.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-p2d.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-p2d.txt 2>&1; then
+    R "gamemode survival $P" "effect give $P minecraft:fire_resistance 1000" "effect give $P minecraft:resistance 1000 4" "nxile level $P 10" "difficulty peaceful" > /dev/null
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    R "execute in minecraft:the_nether run forceload add -630 -630 -610 -610" "execute in minecraft:the_nether run tp $P -618.5 61 -618.5" >/dev/null; sleep 20
+    R "execute in minecraft:the_nether run tp $P -618.5 61 -619.5" >/dev/null; sleep 10
+    for q in "data get entity $P PortalCooldown" "data get entity $P RootVehicle" "data get entity $P Pos" "execute in minecraft:the_nether run data get block -619 62 -620" \
+      "execute in minecraft:the_nether if block -619 61 -620 minecraft:nether_portal" "execute in minecraft:the_nether if block -618 61 -620 minecraft:nether_portal" "gamerule playersNetherPortalDefaultDelay"; do
+      echo "> $q" | tee -a $F; R "$q" | cut -c1-300 | tee -a $F; done
+    CL screenshot $OUT/p2-dbg-in-portal.png >/dev/null; sleep 30
+    R "nxile domain who $P" | sed 's/; own Domain.*//' | tee -a $F
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  R "execute in minecraft:the_nether run forceload remove all" >/dev/null
+  down; log "=== p2dbg finished";;
+p2seal) # P2: Layer Seals between the Upper Nether, Lower Nether and Abyss, with the rank gates (Lower B, Abyss S)
+  V=A; N=6; export NOFIX=1 OUTPFX=p2-
+  up A 6 || exit $?
+  F=$OUT/p2seal.txt; : > $F; X=-640; Z=-640
+  t(){ echo "## $*" | tee -a $F; }
+  who(){ sleep ${1:-3}; R "nxile domain who $P" | sed 's/; own Domain.*//' | tee -a $F; R "execute as $P at $P if block ~ ~-1 ~ nxile:layer_seal" | sed 's/^/seal under feet: /' | tee -a $F; }
+  use(){ R "ride $P dismount" >/dev/null 2>&1; sleep 3; CL click 640 360 --no-move --button right ${1:-} >/dev/null; }
+  grep -a "layer_seal\|biome_modifier" $SRV/logs/latest.log | grep -ai "error\|fail" | cut -c1-200 | tee -a $F
+  R "deop $P" "nxile domain enable" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-p2s.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-p2s.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-p2s.txt 2>&1; then
+    R "gamemode survival $P" "effect give $P minecraft:fire_resistance 1000" "effect give $P minecraft:resistance 1000 4" "item replace entity $P weapon.mainhand with air" "item replace entity $P weapon.offhand with air" "nxile level $P 10" "difficulty peaceful" > /dev/null   # RankLocks: the Nether needs D
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    R "execute in minecraft:the_nether run tp $P $X 100 $Z 0 90" >/dev/null; sleep 10
+    R "execute in minecraft:the_nether run fill $((X-2)) 99 $((Z-2)) $((X+2)) 104 $((Z+2)) minecraft:air" "execute in minecraft:the_nether run fill $((X-2)) 99 $((Z-2)) $((X+2)) 99 $((Z+2)) minecraft:barrier" \
+      "execute in minecraft:the_nether run setblock $X 99 $Z nxile:layer_seal" "execute in minecraft:the_nether run tp $P $X 100 $Z 0 90" >/dev/null
+    t "1 rank E uses the seal → expect still the_nether (refused)"; R "nxile level $P 5" >/dev/null; use; who
+    CL screenshot $OUT/p2-seal-refused.png >/dev/null
+    t "2 rank B → expect nxile:lower_nether near $X $Z, on a seal"; R "nxile level $P 30" >/dev/null; use; who 8
+    t "3 rank B in the Lower Nether → expect refused (Abyss needs S)"; use; who
+    t "4 rank S → expect nxile:abyss, on a seal"; R "nxile level $P 50" >/dev/null; use; who 8
+    CL screenshot $OUT/p2-seal-abyss.png >/dev/null
+    t "5 sneak-use → expect nxile:lower_nether"; use --shift; who 8
+    t "7 the worldgen feature parses and places (expect a placed-feature message, not an error)"; R "execute as $P at $P run place feature nxile:layer_seal ~4 ~ ~4" | tee -a $F
+    t "6 sneak-use holding a torch in the offhand → expect minecraft:the_nether"; R "item replace entity $P weapon.offhand with minecraft:torch" >/dev/null; use --shift; who 8
+    R "item replace entity $P weapon.offhand with air" >/dev/null
+    N1="execute in minecraft:the_nether run"; L1="execute in nxile:lower_nether run"; X2=-700; X3=-760
+    # 8: a low seal (y 30) with a carved ledge under the roof in the same column; top-down arrival used to pick the ledge
+    R "$N1 fill $((X2-2)) 30 $((Z-2)) $((X2+2)) 35 $((Z+2)) minecraft:air" "$N1 fill $((X2-2)) 30 $((Z-2)) $((X2+2)) 30 $((Z+2)) minecraft:barrier" "$N1 setblock $X2 30 $Z nxile:layer_seal" \
+      "$N1 fill $((X2-1)) 115 $((Z-1)) $((X2+1)) 122 $((Z+1)) minecraft:air" "$N1 fill $((X2-1)) 114 $((Z-1)) $((X2+1)) 114 $((Z+1)) minecraft:netherrack" "$N1 tp $P $X2 31 $Z 0 90" >/dev/null
+    t "8 down from a low seal and back up → expect minecraft:the_nether at $X2 31 $Z (the seal you came from), ledge at y 114 untouched"
+    use; who 8; use --shift; who 8; R "execute in minecraft:the_nether if block $X2 114 $Z minecraft:netherrack" | sed 's/^/ledge untouched: /' | tee -a $F
+    # 9: the only spot in the arrival column (under the roof) stands on a barrel; a seal used to replace it, contents and all
+    R "$N1 fill $((X3-1)) 115 $((Z-1)) $((X3+1)) 122 $((Z+1)) minecraft:air" "$N1 fill $((X3-1)) 114 $((Z-1)) $((X3+1)) 114 $((Z+1)) minecraft:barrel" \
+      "$N1 setblock $X3 113 $Z minecraft:netherrack" "$L1 tp $P $X3 61 $Z 0 90" >/dev/null; sleep 10
+    R "$L1 fill $((X3-2)) 60 $((Z-2)) $((X3+2)) 64 $((Z+2)) minecraft:air" "$L1 fill $((X3-2)) 60 $((Z-2)) $((X3+2)) 60 $((Z+2)) minecraft:barrier" "$L1 setblock $X3 60 $Z nxile:layer_seal" "$L1 tp $P $X3 61 $Z 0 90" >/dev/null
+    t "9 climb into a column whose top spot stands on a barrel → expect minecraft:the_nether, barrel at $X3 114 $Z kept"
+    use --shift; who 8; R "execute in minecraft:the_nether if block $X3 114 $Z minecraft:barrel" | sed 's/^/barrel kept: /' | tee -a $F
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  down; log "=== p2seal finished";;
 p2pack) # P2: the deep layers come from the mod's in-memory pack (built from the installed Incendium), not a world datapack
   V=A; N=6; export NOFIX=1 OUTPFX=p2-; F=$D/out/p2-A6/p2pack.txt; mkdir -p $D/out/p2-A6
   [ -d $D/srvA/w6/datapacks/dp ] && mv $D/srvA/w6/datapacks/dp $D/p0/w6-dp-moved   # the P0 copy would shadow the runtime pack
