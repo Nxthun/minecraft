@@ -33,7 +33,7 @@ public final class NxCommands {
             {"/nxile wallet", "your Shards"},
             {"/nxile shop", "what the treasury buys; sell at the bank"},
             {"/nxile rifts", "open rifts and their ranks"},
-            {"/nxile farm", "your farm realm plot"},
+            {"/farm", "warp to your Farmstead, from inside your own Domain"},
             {"/rtp", "a random spot in the wilds (only from the Nexus)"},
             {"/pay", "give another player Shards from your wallet"},
             {"/oclaims claim", "claim the chunk you stand in (or claim on the world map, M)"},

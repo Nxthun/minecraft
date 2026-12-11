@@ -38,7 +38,7 @@ public final class Stations {
         RIFTS("Rift Board", "Open rifts and their distance", "minecraft:lectern"),
         WARDROBE("Wardrobe Banner", "Cosmetics, 64 Shards a pull (sneak: odds)", "minecraft:amethyst_block"),
         STABLE("Stable", "Choose your starter mount", "minecraft:hay_block"),
-        FARM("Farm Realm", "Your farm, or visit a friend's", "minecraft:composter"),
+        FARM("Farmstead", "Your farm is in your Domain: /farm", "minecraft:composter"),
         WILDS("To the Wilds", "Back to where you left (sneak: random spot)", "minecraft:lodestone"),
         ARMORY("Armory Banner", "Weapons and armor, 128 Shards a pull (sneak: odds)", "minecraft:smithing_table"),
         COMPANIONS("Companion Banner", "Pets and mounts, 128 Shards a pull (sneak: odds)", "minecraft:moss_block"),
@@ -148,7 +148,7 @@ public final class Stations {
             case COMPANIONS -> banner(p, "companions");
             case PREMIUM -> banner(p, "premium");
             case STABLE -> Mounts.offer(p);
-            case FARM -> FarmRealm.board(p);
+            case FARM -> farmHint(p);
             case WILDS -> wilds(p, p.isShiftKeyDown());
             case ARMORY -> banner(p, "armory");
             case GUILD -> Chat.info(p, "The Guild Hall opens in a later phase. ", Chat.hover(Chat.dim("(details)"),
@@ -308,5 +308,11 @@ public final class Stations {
                     dev.nxile.domain.Domains.isDomain(ow) ? " from your Domain's spawn." : " from spawn.");
             it.remove();
         }
+    }
+
+    /** F2: the Farm Realm is gone; the farm lives in the player's Domain. */
+    static void farmHint(ServerPlayer p) {
+        Chat.info(p, "Your farm lives in your Domain now. Craft a ", Chat.hi(Chat.Ch.SYSTEM, "Farmstead"), " (composter + hay bale), place it in your claimed land among ",
+                "24 crops or 8 animals, then type ", Chat.suggest("/farm", "/farm", "Warp to your Farmstead", false), " from anywhere in your Domain.");
     }
 }

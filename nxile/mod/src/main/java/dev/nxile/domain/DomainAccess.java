@@ -518,6 +518,7 @@ public final class DomainAccess {
 
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent ev) {
+        ev.getDispatcher().register(Commands.literal("farm").executes(c -> Farmstead.go(c.getSource().getPlayerOrException())));
         var levelArg = Commands.argument("level", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(GUEST_NAMES, b));
         ev.getDispatcher().register(Commands.literal("domain")
                 .then(Commands.literal("home").executes(c -> home(c)))

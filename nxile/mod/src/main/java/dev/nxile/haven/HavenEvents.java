@@ -139,7 +139,7 @@ public final class HavenEvents {
         Haven.sendToHaven(p);
         dev.nxile.Chat.info(p, "Welcome to the ", dev.nxile.Chat.hi(dev.nxile.Chat.Ch.SYSTEM, "Nexus"), ". Look around for the stations.",
                 dev.nxile.Chat.hover(dev.nxile.Chat.dim("  (which?)"),
-                        "Bank, Rift Board, Wardrobe and Armory banners, Stable, Farm Realm, Guild Hall, and the portal To the Wilds."));
+                        "Bank, Rift Board, Wardrobe and Armory banners, Stable, Farmstead, Guild Hall, and the portal To the Wilds."));
         dev.nxile.Chat.info(p, "New here? Open the quest book ", dev.nxile.Chat.dim("(the book button in your inventory)"), " or type ",
                 dev.nxile.Chat.suggest("/nxile help", "/nxile help", "Show the command list", false), ".");
     }
@@ -330,35 +330,11 @@ public final class HavenEvents {
                 .then(Commands.literal("wilds")
                         .executes(c -> wildsCmd(c.getSource().getPlayerOrException(), false))
                         .then(Commands.literal("random").executes(c -> wildsCmd(c.getSource().getPlayerOrException(), true))))
+                .then(Commands.literal("farmstead").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("testset").then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
+                                .executes(c -> dev.nxile.domain.Farmstead.testSet(net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player"))))))
                 .then(Commands.literal("farm")
-                        .executes(c -> {
-                            FarmRealm.visit(c.getSource().getPlayerOrException());
-                            return 1;
-                        })
-                        .then(Commands.literal("list").executes(c -> {
-                            FarmRealm.board(c.getSource().getPlayerOrException());
-                            return 1;
-                        }))
-                        .then(Commands.literal("visit").then(Commands.argument("name", StringArgumentType.word())
-                                .suggests((c, b) -> SharedSuggestionProvider.suggest(FarmRealm.ownerNames(c.getSource().getServer()), b))
-                                .executes(c -> FarmRealm.visitByName(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "name")))))
-                        .then(Commands.literal("trust").then(Commands.argument("name", StringArgumentType.word())
-                                .suggests((c, b) -> SharedSuggestionProvider.suggest(c.getSource().getServer().getPlayerNames(), b))
-                                .executes(c -> FarmRealm.trust(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "name"), true))))
-                        .then(Commands.literal("untrust").then(Commands.argument("name", StringArgumentType.word())
-                                .executes(c -> FarmRealm.trust(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "name"), false))))
-                        .then(Commands.literal("open").executes(c -> FarmRealm.setOpen(c.getSource().getPlayerOrException(), true)))
-                        .then(Commands.literal("close").executes(c -> FarmRealm.setOpen(c.getSource().getPlayerOrException(), false)))
-                        .then(Commands.literal("upgrades").executes(c -> FarmRealm.upgrades(c.getSource().getPlayerOrException())))
-                        .then(Commands.literal("biome").then(Commands.argument("biome", StringArgumentType.word())
-                                .suggests((c, b) -> SharedSuggestionProvider.suggest(FarmRealm.BIOMES.keySet(), b))
-                                .executes(c -> FarmRealm.setBiome(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "biome")))))
-                        .then(Commands.literal("buy").then(Commands.argument("upgrade", StringArgumentType.word())
-                                .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("border", "dig", "greenhouse", "weather"), b))
-                                .executes(c -> FarmRealm.buy(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "upgrade")))))
-                        .then(Commands.literal("weather")
-                                .then(Commands.literal("clear").executes(c -> FarmRealm.setWeather(c.getSource().getPlayerOrException(), true)))
-                                .then(Commands.literal("natural").executes(c -> FarmRealm.setWeather(c.getSource().getPlayerOrException(), false))))
+                        .executes(c -> dev.nxile.domain.Farmstead.go(c.getSource().getPlayerOrException()))
                         .then(Commands.literal("cropstats").requires(s -> s.hasPermission(2))
                                 .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player()).executes(c -> {
                                     String m = FarmRealm.cropStats(net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player"));

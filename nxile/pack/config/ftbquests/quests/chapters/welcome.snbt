@@ -154,14 +154,14 @@
 		}
 		{
 			id: "5A10B2C3D4E5F602"
-			title: "A Plot of Your Own"
-			subtitle: "Walk through the Farm Realm arch"
-			description: ["The &aFarm Realm&r arch takes you to your own valley plot." "Build your house there. Visitors can look around and open gates, but only you (and players you trust) can build. &e/nxile farm&r shows the options."]
+			title: "A Farm of Your Own"
+			subtitle: "Place a Farmstead"
+			description: ["Craft a &aFarmstead&r (composter + hay bale) and place it inside your claimed land in your Domain." "Once &e24 crops&r or &e8 animals&r are within 16 blocks, type &e/farm&r from anywhere in your Domain to warp there (not in combat, and no weapons, spells, explosives or backpacks). Crops around it grow a little faster."]
 			icon: { id: "minecraft:wheat", count: 1 }
 			x: -4.0d
 			y: 5.0d
 			dependencies: ["952418CC0313A23C"]
-			tasks: [{ id: "5A10B2C3D4E5F612", type: "dimension", dimension: "nxile:farm_realm" }]
+			tasks: [{ id: "5A10B2C3D4E5F612", type: "advancement", advancement: "nxile:farm/set", criterion: "" }]
 			rewards: [{ id: "5A10B2C3D4E5F622", type: "command", command: "/nxile xp {p} 20", elevate_perms: true, silent: true, player_command: false } { id: "5A10B2C3D4E5F632", type: "command", command: "/nxile pay {p} 32", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{

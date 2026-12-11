@@ -47,6 +47,7 @@ public final class Nxile {
         dev.nxile.domain.NetherLayers.init(modBus);
         dev.nxile.domain.LayerOres.init(modBus);
         dev.nxile.domain.LayerSeals.init(modBus);
+        dev.nxile.domain.Farmstead.init(modBus);
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> { AttributeCaps.apply(); UltimineGate.install(); }));
         LOG.info("Nxile loaded");
     }

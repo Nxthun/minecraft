@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "minecraft:block/composter_compost",
+    "bottom": "minecraft:block/composter_bottom",
+    "side": "minecraft:block/composter_side"
+  }
+}
