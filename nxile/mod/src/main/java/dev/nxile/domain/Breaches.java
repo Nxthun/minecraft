@@ -134,6 +134,18 @@ public final class Breaches {
 
     // ---- the zone pregen: Chunky keeps one task per world, so a queued pregen running there is cancelled first ------
 
+    /**
+     * The raid zone {centre x, centre z, half-width}: 512 across, centred between the anchor and the base (the Domain
+     * spawn until claims define it), so both are inside: an anchor 400 out would leave the base outside a zone centred
+     * on the anchor. A far anchor (ocean fallback) widens it to keep both with a 48-block margin.
+     */
+    static int[] zoneOf(MinecraftServer s, String name, Dom x) {
+        Domains.Entry e = Domains.Data.get(s).domains.get(name);
+        if (e == null) return new int[]{x.ax, x.az, ZONE_RADIUS};
+        int half = Math.max(Math.abs(x.ax - e.spawnX), Math.abs(x.az - e.spawnZ)) / 2;
+        return new int[]{Math.floorDiv(x.ax + e.spawnX, 2), Math.floorDiv(x.az + e.spawnZ, 2), Math.max(ZONE_RADIUS, half + 48)};
+    }
+
     static void zone(MinecraftServer s, String name, Dom x) {
         if (x.zoneStarted || DomainAdmin.api() == null) return;
         String world = Nxile.MODID + ":domain/" + name;
@@ -145,11 +157,12 @@ public final class Breaches {
             }
             return;   // Chunky ends it on its own thread; try again next check
         }
+        int[] z = zoneOf(s, name, x);
         Object ok = DomainAdmin.call("startTask", new Class<?>[]{String.class, String.class, double.class, double.class, double.class, double.class, String.class},
-                world, "square", x.ax + 0.5, x.az + 0.5, (double) ZONE_RADIUS, (double) ZONE_RADIUS, "concentric");
+                world, "square", z[0] + 0.5, z[1] + 0.5, (double) z[2], (double) z[2], "concentric");
         x.zoneStarted = Boolean.TRUE.equals(ok);
         if (x.zoneStarted || !x.zoneFailLogged)
-            Nxile.LOG.info("[breach] {}: zone pregen ({} blocks around {} {}) {}", name, ZONE_RADIUS * 2, x.ax, x.az,
+            Nxile.LOG.info("[breach] {}: zone pregen ({} blocks around {} {}) {}", name, z[2] * 2, z[0], z[1],
                     x.zoneStarted ? "started" : "not started (" + ok + "), retrying quietly");
         x.zoneFailLogged = true;
     }

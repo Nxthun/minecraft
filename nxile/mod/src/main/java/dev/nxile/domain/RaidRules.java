@@ -1,0 +1,396 @@
+package dev.nxile.domain;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.nxile.Chat;
+import dev.nxile.Coins;
+import dev.nxile.Evolving;
+import dev.nxile.Nxile;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+
+import java.util.*;
+
+/**
+ * Breaches B3a (design/realms-loop-v1.md: The loop 4, Foolproof 2, 8, 9): what dying in a Breach costs and pays.
+ * In a Domain with an open Breach: raiders and guests who stayed drop everything they carry where they die (no grave:
+ * open to everyone; the Hunter's Blade stays bound); the owner keeps everything and respawns at home. A 7 x 7 bubble
+ * around the Domain spawn and the owner's bed keeps raiders from hurting players or breaking or placing blocks there.
+ * Arrivals get 5 s of invulnerability. Kills, deaths and extractions go to a kill feed, pay a Shards bounty and count in
+ * a raid record. Amounts and wording are placeholders until the owner sets them.
+ */
+@EventBusSubscriber(modid = Nxile.MODID)
+public final class RaidRules {
+    private RaidRules() {}
+
+    /** Placeholder bounties (spurs; 16 spurs = 1 sprocket): owner decision pending. */
+    public static final long BOUNTY_KILL = 64, BOUNTY_EXTRACT = 32, BOUNTY_DEFEND = 48;
+    static final int BUBBLE = 3;   // 7 x 7
+    /** A raider who stays logged out longer than this loses what they carried (crash grace). Tests can shorten it. */
+    static long logoutGraceMs = 2 * 60_000L;
+
+    // ---- the raid record ------------------------------------------------------------------------------------------
+
+    static final class Record extends SavedData {
+        /** uuid → raids, extractions, kills, deaths, defender kills. */
+        final Map<UUID, int[]> rows = new HashMap<>();
+        /** Items kept through a Breach death (slot → stack), given back at the respawn; survives a restart. */
+        final Map<UUID, Map<Integer, ItemStack>> kept = new HashMap<>();
+        /** Each Domain owner's latest bed (dimension id + pos), so the bed bubble holds while they're offline. */
+        final Map<UUID, CompoundTag> beds = new HashMap<>();
+        static Record get(MinecraftServer s) {
+            return s.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(Record::new, Record::load, null), "nxile_raid_record");
+        }
+        static Record load(CompoundTag t, HolderLookup.Provider r) {
+            Record d = new Record();
+            CompoundTag rows = t.getCompound("rows"), kept = t.getCompound("kept"), beds = t.getCompound("beds");
+            for (String k : rows.getAllKeys()) d.rows.put(UUID.fromString(k), Arrays.copyOf(rows.getIntArray(k), 5));
+            for (String k : kept.getAllKeys()) {
+                Map<Integer, ItemStack> m = new LinkedHashMap<>();
+                for (Tag x : kept.getList(k, Tag.TAG_COMPOUND)) {
+                    CompoundTag c = (CompoundTag) x;
+                    ItemStack st = ItemStack.parseOptional(r, c.getCompound("item"));
+                    if (!st.isEmpty()) m.put(c.getInt("slot"), st);
+                }
+                d.kept.put(UUID.fromString(k), m);
+            }
+            for (String k : beds.getAllKeys()) d.beds.put(UUID.fromString(k), beds.getCompound(k));
+            return d;
+        }
+        @Override public CompoundTag save(CompoundTag t, HolderLookup.Provider r) {
+            CompoundTag rt = new CompoundTag(), kt = new CompoundTag(), bt = new CompoundTag();
+            rows.forEach((u, v) -> rt.putIntArray(u.toString(), v));
+            kept.forEach((u, m) -> {
+                ListTag l = new ListTag();
+                m.forEach((slot, st) -> { CompoundTag c = new CompoundTag(); c.putInt("slot", slot); c.put("item", st.save(r)); l.add(c); });
+                kt.put(u.toString(), l);
+            });
+            beds.forEach((u, b) -> bt.put(u.toString(), b));
+            t.put("rows", rt); t.put("kept", kt); t.put("beds", bt);
+            return t;
+        }
+        void add(UUID u, int col) { rows.computeIfAbsent(u, k -> new int[5])[col]++; setDirty(); }
+    }
+
+    static final int RAIDS = 0, EXTRACTIONS = 1, KILLS = 2, DEATHS = 3, DEFENDS = 4;
+
+    /** Called by Raids. */
+    static void entered(ServerPlayer p) { Record.get(p.getServer()).add(p.getUUID(), RAIDS); }
+
+    static void extracted(ServerPlayer p, String domain, String why) {
+        MinecraftServer s = p.getServer();
+        if (why.startsWith("You left through") || why.startsWith("Your time ran out") || why.startsWith("The Breach closed")) {
+            Record.get(s).add(p.getUUID(), EXTRACTIONS);
+            Coins.give(p, BOUNTY_EXTRACT);
+            feed(s, p.getGameProfile().getName() + " got out of " + owner(s, domain) + "'s Domain with what they carried.");
+        }
+    }
+
+    static String owner(MinecraftServer s, String domain) {
+        Domains.Entry e = Domains.Data.get(s).domains.get(domain);
+        return e == null ? domain.substring(0, 8) : DomainAccess.ownerName(s, e);
+    }
+
+    static void feed(MinecraftServer s, String line) {
+        for (ServerPlayer q : s.getPlayerList().getPlayers()) Chat.send(q, Chat.Ch.BREACH, line);
+        Nxile.LOG.info("[raid-feed] {}", line);
+    }
+
+    // ---- deaths ---------------------------------------------------------------------------------------------------
+
+
+    /** The open Breach of the Domain p stands in, or null. */
+    static Domains.Entry breached(ServerPlayer p) {
+        Domains.Entry e = Domains.entry(p.getServer(), p.level().dimension());
+        return e != null && Breaches.openBreach(p.getServer(), p.level().dimension()) != null ? e : null;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)   // after rifts and totems; before Raids (LOWEST) ends the raid
+    public static void onDeath(LivingDeathEvent ev) {
+        if (!(ev.getEntity() instanceof ServerPlayer p) || ev.isCanceled()) return;
+        Domains.Entry e = breached(p);
+        if (e == null) return;
+        MinecraftServer s = p.getServer();
+        ServerPlayer killer = ev.getSource().getEntity() instanceof ServerPlayer k && k != p ? k : null;
+        boolean owner = p.getUUID().equals(e.owner);
+        String who = p.getGameProfile().getName(), dom = DomainAccess.ownerName(s, e);
+        Record rec = Record.get(s);
+        if (owner) {   // defenders lose nothing: everything comes back at the respawn, in the same slots
+            Map<Integer, ItemStack> keep = takeSlots(p, true);
+            rec.kept.put(p.getUUID(), keep); rec.setDirty();
+            Record.get(s).add(p.getUUID(), DEATHS);
+            if (killer != null && Raids.raiding(killer, e.name)) {
+                Record.get(s).add(killer.getUUID(), KILLS);
+                Coins.give(killer, BOUNTY_KILL);
+            }
+            feed(s, (killer != null ? killer.getGameProfile().getName() + " killed " : "") + who + (killer != null ? "" : " died") + " defending their Domain.");
+            Nxile.LOG.info("[raid] {} (owner) died in their Breached Domain: kept {} stacks", who, keep.size());
+            return;
+        }
+        // a raider, or a guest who stayed (Foolproof 2): everything carried drops here, open to everyone; the Hunter's
+        // Blade is bound to its owner, so it is held for the respawn (not left to a grave they can't reach again)
+        Map<Integer, ItemStack> blades = new LinkedHashMap<>();
+        Map<Integer, ItemStack> all = takeSlots(p, true);
+        List<ItemStack> lost = new ArrayList<>();
+        all.forEach((slot, st) -> { if (Evolving.isBlade(st)) blades.put(slot, st); else lost.add(st); });
+        if (!blades.isEmpty()) { rec.kept.put(p.getUUID(), blades); rec.setDirty(); }
+        ServerLevel l = p.serverLevel();
+        for (ItemStack st : lost) {
+            ItemEntity it = new ItemEntity(l, p.getX(), p.getY() + 0.5, p.getZ(), st);
+            it.setDefaultPickUpDelay();
+            l.addFreshEntity(it);
+        }
+        boolean raider = Raids.raiding(p, e.name);
+        Record.get(s).add(p.getUUID(), DEATHS);
+        if (killer != null && killer.getUUID().equals(e.owner) && raider) {   // only raiders count: no bounty for killing a guest
+            Record.get(s).add(killer.getUUID(), DEFENDS);
+            Coins.give(killer, BOUNTY_DEFEND);
+        } else if (killer != null && Raids.raiding(killer, e.name)) {
+            Record.get(s).add(killer.getUUID(), KILLS);
+            Coins.give(killer, BOUNTY_KILL);
+        }
+        feed(s, (killer != null ? killer.getGameProfile().getName() + " killed " + who : who + " died") + (raider ? " raiding " : " in ") + dom + "'s Domain.");
+        Nxile.LOG.info("[raid] {} ({}) died in {}: dropped {} stacks", who, raider ? "raider" : "guest", e.name, lost.size());
+    }
+
+    /** Everything carried by slot (the cursor stack as slot -1); with blades=false the Hunter's Blade stays. */
+    static Map<Integer, ItemStack> takeSlots(ServerPlayer p, boolean blades) {
+        Map<Integer, ItemStack> out = new LinkedHashMap<>();
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack st = inv.getItem(i);
+            if (st.isEmpty() || (!blades && Evolving.isBlade(st))) continue;
+            out.put(i, st.copy());
+            inv.setItem(i, ItemStack.EMPTY);
+        }
+        ItemStack cur = p.containerMenu.getCarried();
+        if (!cur.isEmpty() && (blades || !Evolving.isBlade(cur))) { out.put(-1, cur.copy()); p.containerMenu.setCarried(ItemStack.EMPTY); }
+        return out;
+    }
+
+    /** Everything carried except the Hunter's Blade (bound to its owner). */
+    static List<ItemStack> take(ServerPlayer p) {
+        List<ItemStack> out = new ArrayList<>();
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack st = inv.getItem(i);
+            if (st.isEmpty() || Evolving.isBlade(st)) continue;
+            out.add(st.copy());
+            inv.setItem(i, ItemStack.EMPTY);
+        }
+        ItemStack cur = p.containerMenu.getCarried();
+        if (!cur.isEmpty() && !Evolving.isBlade(cur)) { out.add(cur.copy()); p.containerMenu.setCarried(ItemStack.EMPTY); }
+        return out;
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent ev) {
+        if (!(ev.getEntity() instanceof ServerPlayer p) || ev.isEndConquered()) return;
+        if (breached(p) != null) p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 4, false, false, true));
+        giveBack(p);
+    }
+
+    @SubscribeEvent
+    public static void onLoginBack(PlayerEvent.PlayerLoggedInEvent ev) {   // died, then the server restarted before the respawn
+        if (ev.getEntity() instanceof ServerPlayer p && p.isAlive()) giveBack(p);
+        if (ev.getEntity() instanceof ServerPlayer p) bed(p);
+    }
+
+    static void giveBack(ServerPlayer p) {
+        Record rec = Record.get(p.getServer());
+        Map<Integer, ItemStack> back = rec.kept.remove(p.getUUID());
+        if (back == null) return;
+        rec.setDirty();
+        var inv = p.getInventory();
+        for (var en : back.entrySet()) {
+            int slot = en.getKey();
+            ItemStack st = en.getValue();
+            if (slot >= 0 && slot < inv.getContainerSize() && inv.getItem(slot).isEmpty()) inv.setItem(slot, st);
+            else if (!inv.add(st)) p.drop(st, false);
+        }
+        Nxile.LOG.info("[raid] {} got {} stacks back at the respawn", p.getGameProfile().getName(), back.size());
+    }
+
+    // ---- the spawn bubble and arrival protection -------------------------------------------------------------------
+
+    static boolean inBubble(ServerPlayer raider, BlockPos at) {
+        Domains.Entry e = breached(raider);
+        if (e == null || !Raids.raiding(raider, e.name)) return false;
+        if (Math.abs(at.getX() - e.spawnX) <= BUBBLE && Math.abs(at.getZ() - e.spawnZ) <= BUBBLE) return true;
+        ServerPlayer o = raider.getServer().getPlayerList().getPlayer(e.owner);
+        if (o != null) bed(o);
+        CompoundTag b = Record.get(raider.getServer()).beds.get(e.owner);
+        return b != null && raider.level().dimension().location().toString().equals(b.getString("dim"))
+                && Math.abs(at.getX() - b.getInt("x")) <= BUBBLE && Math.abs(at.getZ() - b.getInt("z")) <= BUBBLE && Math.abs(at.getY() - b.getInt("y")) <= BUBBLE;
+    }
+
+    /** Remembers a Domain owner's bed (only owners need it) so the bubble holds when they're offline. */
+    static void bed(ServerPlayer o) {
+        if (Domains.Data.get(o.getServer()).forOwner(o.getUUID()) == null) return;
+        Record rec = Record.get(o.getServer());
+        BlockPos bp = o.getRespawnPosition();
+        if (bp == null) { if (rec.beds.remove(o.getUUID()) != null) rec.setDirty(); return; }
+        CompoundTag c = new CompoundTag();
+        c.putString("dim", o.getRespawnDimension().location().toString());
+        c.putInt("x", bp.getX()); c.putInt("y", bp.getY()); c.putInt("z", bp.getZ());
+        if (!c.equals(rec.beds.get(o.getUUID()))) { rec.beds.put(o.getUUID(), c); rec.setDirty(); }
+    }
+
+    @SubscribeEvent
+    public static void onSetSpawn(PlayerSetSpawnEvent ev) {   // fires before the change: read it next tick via logout/raid checks
+        if (ev.getEntity() instanceof ServerPlayer o) o.getServer().execute(() -> bed(o));
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onHurt(LivingIncomingDamageEvent ev) {
+        if (!(ev.getEntity() instanceof ServerPlayer victim) || !(ev.getSource().getEntity() instanceof ServerPlayer raider)) return;
+        if (!inBubble(raider, victim.blockPosition())) return;
+        ev.setCanceled(true);
+        Raids.refuse(raider, "Spawn points are protected during a Breach.");
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onBreak(BlockEvent.BreakEvent ev) {
+        if (ev.getPlayer() instanceof ServerPlayer raider && inBubble(raider, ev.getPos())) {
+            ev.setCanceled(true);
+            Raids.refuse(raider, "Spawn points are protected during a Breach.");
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onPlace(BlockEvent.EntityPlaceEvent ev) {
+        if (ev.getEntity() instanceof ServerPlayer raider && inBubble(raider, ev.getPos())) {
+            ev.setCanceled(true);
+            Raids.refuse(raider, "Spawn points are protected during a Breach.");
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onUse(PlayerInteractEvent.RightClickBlock ev) {   // buckets, flint and steel, chests, doors
+        if (ev.getEntity() instanceof ServerPlayer raider
+                && (inBubble(raider, ev.getPos()) || inBubble(raider, ev.getPos().relative(ev.getFace() == null ? net.minecraft.core.Direction.UP : ev.getFace())))) {
+            ev.setCanceled(true);
+            Raids.refuse(raider, "Spawn points are protected during a Breach.");
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onBucket(PlayerInteractEvent.RightClickItem ev) {   // a bucket aimed at fluid or air next to the bubble
+        if (!(ev.getEntity() instanceof ServerPlayer raider) || !(ev.getItemStack().getItem() instanceof net.minecraft.world.item.BucketItem)) return;
+        var hit = raider.pick(raider.blockInteractionRange(), 0, true);
+        if (hit instanceof net.minecraft.world.phys.BlockHitResult bh && (inBubble(raider, bh.getBlockPos()) || inBubble(raider, bh.getBlockPos().relative(bh.getDirection())))) {
+            ev.setCanceled(true);
+            Raids.refuse(raider, "Spawn points are protected during a Breach.");
+        }
+    }
+
+    @SubscribeEvent
+    public static void onBlast(ExplosionEvent.Detonate ev) {   // TNT and creepers don't open the bubble either
+        if (!(ev.getLevel() instanceof ServerLevel l)) return;
+        Domains.Entry e = Domains.entry(l.getServer(), l.dimension());
+        if (e == null || Breaches.openBreach(l.getServer(), l.dimension()) == null) return;
+        CompoundTag b = Record.get(l.getServer()).beds.get(e.owner);
+        boolean bedHere = b != null && l.dimension().location().toString().equals(b.getString("dim"));
+        ev.getAffectedBlocks().removeIf(at -> (Math.abs(at.getX() - e.spawnX) <= BUBBLE && Math.abs(at.getZ() - e.spawnZ) <= BUBBLE)
+                || (bedHere && Math.abs(at.getX() - b.getInt("x")) <= BUBBLE && Math.abs(at.getZ() - b.getInt("z")) <= BUBBLE && Math.abs(at.getY() - b.getInt("y")) <= BUBBLE));
+    }
+
+    @SubscribeEvent
+    public static void onArrive(PlayerEvent.PlayerChangedDimensionEvent ev) {
+        if (ev.getEntity() instanceof ServerPlayer p && breached(p) != null)
+            p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 4, false, false, true));
+    }
+
+
+    // ---- logging out mid-raid ---------------------------------------------------------------------------------------
+
+    /** Raids.onLogout stores where they left; on login, a raider away too long first loses what they carry there. */
+    static void loggedOut(ServerPlayer p, String domain) {
+        if (!p.getServer().isRunning()) return;   // a restart: they come back free (Raids.onLogin), no logout clock
+        CompoundTag b = p.getPersistentData().getCompound(Raids.BACK);
+        b.putLong("out", System.currentTimeMillis());
+        b.putDouble("ox", p.getX()); b.putDouble("oy", p.getY()); b.putDouble("oz", p.getZ());
+        p.getPersistentData().put(Raids.BACK, b);
+    }
+
+    /** At login, before the raider is sent back: true when they were away past the grace and lost their items. */
+    static boolean penalise(ServerPlayer p, CompoundTag b) {
+        if (!b.contains("out") || System.currentTimeMillis() - b.getLong("out") <= logoutGraceMs) return false;
+        MinecraftServer s = p.getServer();
+        ServerLevel l = s.getLevel(Domains.key(b.getString("domain")));
+        if (l == null) return false;
+        List<ItemStack> lost = take(p);
+        for (ItemStack st : lost) l.addFreshEntity(new ItemEntity(l, b.getDouble("ox"), b.getDouble("oy") + 0.5, b.getDouble("oz"), st));
+        Record.get(s).add(p.getUUID(), DEATHS);
+        feed(s, p.getGameProfile().getName() + " left the game mid-raid and dropped what they carried in " + owner(s, b.getString("domain")) + "'s Domain.");
+        Nxile.LOG.info("[raid] {} away {} s after logging out mid-raid: dropped {} stacks", p.getGameProfile().getName(),
+                (System.currentTimeMillis() - b.getLong("out")) / 1000, lost.size());
+        return true;
+    }
+
+    // ---- commands -------------------------------------------------------------------------------------------------
+
+    @SubscribeEvent
+    public static void onCommands(RegisterCommandsEvent ev) {
+        ev.getDispatcher().register(Commands.literal("nxile").then(Commands.literal("raids")
+                .executes(c -> show(c.getSource(), c.getSource().getPlayerOrException().getGameProfile().getName()))
+                .then(Commands.argument("player", StringArgumentType.word()).executes(c -> show(c.getSource(), StringArgumentType.getString(c, "player"))))));
+        ev.getDispatcher().register(Commands.literal("nxile").then(Commands.literal("breach").requires(x -> x.hasPermission(2))
+                .then(Commands.literal("grace").then(Commands.argument("seconds", IntegerArgumentType.integer(0, 3600)).executes(c -> {
+                    logoutGraceMs = IntegerArgumentType.getInteger(c, "seconds") * 1000L;
+                    c.getSource().sendSuccess(() -> Component.literal("logout grace " + logoutGraceMs / 1000 + " s"), false);
+                    return 1;
+                })))
+                // tests: one client can't be two players; a fake player with <killer>'s name and uuid lands the blow
+                .then(Commands.literal("testkill").then(Commands.argument("victim", net.minecraft.commands.arguments.EntityArgument.player())
+                        .then(Commands.argument("killer", StringArgumentType.word()).executes(c -> {
+                            ServerPlayer v = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "victim");
+                            var prof = DomainAccess.profile(c.getSource().getServer(), StringArgumentType.getString(c, "killer"), true);   // the test owner never joins
+                            if (prof.isEmpty()) { c.getSource().sendFailure(Component.literal("no such player")); return 0; }
+                            var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(v.serverLevel(), prof.get());
+                            fake.setPos(v.getX(), v.getY(), v.getZ());
+                            v.removeAllEffects();
+                            v.invulnerableTime = 0;
+                            boolean hit = v.hurt(v.damageSources().playerAttack(fake), 10_000f);
+                            Nxile.LOG.info("[raid] test kill of {} by {}: hit {}, dead {}", v.getGameProfile().getName(), prof.get().getName(), hit, v.isDeadOrDying());
+                            return hit ? 1 : 0;
+                        }))))));
+    }
+
+    static int show(net.minecraft.commands.CommandSourceStack src, String name) {
+        MinecraftServer s = src.getServer();
+        var prof = DomainAccess.profile(s, name, false);
+        if (prof.isEmpty()) { src.sendFailure(Component.literal("No such player: " + name)); return 0; }
+        int[] v = Record.get(s).rows.getOrDefault(prof.get().getId(), new int[5]);
+        String m = name + "'s raid record: " + v[RAIDS] + " raids, " + v[EXTRACTIONS] + " got out, " + v[KILLS] + " kills as a raider, "
+                + v[DEFENDS] + " raiders stopped, " + v[DEATHS] + " deaths in Breaches";
+        Nxile.LOG.info("[raid] {}", m);
+        src.sendSuccess(() -> Component.literal(m), false);
+        return v[RAIDS];
+    }
+}
