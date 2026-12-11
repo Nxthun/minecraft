@@ -44,7 +44,7 @@
 	quest_links: [ ]
 	quests: [
 		{
-			dependencies: ["6691D3606189D3DA"]
+			dependencies: ["44DD7D28A4508512"]
 			icon: {
 				components: {
 					"ftbquests:icon": "supplementaries:textures/map/decorations/nether_portal.png"
