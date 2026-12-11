@@ -12328,8 +12328,8 @@ file = "mods/nxeterna_fixes-1.3.4.jar"
 hash = "de929eb4bf8e1048b09c9377039c046e6f6f16a37a688ef4393bc6e69f713420"
 
 [[files]]
-file = "mods/nxeterna_ops-1.0.0.jar"
-hash = "31c7d838eba7f4a8dc8c21b79ee6d3ec7a687793077f368b9cf6fec6c8c455e0"
+file = "mods/nxeterna_ops-1.1.0.jar"
+hash = "4e8e422fc27dfbec19256217326a7c4abd780ef47e351e36ebfa6ab7e38e321a"
 
 [[files]]
 file = "mods/nxeterna_packs-1.3.0.jar"
