@@ -113,6 +113,7 @@ public final class RaidRules {
         if (why.startsWith("You left through") || why.startsWith("Your time ran out") || why.startsWith("The Breach closed")) {
             Record.get(s).add(p.getUUID(), EXTRACTIONS);
             Coins.give(p, BOUNTY_EXTRACT);
+            if (why.startsWith("You left through")) dev.nxile.Hunter.add(p, dev.nxile.Hunter.RAID_XP_EXTRACT, dev.nxile.Hunter.Source.ADMIN, "Raid: got out");   // waiting out the clock pays no XP
             feed(s, p.getGameProfile().getName() + " got out of " + owner(s, domain) + "'s Domain with what they carried.");
             hud(s, dev.nxile.HudNet.F_OUT, p.getGameProfile().getName(), owner(s, domain), carried(p));
         }
@@ -311,7 +312,7 @@ public final class RaidRules {
             Record.get(s).add(p.getUUID(), DEATHS);
             if (killer != null && Raids.raiding(killer, e.name)) {
                 Record.get(s).add(killer.getUUID(), KILLS);
-                Coins.give(killer, BOUNTY_KILL);
+                if (Raids.firstKill(killer, p)) { Coins.give(killer, BOUNTY_KILL); dev.nxile.Hunter.add(killer, dev.nxile.Hunter.RAID_XP_KILL, dev.nxile.Hunter.Source.ADMIN, "Raid: rival down"); }
             }
             feed(s, (killer != null ? killer.getGameProfile().getName() + " killed " : "") + who + (killer != null ? "" : " died") + " defending their Domain.");
             if (killer != null) {
@@ -340,9 +341,10 @@ public final class RaidRules {
         if (killer != null && killer.getUUID().equals(e.owner) && raider) {   // only raiders count: no bounty for killing a guest
             Record.get(s).add(killer.getUUID(), DEFENDS);
             Coins.give(killer, BOUNTY_DEFEND);
+            dev.nxile.Hunter.add(killer, dev.nxile.Hunter.RAID_XP_DEFEND, dev.nxile.Hunter.Source.ADMIN, "Raid: defended");
         } else if (killer != null && Raids.raiding(killer, e.name)) {
             Record.get(s).add(killer.getUUID(), KILLS);
-            Coins.give(killer, BOUNTY_KILL);
+            if (Raids.firstKill(killer, p)) { Coins.give(killer, BOUNTY_KILL); dev.nxile.Hunter.add(killer, dev.nxile.Hunter.RAID_XP_KILL, dev.nxile.Hunter.Source.ADMIN, "Raid: rival down"); }
         }
         feed(s, (killer != null ? killer.getGameProfile().getName() + " killed " + who : who + " died") + (raider ? " raiding " : " in ") + dom + "'s Domain.");
         if (killer != null) {
