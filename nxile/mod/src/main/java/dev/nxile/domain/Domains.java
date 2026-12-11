@@ -229,10 +229,19 @@ public final class Domains {
         return t != null && t.valid(now) || i != null && i.valid(now);
     }
 
+    /** "the Twilight Forest", "the Aether", "the End", "the Starlight" from a dimension id. */
+    public static String worldName(ResourceKey<Level> dim) {
+        String path = dim.location().getPath();
+        if (path.startsWith("the_")) path = path.substring(4);
+        StringBuilder b = new StringBuilder("the");
+        for (String w : path.split("_")) if (!w.isEmpty()) b.append(' ').append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+        return b.toString();
+    }
+
     /** A short place name for chat and the HUD: "your Domain", "Name's Domain", or null when the level is not a Domain. */
     public static String placeName(MinecraftServer s, ResourceKey<Level> dim, java.util.UUID viewer) {
         Entry e = entry(s, dim);
-        if (e == null) return null;
+        if (e == null) return dim == Level.OVERWORLD ? null : worldName(dim);   // a shared world: "the Twilight Forest"
         if (e.owner == null) return "Domain " + e.name;
         if (e.owner.equals(viewer)) return "your Domain";
         var prof = s.getProfileCache() != null ? s.getProfileCache().get(e.owner) : java.util.Optional.<com.mojang.authlib.GameProfile>empty();

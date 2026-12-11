@@ -10,6 +10,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.EventPriority;
@@ -91,7 +94,40 @@ public final class RiftEvents {
 
     @SubscribeEvent
     public static void onPvp(LivingIncomingDamageEvent e) {
-        if (e.getEntity() instanceof Player && inRift(e.getEntity()) && e.getSource().getEntity() instanceof Player) e.setCanceled(true);
+        if (!(e.getEntity() instanceof Player) || !inRift(e.getEntity()) || !(e.getSource().getEntity() instanceof Player)) return;
+        Rifts.Instance in = e.getEntity() instanceof ServerPlayer v ? Rifts.instanceOf(v) : null;
+        if (in == null || !in.isPublic()) e.setCanceled(true);   // PvP is on only in public Rifts (rooms are 1024 apart)
+    }
+
+    /** Public Rift: remember who killed the warden (the chest is theirs). */
+    @SubscribeEvent
+    public static void onBossDeath(LivingDeathEvent e) {
+        if (!inRift(e.getEntity()) || !e.getEntity().getTags().contains(Rifts.BOSS_TAG)) return;
+        Rifts.Instance in = Rifts.instanceOfBoss(e.getEntity().getUUID());
+        if (in == null || !in.isPublic()) return;
+        ServerPlayer k = e.getSource().getEntity() instanceof ServerPlayer sp ? sp
+                : e.getEntity().getKillCredit() instanceof ServerPlayer sp2 ? sp2 : null;
+        if (k == null || !in.players.contains(k.getUUID())) return;
+        in.bossKiller = k.getUUID();
+        in.bossKillerName = k.getGameProfile().getName();
+        Nxile.LOG.info("[nxile-rift] {} killed the warden of public instance {}", in.bossKillerName, in.slot);
+    }
+
+    /** Public Rift: only the warden's killer opens the chest. */
+    public static String chestRefusal(ServerPlayer p, BlockPos pos) {
+        Rifts.Instance in = Rifts.instanceOf(p);
+        if (in == null || !in.isPublic() || in.bossKiller == null || !pos.equals(in.chestPos()) || in.bossKiller.equals(p.getUUID())
+                || !in.players.contains(in.bossKiller)) return null;   // the killer left or fell: anyone inside may take it
+        return in.bossKillerName + " killed the warden: this chest is theirs.";
+    }
+
+    @SubscribeEvent
+    public static void onChest(PlayerInteractEvent.RightClickBlock e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !inRift(p)) return;
+        String no = chestRefusal(p, e.getPos());
+        if (no == null) return;
+        e.setCanceled(true);
+        dev.nxile.Chat.warn(p, no);
     }
 
     /**
@@ -127,17 +163,52 @@ public final class RiftEvents {
             red = Rifts.get(p.getServer()).rifts().get(in.riftId);
             RedHoards.get(p.getServer()).take(p, in.riftId, in.bossId != null ? in.bossId : "crypt_warden", p.getServer().overworld().getGameTime());
         }
+        if (in != null && in.isPublic()) dropAll(p, in, "died");   // public: a death drops what you carry (shared-world rule)
         p.setHealth(p.getMaxHealth() / 2);
         p.removeAllEffects();
         p.clearFire();
         p.getFoodData().setFoodLevel(Math.max(p.getFoodData().getFoodLevel(), 10));
-        Rifts.leave(p, "You were overwhelmed. The rift threw you out.");
+        Rifts.leave(p, in != null && in.isPublic() ? "You fell in a public Rift. Your items dropped where you fell; what nobody takes comes out of the door when the Rift closes."
+                : "You were overwhelmed. The rift threw you out.");
         if (in != null && in.red) {
             String at = red != null ? red.pos.getX() + " " + red.pos.getY() + " " + red.pos.getZ() : null;
             dev.nxile.Chat.warn(p, "The Red Rift's boss took everything you carried. Go back in within 10 minutes to reach your grave.",
                     at != null ? dev.nxile.Chat.dim("  Entrance: " + at + " ") : "",
                     at != null ? dev.nxile.Chat.suggest("Coords", at, at + "  (click to copy): the Red Rift's entrance", true) : "");
         }
+    }
+
+    /** Drop everything carried (main, armour, offhand) where the player stands, tagged so the room can carry it out. */
+    static void dropAll(ServerPlayer p, Rifts.Instance in, String why) {
+        var inv = p.getInventory();
+        int n = 0;
+        List<ItemStack> all = new java.util.ArrayList<>();
+        for (var list : List.of(inv.items, inv.armor, inv.offhand))
+            for (int i = 0; i < list.size(); i++) {
+                if (!list.get(i).isEmpty()) all.add(list.get(i));
+                list.set(i, ItemStack.EMPTY);
+            }
+        ItemStack cursor = p.containerMenu.getCarried();   // a stack held on the cursor in an open screen
+        if (!cursor.isEmpty()) { all.add(cursor); p.containerMenu.setCarried(ItemStack.EMPTY); }
+        boolean below = p.getY() < in.origin.getY();   // fell out of the room: drop on its floor, not in the void
+        for (ItemStack st : all) {
+            var it = p.drop(st, true, false);
+            if (it == null) continue;
+            it.addTag(Rifts.DROP_TAG);
+            it.setUnlimitedLifetime();   // the room may run 15 min: no despawn before carryOut
+            if (below) it.setPos(in.origin.getX() + 0.5, in.origin.getY() + 1.5, in.origin.getZ() + 0.5);
+            n++;
+        }
+        Nxile.LOG.info("[nxile-rift] {} {} in a public Rift: dropped {} stack(s){}", p.getGameProfile().getName(), why, n, below ? " on the floor" : "");
+    }
+
+    /** Public Rift: logging out while PvP-tagged drops what you carry, like a death (no combat-log body in rooms). */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onLogoutTagged(PlayerEvent.PlayerLoggedOutEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !inRift(p) || p.isCreative() || p.isSpectator()) return;
+        Rifts.Instance in = Rifts.instanceOf(p);
+        if (in == null || !in.isPublic() || dev.nxile.haven.Travel.tagLeft(p) <= 0) return;
+        dropAll(p, in, "logged out in combat");
     }
 
     /** Logged back in inside a rift room that no longer runs (restart, timeout): send them home. */
@@ -252,6 +323,48 @@ public final class RiftEvents {
                                                     + "; " + o.getGameProfile().getName() + " reach +" + Parties.reach(o)), false);
                                             return ok ? 1 : 0;
                                         })))))
+                .then(Commands.literal("testpub").requires(s -> s.hasPermission(2))   // R1 tests on the player's instance
+                        .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
+                                .then(Commands.literal("status").executes(c -> {
+                                    ServerPlayer p = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player");
+                                    Rifts.Instance in = Rifts.instanceOf(p);
+                                    String msg = in == null ? "not in a rift" : "public " + in.isPublic() + ", age " + (System.currentTimeMillis() - in.firstEntryMs) / 1000
+                                            + " s, newcomer: " + java.util.Objects.requireNonNullElse(Rifts.joinRefusal(in, false, System.currentTimeMillis()), "allowed")
+                                            + ", wave " + in.wave + "/" + (in.waves + 1) + ", killer " + in.bossKillerName
+                                            + ", chest for this player: " + java.util.Objects.requireNonNullElse(chestRefusal(p, in.chestPos()), "open");
+                                    Nxile.LOG.info("[nxile-rift] testpub {}: {}", p.getGameProfile().getName(), msg);
+                                    c.getSource().sendSuccess(() -> Component.literal(msg), false);
+                                    return 1;
+                                }))
+                                .then(Commands.literal("age").then(Commands.argument("seconds", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0)).executes(c -> {
+                                    Rifts.Instance in = Rifts.instanceOf(net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player"));
+                                    if (in == null) return 0;
+                                    in.firstEntryMs -= 1000L * com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "seconds");
+                                    return 1;
+                                })))
+                                .then(Commands.literal("drop").executes(c -> {   // the death drop without the death
+                                    ServerPlayer p = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player");
+                                    Rifts.Instance in = Rifts.instanceOf(p);
+                                    if (in == null || !in.isPublic()) return 0;
+                                    dropAll(p, in, "test drop");
+                                    return 1;
+                                }))
+                                .then(Commands.literal("toboss").executes(c -> {   // skip to the warden: clear the waves' mobs
+                                    ServerPlayer p = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player");
+                                    Rifts.Instance in = Rifts.instanceOf(p);
+                                    if (in == null || in.wave == 0) return 0;
+                                    for (UUID u : List.copyOf(in.mobs)) { Entity m = p.serverLevel().getEntity(u); if (m != null) m.discard(); }
+                                    in.wave = in.waves;
+                                    return 1;
+                                }))
+                                .then(Commands.literal("killer").then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(c -> {
+                                    Rifts.Instance in = Rifts.instanceOf(net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player"));
+                                    if (in == null) return 0;
+                                    String n = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "name");
+                                    in.bossKiller = UUID.nameUUIDFromBytes(("OfflinePlayer:" + n).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                                    in.bossKillerName = n;
+                                    return 1;
+                                })))))
                 .then(Commands.literal("fakehit").requires(s -> s.hasPermission(2))   // test: a fake player hits the targets for 6
                         .then(Commands.argument("targets", net.minecraft.commands.arguments.EntityArgument.entities()).executes(c -> {
                             int n = 0;
