@@ -681,6 +681,66 @@ b3a) # Breaches B3a: deaths, bounty, kill feed, raid record, spawn bubble, logou
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   R "nxile breach close $OWN" "nxile breach close $P" "chunky cancel" "difficulty normal" "gamerule doImmediateRespawn false" >/dev/null 2>&1
   down; log "=== b3a finished";;
+h1) # Nexus Hall H1: a statue per player, plaque, rank pedestal, trophy shelf
+  V=A; N=6; export NOFIX=1 OUTPFX=h1-; OWN=Zq9xNoAcct7; HV=nxile:haven
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  BOB=nxile:domain/$(ou $OWN); MINE=nxile:domain/$(ou $P); UP=$(ou $P); UO=$(ou $OWN)
+  up A 6 || exit $?
+  F=$OUT/h1.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  W(){ for i in $(seq 1 ${3:-30}); do sleep 2; tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -aq "$2" && return 0; done; return 1; }
+  ents(){ for k in armor_stand text_display item_display; do printf "%s %s  " $k "$(R "execute in $HV if entity @e[type=minecraft:$k,tag=nxile_statue_$1]" | grep -o "count: [0-9]*\|failed" | head -1)"; done; }
+  openb(){ L=$(M); R "nxile breach close $1" "nxile breach test $1 played" "nxile breach test $1 nocooldown" "nxile breach open $1" >/dev/null; W $L "portal for\|OPEN" 20; }
+  R "deop $P" "nxile domain enable" "nxile rift auto off" "difficulty peaceful" "gamerule doImmediateRespawn true" >/dev/null
+  t "1 place the Hall row in the Nexus (44 60 30, facing north) before $P joins → expect status 'placed'"
+  R "execute in $HV run forceload add 0 16 48 40" >/dev/null; sleep 3
+  R "execute in $HV run fill 0 59 16 48 59 40 minecraft:polished_deepslate" "execute in $HV run fill 0 60 16 48 66 40 minecraft:air" >/dev/null
+  R "nxile hall set 44 60 30 north" >/dev/null; L=$(M); R "nxile hall status" >/dev/null; sleep 1; g $L "\[hall\]" 1
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-h1.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-h1.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-h1.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1; R "gamemode survival $P" >/dev/null; sleep 3
+    t "2 $P joined → expect their statue: pedestal, armour stand, plaque (name, rank, level, raid record)"
+    L=$(M); sleep 2; g $L "\[hall\]" 2; echo "  $P: $(ents $UP)" | tee -a $F
+    echo "  plaque: $(R "execute in $HV run data get entity @e[type=minecraft:text_display,tag=nxile_statue_$UP,limit=1] text" | tr -d '\n' | cut -c1-400)" | tee -a $F
+    echo "  pedestal: $(R "execute in $HV if block 44 60 30 minecraft:smooth_stone" | tr -d '\n') smooth stone (rank E) / iron (rank D) $(R "execute in $HV if block 44 60 30 minecraft:iron_block" | tr -d "\n")" | tee -a $F
+    t "3 $P raids $OWN and $OWN kills them → expect a second statue ($OWN) with $P's head on its shelf"
+    R "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 4; openb $OWN
+    L=$(M); R "nxile breach test $OWN skipprep" "nxile breach testenter $P $OWN" >/dev/null; sleep 4; g $L "entered" 1
+    R "execute in $BOB run spreadplayers 100010 2 0 2 false $P" >/dev/null; sleep 3
+    L=$(M); R "nxile breach testkill $P $OWN" >/dev/null; sleep 5; g $L "trophy\|\[hall\]" 4
+    echo "  $OWN: $(ents $UO)" | tee -a $F
+    echo "  shelf head: $(R "execute in $HV run data get entity @e[type=minecraft:item_display,tag=nxile_statue_$UO,limit=1] item.components" | tr -d '\n' | cut -c1-200)" | tee -a $F
+    R "nxile breach close $OWN" >/dev/null
+    t "4 $P relogs (snapshot unchanged or changed) → expect still one figure, one plaque each (no doubles)"
+    CL stop >/dev/null 2>&1; sleep 10
+    if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G >> $OUT/client-h1.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-h1.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-h1.txt 2>&1; then
+      sleep 20; CL wait-ready --settle 5 >/dev/null 2>&1
+      echo "  $P: $(ents $UP)" | tee -a $F; echo "  $OWN: $(ents $UO)" | tee -a $F
+      t "5 look at the row from the front → screenshot"
+      R "execute in $HV run tp $P 40.5 60 22.5 0 5" "time set noon" >/dev/null; sleep 6; CL screenshot $OUT/h1-hall.png >/dev/null
+      R "execute in $HV run tp $P 42 61 27.5 0 15" >/dev/null; sleep 4; CL screenshot $OUT/h1-hall-close.png >/dev/null
+    fi
+    t "6 move the row (20 60 20 facing south) → expect the old spot cleared, statues rebuilt at the new one"
+    R "nxile hall set 20 60 20 south" >/dev/null; sleep 4
+    echo "  old pedestal 44 60 30 now air: $(R "execute in $HV if block 44 60 30 minecraft:air" | tr -d '\n'); $P: $(ents $UP)" | tee -a $F
+    L=$(M); R "nxile hall status" >/dev/null; sleep 1; g $L "\[hall\]" 1
+    near(){ R "execute in $HV positioned $1 if entity @e[tag=nxile_statue,distance=..7]" | grep -o "count: [0-9]*\|failed" | head -1; }
+    t "7 rebuild twice while nobody is in the Nexus (chunks not loaded), then visit → expect one figure each (before the fix: copies)"
+    R "execute in $HV run forceload remove 0 16 48 40" "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 40
+    R "nxile hall rebuild" >/dev/null; sleep 15; R "nxile hall rebuild" >/dev/null; sleep 15
+    R "execute in $HV run tp $P 20.5 60 14.5 0 0" >/dev/null; sleep 10
+    echo "  $P: $(ents $UP)" | tee -a $F; echo "  $OWN: $(ents $UO)" | tee -a $F
+    t "8 with nobody there, put the row on the floor (44 59 30), then move it away (20 60 20) and visit the old spot → expect nothing left there and the floor block back (before: leftovers, a hole)"
+    R "execute in $HV run tp $P 44.5 60 24.5 0 0" >/dev/null; sleep 5; R "nxile hall set 44 59 30 north" >/dev/null; sleep 8
+    echo "  on the floor: $P pedestal at 44 59 30 iron $(R "execute in $HV if block 44 59 30 minecraft:iron_block" | tr -d '\n')" | tee -a $F
+    R "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 40; R "nxile hall set 20 60 20 south" >/dev/null; sleep 15
+    L=$(M); R "execute in $HV run tp $P 44.5 60 24.5 0 0" >/dev/null; sleep 10
+    echo "  statue pieces near the old spot: $(near "44 60 30") (expect failed); floor 44 59 30 deepslate again: $(R "execute in $HV if block 44 59 30 minecraft:polished_deepslate" | tr -d '\n')" | tee -a $F
+    g $L "stale" 2
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  R "nxile breach close $OWN" "execute in $HV run forceload remove 0 16 48 40" "difficulty normal" "gamerule doImmediateRespawn false" >/dev/null 2>&1
+  down; log "=== h1 finished";;
 b4) # Breaches B4: kill feed on the HUD (top right), raid trophy heads
   V=A; N=6; export NOFIX=1 OUTPFX=b4-; OWN=Zq9xNoAcct7
   ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
