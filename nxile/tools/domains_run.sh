@@ -860,6 +860,68 @@ u1) # Domain upkeep U1 (round 38, Foolproof 20)
     CL stop >/dev/null 2>&1
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   down; log "=== u1 finished";;
+r1) # Public Rifts R1 (round 37, Foolproof 15)
+  V=A; N=6; export NOFIX=1 OUTPFX=r1-; OW=twilightforest:twilight_forest; RD=nxile:rifts
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  MINE=nxile:domain/$(ou $P)
+  up A 6 || exit $?
+  F=$OUT/r1.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  W(){ for i in $(seq 1 ${3:-30}); do sleep 2; tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -aq "$2" && return 0; done; return 1; }
+  st(){ echo "  status: $(R "nxile rift testpub $P status" | tr -d '\n' | cut -c1-260)" | tee -a $F; }
+  hp(){ R "data get entity $P Health" | grep -o "[0-9.]\+f" | tail -1; }
+  cnt(){ R "execute in $1 if entity @e[type=minecraft:item,tag=nxile_rift_drop]" | grep -o "count: [0-9]*\|failed" | head -1; }
+  chat(){ grep -a "\[CHAT\].*$1" $D/lclient/game/logs/latest.log | tail -1 | cut -d']' -f4- | cut -c1-240 | sed 's/^/  chat: /' | tee -a $F; }
+  R "deop $P" "nxile domain enable" "nxile rift auto off" "nxile rift closeall" "difficulty easy" >/dev/null
+  R "execute in $OW run kill @e[type=minecraft:item,tag=nxile_rift_drop]" >/dev/null 2>&1
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-r1.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-r1.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-r1.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    R "execute in $OW run forceload add -32 -32 32 32" >/dev/null
+    R "gamemode survival $P" "effect give $P minecraft:resistance 600 4 true" "execute in $OW run spreadplayers 0 0 0 4 false $P" >/dev/null; sleep 5
+    t "1 an E Rift opens in the shared Twilight Forest; $P enters → expect 'public Rift: PvP on...' (before: 'no building, no PvP')"
+    L=$(M); R "nxile breach testrift $P" >/dev/null; sleep 2; g $L "instance [0-9]* for rift" 1; chat "15 min"; st
+    R "effect clear $P minecraft:resistance" "effect give $P minecraft:regeneration 1 0 true" >/dev/null; sleep 1; R "effect clear $P" >/dev/null
+    t "2 a player hit (fake player, 6) inside → expect health down 6 (before: no damage)"
+    R "effect give $P minecraft:instant_health 1 5 true" >/dev/null; sleep 1
+    H0=$(hp); R "nxile rift fakehit $P" >/dev/null; sleep 1; echo "  health $H0 -> $(hp)" | tee -a $F
+    R "effect give $P minecraft:resistance 600 4 true" "effect give $P minecraft:regeneration 600 4 true" >/dev/null
+    t "3 the 30 s window: newcomer allowed now; aged 31 s → refused"
+    st; R "nxile rift testpub $P age 31" >/dev/null; st
+    t "4 skip to the warden; $P kills it → expect 'killed the warden', the chest is $P's; another killer → chest refused for $P"
+    sleep 8; R "nxile rift testpub $P toboss" >/dev/null; L=$(M); W $L "warden\|boss\|wave" 10; sleep 4
+    L=$(M); for i in $(seq 1 40); do R "execute in $RD run damage @e[tag=nxile_rift_boss,limit=1] 60 minecraft:player_attack by $P" >/dev/null; sleep 0.7; tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -aq "killed the warden" && break; done
+    echo "  hits: $i" | tee -a $F; R "execute in $RD run kill @e[tag=nxile_rift_mob]" >/dev/null; W $L "cleared by" 10; g $L "killed the warden\|cleared by\|chest loot" 3; chat "Rift cleared"; st
+    R "nxile rift testpub $P killer Rival" >/dev/null; st
+    echo "  (fix check: the killer Rival is not inside → chest open for $P; before the fix: refused, locked for everyone)" | tee -a $F
+    t "4b the drop alone ($P stays inside) → expect the dropped item's Age -32768 (no despawn) (before the fix: 0, despawns after 5 min)"
+    R "give $P minecraft:diamond 2" >/dev/null; R "nxile rift testpub $P drop" >/dev/null; sleep 1
+    echo "  age: $(R "execute in $RD run data get entity @e[type=minecraft:item,tag=nxile_rift_drop,x=-100,y=0,z=-100,dx=200,dy=200,dz=200,limit=1] Age" | tr -d '\n' | cut -c1-120)" | tee -a $F
+    t "5 $P dies inside carrying 5 diamonds → expect the items dropped (not kept) and, when the room closes, carried out to the door in the Twilight Forest (before: kept)"
+    R "clear $P minecraft:diamond" "give $P minecraft:diamond 5" "effect clear $P" >/dev/null; sleep 1
+    L=$(M); R "kill $P" "execute in $OW run spreadplayers 60 60 0 4 false $P" >/dev/null; sleep 3
+    echo "  diamonds still carried: $(R "execute if entity @a[name=$P,nbt={Inventory:[{id:\"minecraft:diamond\"}]}]" | tr -d '\n' | cut -c1-60)" | tee -a $F
+    W $L "carried" 10; sleep 2; g $L "died in a public\|carried" 3
+    echo "  at the overworld door: $(cnt $OW)" | tee -a $F; chat "fell in a public\|overwhelmed"
+    t "6 a Rift in $P's own Domain → expect not public: 'no building, no PvP', a hit does nothing"
+    R "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 5
+    R "effect clear $P" >/dev/null; L=$(M); R "nxile breach testrift $P" >/dev/null; sleep 2; g $L "instance [0-9]* for rift" 1; chat "15 min"; st
+    H0=$(hp); R "nxile rift fakehit $P" >/dev/null; sleep 1; echo "  health $H0 -> $(hp)" | tee -a $F
+    R "execute as $P run nxile rift leave" "nxile rift closeall" "clear $P minecraft:diamond" "execute in $OW run kill @e[type=minecraft:item,tag=nxile_rift_drop]" >/dev/null 2>&1
+    t "7 natural spawns with $P in the Twilight Forest → expect a Rift there (before: Domains only, none)"
+    R "execute in $OW run spreadplayers 0 0 0 4 false $P" >/dev/null; sleep 8
+    L=$(M); for i in 1 2 3 4 5; do R "nxile rift natural" >/dev/null; sleep 2; done; g $L "opened #" 3
+    chat "Rank rift.*opened"; echo "  (fix check: the news names the world, 'in the Twilight Forest'; before: no world)" | tee -a $F
+    t "8 $P logs out PvP-tagged inside a public Rift carrying 3 diamonds → expect the items dropped (before the fix: kept)"
+    R "nxile rift closeall" "clear $P minecraft:diamond" >/dev/null; R "execute in $OW run kill @e[type=minecraft:item]" >/dev/null 2>&1
+    L=$(M); R "nxile breach testrift $P" >/dev/null; sleep 2; R "give $P minecraft:diamond 3" "nxile combatlog tag $P" >/dev/null; sleep 1
+    CL stop >/dev/null 2>&1; sleep 5; g $L "logged out in combat\|carried" 3
+    echo "  at the door: $(cnt $OW)" | tee -a $F
+    R "execute in $OW run forceload remove -32 -32 32 32" "execute in $OW run kill @e[type=minecraft:item]" >/dev/null 2>&1
+    R "nxile rift closeall" >/dev/null
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  down; log "=== r1 finished";;
 h1) # Nexus Hall H1: a statue per player, plaque, rank pedestal, trophy shelf
   V=A; N=6; export NOFIX=1 OUTPFX=h1-; OWN=Zq9xNoAcct7; HV=nxile:haven
   ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }

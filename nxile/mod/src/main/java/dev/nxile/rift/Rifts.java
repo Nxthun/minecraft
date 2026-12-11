@@ -65,6 +65,10 @@ public final class Rifts extends SavedData {
     public static final ResourceKey<Level> DIM = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(Nxile.MODID, "rifts"));
     public static final String TAG = "nxile_rift";
     public static final String MOB_TAG = "nxile_rift_mob";
+    public static final String BOSS_TAG = "nxile_rift_boss";
+    /** Items dropped by a death in a public Rift: what nobody picks up is carried out of the door when the room closes. */
+    public static final String DROP_TAG = "nxile_rift_drop";
+    public static final long PUBLIC_WINDOW_MS = 30_000;
     public static final int MAX_PARTY = 4;
     public static final int MAX_OPEN = 3;
     public static final long RIFT_LIFETIME = 20L * 60 * 60;     // 1 hour if nobody clears it
@@ -115,6 +119,16 @@ public final class Rifts extends SavedData {
         int waveSize;        // mobs spawned for the current wave (HUD bar)
         int sentWave = -1;   // the wave last sent to the HUD
         String bossName;     // the boss that really spawned (a broken roster falls back to the Crypt Warden)
+        // public Rifts (R1, round 37 / Foolproof 15): a non-red Rift outside any Domain
+        boolean pub;
+        long firstEntryMs;   // wall clock of the first entrant: newcomers only within PUBLIC_WINDOW_MS
+        UUID bossUuid;       // the warden that spawned
+        UUID bossKiller;     // the player who killed it: the chest is theirs
+        String bossKillerName;
+        ResourceKey<Level> doorDim;
+        BlockPos doorPos;
+        public boolean isPublic() { return pub; }
+        public BlockPos chestPos() { return origin.offset(0, 1, 0); }
         List<RiftRanks.Modifier> mods = new ArrayList<>();
         boolean red;         // death costs everything carried; rewards doubled
         String bossId;       // red: the hoard key (configured boss entity id, or crypt_warden)
@@ -379,8 +393,9 @@ public final class Rifts extends SavedData {
             } else if (in.players.size() >= MAX_PARTY) {
                 dev.nxile.Chat.warn(p, "This rift's party is full (" + MAX_PARTY + ").");
                 return;
-            } else if (in.wave > 1 && !bypass) {
-                dev.nxile.Chat.warn(p, "The fight inside has gone too far to join.");
+            } else if (joinRefusal(in, bypass, System.currentTimeMillis()) != null) {
+                dev.nxile.Chat.warn(p, joinRefusal(in, bypass, System.currentTimeMillis()));
+                Nxile.LOG.info("[nxile-rift] {} refused at rift #{}: {}", p.getGameProfile().getName(), r.id, joinRefusal(in, bypass, System.currentTimeMillis()));
                 return;
             }
         }
@@ -406,12 +421,17 @@ public final class Rifts extends SavedData {
             in.origin = new BlockPos(in.slot * 1024, 64, 0);   // near 0,0: inside any world border
             in.started = lvl.getGameTime();
             in.red = r.red;
+            ServerLevel door = server.getLevel(r.dim);
+            in.pub = !r.red && door != null && publicWorld(door);
+            in.firstEntryMs = System.currentTimeMillis();
+            in.doorDim = r.dim;
+            in.doorPos = r.pos;
             in.bossId = bossId(in.rankIdx);
             forceRoom(lvl, in.origin, true);   // keeps mobs of a wiped party loaded until the cleanup removes them
             RiftRoom.build(lvl, in.origin);
             INSTANCES.put(in.slot, in);
             r.instance = in.slot;
-            Nxile.LOG.info("[nxile-rift] instance {} for rift #{} at {}{}", in.slot, r.id, in.origin.toShortString(), in.red ? " (red)" : "");
+            Nxile.LOG.info("[nxile-rift] instance {} for rift #{} at {}{}", in.slot, r.id, in.origin.toShortString(), in.red ? " (red)" : in.pub ? " (public)" : "");
         }
         CompoundTag ret = new CompoundTag();
         ret.putString("dim", p.level().dimension().location().toString());
@@ -426,7 +446,8 @@ public final class Rifts extends SavedData {
         BlockPos s = in.origin.offset(0, 1, RiftRoom.HALF - 2);
         p.teleportTo(lvl, s.getX() + 0.5, s.getY(), s.getZ() + 0.5, 180f, 0f);
         dev.nxile.Chat.send(p, dev.nxile.Chat.Ch.RIFT, dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, RiftRoom.THEME + " · " + in.rank + "-Rank"),
-                "  Clear " + in.waves + " waves and the warden", dev.nxile.Chat.dim("  ·  15 min · no building, no PvP"));
+                "  Clear " + in.waves + " waves and the warden", dev.nxile.Chat.dim(in.pub ? "  ·  15 min · public Rift: PvP on, a death drops your items, the warden's killer takes the chest"
+                        : "  ·  15 min · no building, no PvP"));
         for (RiftRanks.Modifier m : in.mods)
             dev.nxile.Chat.send(p, dev.nxile.Chat.Ch.RIFT, dev.nxile.Chat.col(0xFF8078, m.title), " " + m.text, dev.nxile.Chat.dim("  +25% rewards"));
         if (in.red) {
@@ -492,12 +513,55 @@ public final class Rifts extends SavedData {
             for (int cz = (o.getZ() - r) >> 4; cz <= (o.getZ() + r) >> 4; cz++) lvl.setChunkForced(cx, cz, on);
     }
 
+    /**
+     * A shared world where natural Rifts are public (R1): not a Domain, not the unused overworld, not the Nexus, farm plots,
+     * Rift rooms or the Abyss (red Rifts keep their own rules), and not a world with a ceiling (the surface search would put
+     * the door on the roof): the Twilight Forest, the Aether, Eternal Starlight, the End...
+     */
+    public static boolean publicWorld(ServerLevel l) {
+        var k = l.dimension();
+        if (k == DIM || k == ABYSS || k == Level.OVERWORLD || k == dev.nxile.haven.Haven.DIM || k == dev.nxile.haven.FarmRealm.DIM) return false;
+        return !dev.nxile.domain.Domains.isDomain(l) && !l.dimensionType().hasCeiling();
+    }
+
+    /** Why a newcomer can't join this running instance (null = they can). Public: 30 s after the first entrant; else wave 2. */
+    public static String joinRefusal(Instance in, boolean bypass, long nowMs) {
+        if (bypass) return null;
+        if (in.pub) return nowMs - in.firstEntryMs > PUBLIC_WINDOW_MS
+                ? "This public Rift sealed 30 seconds after the first hunter went in." : null;
+        return in.wave > 1 ? "The fight inside has gone too far to join." : null;
+    }
+
     public static boolean inRift(ServerPlayer p) {
         return p.level().dimension() == DIM;
     }
 
     public static Instance instanceOf(ServerPlayer p) {
         for (Instance in : INSTANCES.values()) if (in.players.contains(p.getUUID())) return in;
+        return null;
+    }
+
+    /** Public Rift: items from deaths that nobody picked up go out to the door before the room is wiped. */
+    static void carryOut(MinecraftServer server, ServerLevel lvl, Instance in) {
+        if (!in.pub || in.doorDim == null || in.doorPos == null) return;
+        var box = RiftRoom.bounds(in.origin).inflate(2);
+        var items = lvl.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box, it -> it.isAlive());   // merged stacks lose the tag
+        if (items.isEmpty()) return;
+        ServerLevel door = server.getLevel(in.doorDim);
+        if (door == null) { Nxile.LOG.warn("[nxile-rift] instance {}: door world {} missing, {} dropped stacks lost", in.slot, in.doorDim.location(), items.size()); return; }
+        door.getChunk(in.doorPos);   // load the door chunk so the items land
+        int n = 0;
+        for (var it : items) {
+            var out = new net.minecraft.world.entity.item.ItemEntity(door, in.doorPos.getX() + 0.5, in.doorPos.getY() + 1.0, in.doorPos.getZ() + 0.5, it.getItem().copy());
+            out.setDefaultPickUpDelay();
+            out.addTag(DROP_TAG);
+            if (door.addFreshEntity(out)) { it.discard(); n++; }
+        }
+        Nxile.LOG.info("[nxile-rift] instance {}: carried {} dropped stack(s) out to {} {}", in.slot, n, in.doorDim.location(), in.doorPos.toShortString());
+    }
+
+    static Instance instanceOfBoss(UUID boss) {
+        for (Instance in : INSTANCES.values()) if (boss.equals(in.bossUuid)) return in;
         return null;
     }
 
@@ -531,6 +595,7 @@ public final class Rifts extends SavedData {
             for (Iterator<Instance> it = INSTANCES.values().iterator(); it.hasNext(); ) {
                 Instance in = it.next();
                 if (tickInstance(server, lvl, in, now)) {
+                    carryOut(server, lvl, in);
                     RiftRoom.clear(lvl, in.origin);
                     forceRoom(lvl, in.origin, false);
                     Rift r = rifts.get(in.riftId);
@@ -759,6 +824,7 @@ public final class Rifts extends SavedData {
         m.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, rnd.nextFloat() * 360, 0);
         EventHooks.finalizeMobSpawn(m, lvl, lvl.getCurrentDifficultyAt(p), MobSpawnType.EVENT, null);
         m.setPersistenceRequired();
+        if (in.pub) m.setCanPickUpLoot(false);   // a zombie must not walk off with a fallen hunter's sword
         m.addTag(MOB_TAG);
         double hp = (health > 0 ? health : RiftRanks.HEALTH[in.rankIdx]) * (in.mods.contains(RiftRanks.Modifier.ELITE) ? 1.5 : 1.0);
         scale(m, Attributes.MAX_HEALTH, "rank_health", hp - 1);
@@ -781,10 +847,12 @@ public final class Rifts extends SavedData {
                 m.setDropChance(EquipmentSlot.MAINHAND, 0f);
             }
             m.setGlowingTag(true);
+            m.addTag(BOSS_TAG);
         }
         // nothing a rift mob drops in the room survives cleanup anyway; keep vanilla drops for the fun of it
         lvl.addFreshEntity(m);
         in.mobs.add(m.getUUID());
+        if (boss) in.bossUuid = m.getUUID();
         return true;
     }
 
@@ -820,7 +888,9 @@ public final class Rifts extends SavedData {
             dev.nxile.Chat.send(p, dev.nxile.Chat.Ch.RIFT, dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, "Rift cleared"),
                     "   +", dev.nxile.Chat.hi(dev.nxile.Chat.Ch.HUNTER, got + " XP"), gap > 0 ? dev.nxile.Chat.dim(" (+" + 50 * Math.min(2, gap) + " % catch-up)") : "",
                     "   +", dev.nxile.Chat.coins(paid), "   +", dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, tok + " token" + (tok == 1 ? "" : "s")),
-                    dev.nxile.Chat.dim((in.red ? "   ·  red x2" : "") + "   ·  loot the chest, 2 min"));
+                    dev.nxile.Chat.dim((in.red ? "   ·  red x2" : "") + (in.pub && in.bossKiller != null
+                            ? (in.bossKiller.equals(u) ? "   ·  you killed the warden: the chest is yours, 2 min" : "   ·  " + in.bossKillerName + " killed the warden: the chest is theirs")
+                            : "   ·  loot the chest, 2 min")));
             p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.6f, 1f);
             dev.nxile.Progress.grant(p, "rift/clear_" + Hunter.rank(in.rankIdx * 10).toLowerCase());   // questbook hook
             if (in.red && in.bossId != null) RedHoards.get(server).giveBack(p, in.bossId);   // the boss gives back all it won from p
@@ -835,7 +905,8 @@ public final class Rifts extends SavedData {
             Nxile.LOG.info("[nxile-rift] instance {} chest loot {}", in.slot, table.location());
         }
         title(lvl, in, "Rift Cleared", ChatFormatting.GOLD);
-        Nxile.LOG.info("[nxile-rift] instance {} cleared by {} player(s)", in.slot, in.players.size());
+        Nxile.LOG.info("[nxile-rift] instance {} cleared by {} player(s){}", in.slot, in.players.size(),
+                in.pub ? "; chest for " + (in.bossKiller != null ? in.bossKillerName : "anyone (no player killed the warden)") : "");
     }
 
     private static void title(ServerLevel lvl, Instance in, String text, ChatFormatting color) {
@@ -873,7 +944,7 @@ public final class Rifts extends SavedData {
         // P3: every world with a player in it (the overworld, or each Domain) has its own caps and gets its own try.
         java.util.Map<ServerLevel, List<ServerPlayer>> byWorld = new java.util.LinkedHashMap<>();
         for (ServerPlayer p : server.getPlayerList().getPlayers())
-            if (!p.isSpectator() && !(p instanceof FakePlayer) && p.level() instanceof ServerLevel l && dev.nxile.domain.Domains.isWorld(l))
+            if (!p.isSpectator() && !(p instanceof FakePlayer) && p.level() instanceof ServerLevel l && (dev.nxile.domain.Domains.isWorld(l) || publicWorld(l)))
                 byWorld.computeIfAbsent(l, k -> new ArrayList<>()).add(p);
         Rift last = null;
         for (var w : byWorld.entrySet()) {
@@ -928,6 +999,7 @@ public final class Rifts extends SavedData {
                 if (p != null) leave(p, null);
             }
             if (lvl != null) {
+                carryOut(server, lvl, in);
                 RiftRoom.clear(lvl, in.origin);
                 forceRoom(lvl, in.origin, false);
             }
