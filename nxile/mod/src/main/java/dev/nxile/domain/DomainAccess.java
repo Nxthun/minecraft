@@ -70,6 +70,8 @@ public final class DomainAccess {
     static final int SPACING = 50_000;
     /** Land search around a grid point, until the questionnaire picks (P4). */
     static final int LAND_RADIUS = 3_000;
+    /** Q1: how far from the grid point the answers may move the spawn (inside the 10k border), and the "view" distance. */
+    static final int ANSWER_RADIUS = 6_000, VIEW = 192;
     static final int INVITE_DEFAULT_MIN = 60;
 
     /** Players whose Domain is being made (worker-thread land search), and the grid points they hold meanwhile. */
@@ -112,6 +114,11 @@ public final class DomainAccess {
             return e;
         }
         if (!d.enabled || p instanceof FakePlayer || PENDING.containsKey(p.getUUID())) return null;
+        if (!Questionnaire.done(s, p.getUUID())) {   // Q1: the Domain is made after the questionnaire (Foolproof Day 1, item 1)
+            Questionnaire.ask(p);
+            return null;
+        }
+        int[] ans = Questionnaire.answers(s, p.getUUID());
         long[] slot = nextSlot(d);
         PENDING.put(p.getUUID(), slot);
         UUID id = p.getUUID();
@@ -119,17 +126,26 @@ public final class DomainAccess {
         ServerLevel ow = s.overworld();   // same generator and seed as every Domain
         var source = ow.getChunkSource().getGenerator().getBiomeSource();
         var sampler = ow.getChunkSource().randomState().sampler();
-        CompletableFuture.supplyAsync(() -> DomainScout.find(source, sampler, (int) slot[0], (int) slot[1], LAND_RADIUS,
-                b -> !b.is(BiomeTags.IS_OCEAN) && !b.is(BiomeTags.IS_DEEP_OCEAN) && !b.is(BiomeTags.IS_RIVER) && !b.is(BiomeTags.IS_BEACH)),
-                Util.backgroundExecutor()).whenComplete((hit, err) -> s.execute(() -> {
+        java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> anyLand =
+                b -> !b.is(BiomeTags.IS_OCEAN) && !b.is(BiomeTags.IS_DEEP_OCEAN) && !b.is(BiomeTags.IS_RIVER) && !b.is(BiomeTags.IS_BEACH);
+        String[] matched = {"any land"};
+        CompletableFuture.supplyAsync(() -> {
+            // the answers, strictest first: spot + climate + view, then spot + climate, then climate, then any land (one pass)
+            DomainScout.Best b = DomainScout.best(source, sampler, (int) slot[0], (int) slot[1], ANSWER_RADIUS, LAND_RADIUS,
+                    Questionnaire.spot(ans[0]).and(Questionnaire.climate(ans[1])), Questionnaire.near(ans), VIEW,
+                    anyLand.and(Questionnaire.climate(ans[1])), anyLand);
+            matched[0] = b.level();
+            return b.hit();
+        }, Util.backgroundExecutor()).whenComplete((hit, err) -> s.execute(() -> {
             PENDING.remove(id);
             if (d.forOwner(id) != null) return;
             int x = hit != null && hit.biome() != null ? hit.x() : (int) slot[0];
             int z = hit != null && hit.biome() != null ? hit.z() : (int) slot[1];
             if (err != null) Nxile.LOG.warn("[domain] land search for {} failed, using the grid point", name, err);
             Domains.Entry made = create(s, id, x, z);
-            Nxile.LOG.info("[domain] made the Domain of {} at {} {} ({})", name, x, z,
-                    hit == null || hit.biome() == null ? "no land found" : Domains.biomeName(hit.biome()) + ", " + hit.samples() + " samples");
+            Nxile.LOG.info("[domain] made the Domain of {} at {} {} ({}; answers {} matched: {})", name, x, z,
+                    hit == null || hit.biome() == null ? "no land found" : Domains.biomeName(hit.biome()) + ", " + hit.samples() + " samples",
+                    java.util.Arrays.toString(ans), hit == null || hit.biome() == null ? "nothing" : matched[0]);
             ServerPlayer on = s.getPlayerList().getPlayer(id);
             if (on == null) return;
             if (on.level().dimension() == Level.OVERWORLD && !exempt(on))
@@ -219,7 +235,9 @@ public final class DomainAccess {
     public static boolean goHome(ServerPlayer p) {
         Domains.Entry e = ensure(p);
         if (e == null) {
-            Chat.warn(p, "Your Domain is still being made. ", Chat.dim("Try again in a moment."));
+            if (Domains.enabled(p.getServer()) && !Questionnaire.done(p.getServer(), p.getUUID()))
+                Chat.warn(p, "Answer the questions in chat first: ", Chat.dim("your Domain is made from them."));
+            else Chat.warn(p, "Your Domain is still being made. ", Chat.dim("Try again in a moment."));
             return false;
         }
         return sendHome(p, Domains.open(p.getServer(), e));
