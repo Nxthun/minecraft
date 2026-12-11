@@ -833,6 +833,33 @@ m1) # Minigame portals M1 (rounds 19, 35, 36; Foolproof 17)
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   R "difficulty normal" >/dev/null 2>&1
   down; log "=== m1 finished";;
+u1) # Domain upkeep U1 (round 38, Foolproof 20)
+  V=A; N=6; export NOFIX=1 OUTPFX=u1-
+  up A 6 || exit $?
+  F=$OUT/u1.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  st(){ echo "  status: $(R "nxile upkeep status $P" | tr -d '\n' | cut -c1-200)" | tee -a $F; }
+  R "deop $P" "nxile domain enable" "nxile rift auto off" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-u1.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-u1.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-u1.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    R "nxile upkeep testclear $P" >/dev/null 2>&1; sleep 1
+    t "1 $P (rank D: 7 x 7 = 49 free) claims 60 chunks around the gate; Bank 1000; upkeep due → expect 11 x 2 = 22 Shards paid, 60 kept (before: nothing)"
+    echo "  $(R "nxile upkeep testclaims $P 60" | tr -d '\n')" | tee -a $F; R "nxile upkeep testbank $P 1000" >/dev/null; st
+    L=$(M); R "nxile upkeep testdue $P" >/dev/null; sleep 22; g $L "\[upkeep\]" 2; st
+    grep -a "\[CHAT\].*upkeep" $D/lclient/game/logs/latest.log | tail -1 | cut -d']' -f4- | cut -c1-200 | sed 's/^/  chat: /' | tee -a $F
+    t "2 Bank 10 (pays 5 chunks); due → expect 6 chunks unclaimed from the edge, the gate kept, 54 left"
+    R "nxile upkeep testbank $P 10" >/dev/null; L=$(M); R "nxile upkeep testdue $P" >/dev/null; sleep 22; g $L "\[upkeep\]" 2; st
+    grep -a "\[CHAT\].*upkeep" $D/lclient/game/logs/latest.log | tail -1 | cut -d']' -f4- | cut -c1-220 | sed 's/^/  chat: /' | tee -a $F
+    t "3 not due again → expect no charge for the next 40 s"
+    L=$(M); sleep 40; echo "  upkeep lines: $(tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -ac "\[upkeep\]") (expect 0)" | tee -a $F
+    t "4 /nxile upkeep as the player (screenshot u1-status.png)"
+    R "execute as $P run nxile upkeep" >/dev/null; sleep 3; CL screenshot $OUT/u1-status.png >/dev/null
+    grep -a "\[CHAT\].*Domain upkeep" $D/lclient/game/logs/latest.log | tail -1 | cut -d']' -f4- | cut -c1-220 | sed 's/^/  chat: /' | tee -a $F
+    R "nxile upkeep testclear $P" >/dev/null 2>&1
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  down; log "=== u1 finished";;
 h1) # Nexus Hall H1: a statue per player, plaque, rank pedestal, trophy shelf
   V=A; N=6; export NOFIX=1 OUTPFX=h1-; OWN=Zq9xNoAcct7; HV=nxile:haven
   ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
