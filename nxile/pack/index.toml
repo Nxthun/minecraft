@@ -82,7 +82,7 @@ hash = "41ad2db240e09fcceb3252689e3a4d0e5a91db284122ba47288456ac2dbdd6bf"
 
 [[files]]
 file = "config/ftbquests/quests/chapters/welcome.snbt"
-hash = "eab25e1aa8f62b3ef0655344c99d9796b5b8abbdb136f5fb50ab0ff549815993"
+hash = "90f220f8bf6062f9ba9ca197e52f24fef5d8e11742bacc1599fd35aacbef6573"
 
 [[files]]
 file = "config/ftbquests/quests/data.snbt"
@@ -1000,7 +1000,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "47b6b92309b3d5045a0d709a7696000d0b54d2d25135ce7f190b5c2ba2a3a880"
+hash = "cc5d263219fedb0e5565389e5f49ee86778033147da2a6522b24d84210c8dbe1"
 
 [[files]]
 file = "mods/nxile_looks-0.2.0.jar"

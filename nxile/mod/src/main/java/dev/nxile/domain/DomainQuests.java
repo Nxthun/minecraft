@@ -19,21 +19,44 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 public final class DomainQuests {
     private DomainQuests() {}
 
-    /** Welcome chapter "Into the Wilds" (task: dimension minecraft:overworld). */
-    static final String[] OVERWORLD_QUESTS = {"5A10B2C3D4E5F601"};
+    /** Quests force-completed on entering a Domain. Empty since F1: "Into the Wilds" reads nxile:domain/arrived (own Domain). */
+    static final String[] OVERWORLD_QUESTS = {};
     static final String FLAG = "domain_quests_done";
 
     @SubscribeEvent
     public static void onChangedDim(PlayerEvent.PlayerChangedDimensionEvent ev) {
-        if (ev.getEntity() instanceof ServerPlayer p && Domains.isDomain(p.level())) complete(p);
+        if (!(ev.getEntity() instanceof ServerPlayer p)) return;
+        if (Domains.isDomain(p.level())) complete(p);
+        arrived(p);
+    }
+
+    /**
+     * F1 first-hour path: the "Into the Wilds" quest reads nxile:domain/arrived: the first time in the player's own Domain,
+     * or, with Domains off (singleplayer, a server before /nxile domain enable), the first time in the overworld.
+     */
+    static void arrived(ServerPlayer p) {
+        if (!Domains.enabled(p.getServer())) {
+            if (p.level().dimension() == net.minecraft.world.level.Level.OVERWORLD) dev.nxile.Progress.grant(p, "domain/arrived");
+            return;
+        }
+        Domains.Entry e = Domains.entry(p.getServer(), p.level().dimension());
+        if (e != null && p.getUUID().equals(e.owner)) dev.nxile.Progress.grant(p, "domain/arrived");
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent ev) {
+        if (ev.getEntity() instanceof ServerPlayer p) arrived(p);
     }
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent ev) {
-        if (ev.getEntity() instanceof ServerPlayer p && Domains.isDomain(p.level())) complete(p);
+        if (!(ev.getEntity() instanceof ServerPlayer p)) return;
+        if (Domains.isDomain(p.level())) complete(p);
+        arrived(p);
     }
 
     static void complete(ServerPlayer p) {
+        if (OVERWORLD_QUESTS.length == 0) return;
         CompoundTag f = p.getData(NxAttachments.FLAGS);
         if (f.getBoolean(FLAG) || !ModList.get().isLoaded("ftbquests")) return;
         MinecraftServer s = p.getServer();

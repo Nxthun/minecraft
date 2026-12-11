@@ -101,6 +101,23 @@ public final class Upkeep {
         catch (RuntimeException | LinkageError e) { Nxile.LOG.warn("[upkeep] OPAC claim list failed: {}", e.toString()); return null; }
     }
 
+    /** F1 first-hour path: "First Shelter" reads nxile:domain/claimed (the player owns at least one claim). */
+    static void shelter(ServerPlayer p) {
+        if (dev.nxile.Progress.has(p, "domain/claimed")) return;
+        if (count(p.getServer(), p.getUUID()) > 0) dev.nxile.Progress.grant(p, "domain/claimed");
+    }
+
+    @SubscribeEvent
+    public static void onLoginShelter(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent ev) {
+        if (ev.getEntity() instanceof ServerPlayer p && !(p instanceof net.neoforged.neoforge.common.util.FakePlayer)) shelter(p);
+    }
+
+    @SubscribeEvent
+    public static void onTickShelter(ServerTickEvent.Post ev) {
+        if (ev.getServer().getTickCount() % 2400 != 37) return;   // every 2 minutes
+        for (ServerPlayer p : ev.getServer().getPlayerList().getPlayers()) shelter(p);
+    }
+
     static int count(MinecraftServer s, UUID owner) { List<Claim> l = claims(s, owner); return l == null ? 0 : l.size(); }
 
     /** The chunk that is never given up: the Domain gate (its spawn), in the owner's own Domain. */

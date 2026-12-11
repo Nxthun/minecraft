@@ -33,6 +33,13 @@ public final class Progress {
         Nxile.LOG.info("[nxile-progress] {} earned nxile:{}", p.getGameProfile().getName(), path);
     }
 
+    /** True once the player has nxile:<path> (false if it is missing). */
+    public static boolean has(ServerPlayer p, String path) {
+        if (p.getServer() == null) return false;
+        AdvancementHolder h = p.getServer().getAdvancements().get(ResourceLocation.fromNamespaceAndPath(Nxile.MODID, path));
+        return h != null && p.getAdvancements().getOrStartProgress(h).isDone();
+    }
+
     /** rank/e .. rank/<current> */
     public static void syncRank(ServerPlayer p, int level) {
         for (int i = 0; i <= Hunter.rankIndex(level); i++) grant(p, "rank/" + Hunter.rank(i * 10).toLowerCase());
