@@ -22,6 +22,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -40,10 +41,22 @@ public final class RiftEvents {
         Rifts.get(e.getServer()).shutdown(e.getServer());
     }
 
+    /** Red rift opt-in clicks are memory only: a restart starts everyone's 10 s over. */
+    @SubscribeEvent
+    public static void onStopped(ServerStoppedEvent e) {
+        Rifts.clearConfirms();
+    }
+
     @SubscribeEvent
     public static void onInteract(PlayerInteractEvent.EntityInteract e) {
         if (e.getLevel().isClientSide || e.getHand() != InteractionHand.MAIN_HAND) return;
         Entity t = e.getTarget();
+        if (t.getTags().contains(RedHoards.GRAVE_TAG) && e.getEntity() instanceof ServerPlayer gp) {   // a red rift grave
+            e.setCanceled(true);
+            e.setCancellationResult(InteractionResult.SUCCESS);
+            RedHoards.get(gp.getServer()).clickGrave(gp, t);
+            return;
+        }
         if (!t.getTags().contains(Rifts.TAG) || !(e.getEntity() instanceof ServerPlayer p)) return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.SUCCESS);
@@ -97,7 +110,10 @@ public final class RiftEvents {
     static final net.minecraft.tags.TagKey<net.minecraft.world.entity.EntityType<?>> BOSSES = net.minecraft.tags.TagKey.create(
             net.minecraft.core.registries.Registries.ENTITY_TYPE, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "bosses"));
 
-    /** Dying in a rift doesn't drop your items into a room that gets wiped: you're thrown out at half health. */
+    /**
+     * Dying in a rift doesn't drop your items into a room that gets wiped: you're thrown out at half health. In a red
+     * rift the boss takes everything you carry first (RedHoards); going back in within 10 minutes reaches your grave.
+     */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onDeath(LivingDeathEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !inRift(p)) return;
@@ -105,11 +121,23 @@ public final class RiftEvents {
         var src = e.getSource();
         Nxile.LOG.info("[nxile-rift] {} overwhelmed by {} ({})", p.getGameProfile().getName(), src.getMsgId(),
                 src.getEntity() != null ? net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(src.getEntity().getType()) : "no attacker");
+        Rifts.Instance in = Rifts.instanceOf(p);
+        Rifts.Rift red = null;
+        if (in != null && in.red) {   // before leave(): the hoard needs the instance the player died in
+            red = Rifts.get(p.getServer()).rifts().get(in.riftId);
+            RedHoards.get(p.getServer()).take(p, in.riftId, in.bossId != null ? in.bossId : "crypt_warden", p.getServer().overworld().getGameTime());
+        }
         p.setHealth(p.getMaxHealth() / 2);
         p.removeAllEffects();
         p.clearFire();
         p.getFoodData().setFoodLevel(Math.max(p.getFoodData().getFoodLevel(), 10));
         Rifts.leave(p, "You were overwhelmed. The rift threw you out.");
+        if (in != null && in.red) {
+            String at = red != null ? red.pos.getX() + " " + red.pos.getY() + " " + red.pos.getZ() : null;
+            dev.nxile.Chat.warn(p, "The Red Rift's boss took everything you carried. Go back in within 10 minutes to reach your grave.",
+                    at != null ? dev.nxile.Chat.dim("  Entrance: " + at + " ") : "",
+                    at != null ? dev.nxile.Chat.suggest("Coords", at, at + "  (click to copy): the Red Rift's entrance", true) : "");
+        }
     }
 
     /** Logged back in inside a rift room that no longer runs (restart, timeout): send them home. */
@@ -132,6 +160,36 @@ public final class RiftEvents {
         return 1;
     }
 
+    /** Opens a red rift where the op stands; only in the Abyss. */
+    private static int openRed(net.minecraft.commands.CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = src.getPlayerOrException();
+        if (p.level().dimension() != Rifts.ABYSS || !(p.level() instanceof ServerLevel ab)) {
+            src.sendFailure(Component.literal("Red rifts open only in the Abyss (nxile:abyss); you are in " + p.level().dimension().location() + "."));
+            return 0;
+        }
+        Rifts.Rift r = Rifts.get(p.getServer()).open(p.getServer(), ab, p.blockPosition(), "S", true);
+        src.sendSuccess(() -> Component.literal("Opened red rift #" + r.id + " at " + r.pos.toShortString()), true);
+        return 1;
+    }
+
+    /** Test: a player's red hoards per boss and their live reclaim window, if any. */
+    private static int hoard(net.minecraft.commands.CommandSourceStack src, ServerPlayer p) {
+        RedHoards h = RedHoards.get(src.getServer());
+        String name = p.getGameProfile().getName();
+        var mine = h.hoardsOf(p.getUUID());
+        if (mine.isEmpty()) src.sendSuccess(() -> Component.literal(name + ": no red hoard."), false);
+        for (var en : mine.entrySet())
+            src.sendSuccess(() -> Component.literal(name + ": " + en.getKey() + " holds " + en.getValue().size() + " stacks ("
+                    + RedHoards.count(en.getValue()) + " items)").withStyle(ChatFormatting.RED), false);
+        RedHoards.Death d = h.death(p.getUUID());
+        long now = src.getServer().overworld().getGameTime();
+        if (d == null) src.sendSuccess(() -> Component.literal(name + ": no red death on record."), false);
+        else src.sendSuccess(() -> Component.literal(name + ": last death in rift #" + d.riftId + " to " + d.boss + ", " + d.items.size() + " stacks; "
+                + (d.live(now) ? "reclaim open " + (RedHoards.RECLAIM_TICKS - (now - d.time)) / 20 + " s more" + (d.entered ? " (re-entry used)" : "")
+                : d.used ? "reclaim used" : "reclaim window over")), false);
+        return mine.size();
+    }
+
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("nxile").then(Commands.literal("rift")
@@ -145,16 +203,22 @@ public final class RiftEvents {
                     Rifts r = Rifts.get(c.getSource().getServer());
                     if (r.rifts().isEmpty()) c.getSource().sendSuccess(() -> Component.literal("No open rifts."), false);
                     for (Rifts.Rift rift : r.rifts().values())
-                        c.getSource().sendSuccess(() -> Component.literal("#" + rift.id + " " + rift.rank + "-Rank at " + rift.pos.toShortString()
-                                + (rift.instance >= 0 ? " (party inside)" : "")).withStyle(ChatFormatting.LIGHT_PURPLE), false);
+                        c.getSource().sendSuccess(() -> Component.literal("#" + rift.id + " " + rift.rank + "-Rank" + (rift.red ? " RED" : "") + " at "
+                                + rift.pos.toShortString() + (rift.red ? " in " + rift.dim.location() : "")
+                                + (rift.instance >= 0 ? " (party inside)" : "")).withStyle(rift.red ? ChatFormatting.RED : ChatFormatting.LIGHT_PURPLE), false);
                     return r.rifts().size();
                 }))
                 .then(Commands.literal("open").requires(s -> s.hasPermission(2))
                         .executes(c -> openHere(c.getSource().getPlayerOrException(), null))
+                        .then(Commands.literal("red").executes(c -> openRed(c.getSource())))
                         .then(Commands.argument("rank", com.mojang.brigadier.arguments.StringArgumentType.word())
                                 .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(RiftRanks.RANKS, b))
                                 .executes(c -> openHere(c.getSource().getPlayerOrException(),
                                         com.mojang.brigadier.arguments.StringArgumentType.getString(c, "rank").toUpperCase(java.util.Locale.ROOT)))))
+                .then(Commands.literal("hoard").requires(s -> s.hasPermission(2))   // test: red hoards and reclaim window
+                        .executes(c -> hoard(c.getSource(), c.getSource().getPlayerOrException()))
+                        .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
+                                .executes(c -> hoard(c.getSource(), net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player")))))
                 .then(Commands.literal("reload").requires(s -> s.hasPermission(2)).executes(c -> {
                     String err = RiftContent.reload();
                     if (err == null) c.getSource().sendSuccess(() -> Component.literal("Rift contents reloaded."), true);

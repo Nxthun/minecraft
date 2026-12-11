@@ -127,7 +127,7 @@ public final class Travel {
         if (dim == Level.OVERWORLD) {
             BlockPos at = p.blockPosition();
             for (Rifts.Rift r : Rifts.get(p.getServer()).all())
-                if (flat(r.pos(), at) < (double) RIFT_CLEARANCE * RIFT_CLEARANCE)
+                if (!r.red() && flat(r.pos(), at) < (double) RIFT_CLEARANCE * RIFT_CLEARANCE)   // red rifts are in the Abyss
                     return "Too close to an open rift (" + (int) Math.sqrt(flat(r.pos(), at)) + " blocks; keep " + RIFT_CLEARANCE + ").";
         }
         return null;
@@ -186,7 +186,7 @@ public final class Travel {
         if (lvl.dimension() == Level.OVERWORLD) {
             BlockPos to = BlockPos.containing(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
             for (Rifts.Rift r : Rifts.get(p.getServer()).all())
-                if (flat(r.pos(), to) < (double) RIFT_CLEARANCE * RIFT_CLEARANCE) {
+                if (!r.red() && flat(r.pos(), to) < (double) RIFT_CLEARANCE * RIFT_CLEARANCE) {   // red rifts are in the Abyss
                     Chat.warn(p, "A rift has opened near that warp. ", Chat.dim("It won't take you there until the rift closes."));
                     return 0;
                 }
