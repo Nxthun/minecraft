@@ -39,7 +39,7 @@ public final class Breaches {
     private Breaches() {}
 
     static final long HOUR = 3_600_000L, WINDOW = HOUR, PREP = 10 * 60_000L, COOLDOWN = 20 * HOUR, OWNER_GRACE_TICKS = 2 * 72_000L;
-    static final int ANCHOR_RANGE = 5000, ZONE_RADIUS = 256;   // a 512-block zone (512 across)
+    static final int ANCHOR_MIN = 150, ANCHOR_MAX = 400, ZONE_RADIUS = 256;   // a 512-block zone (512 across)
     static final double PER_POINT = 0.02, BUSY = 1.5;
 
     static final class Dom {
@@ -47,8 +47,12 @@ public final class Breaches {
         long lastBreach, lastRoll, ownerTicks;
         /** An open Breach: anchor and times (0 when none). */
         int ax, ay, az; long opened, ends;
+        /** This Breach's id (its open time; unlike opened it never moves): portal and anchor entities carry it. */
+        long id;
         /** Not saved: after a restart the zone task starts again (Chunky skips chunks already made). */
         transient boolean zoneStarted, zoneCancelSent, zoneFailLogged;
+        /** Raiders who have been through this Breach (one entry each). */
+        final java.util.Set<java.util.UUID> entered = new java.util.HashSet<>();
         boolean open(long now) { return ends > now; }
     }
 
@@ -66,7 +70,8 @@ public final class Breaches {
                 Dom x = new Dom();
                 x.instability = c.getDouble("inst"); x.lastBreach = c.getLong("last"); x.lastRoll = c.getLong("roll");
                 x.ownerTicks = c.getLong("owner_ticks"); x.ax = c.getInt("ax"); x.ay = c.getInt("ay"); x.az = c.getInt("az");
-                x.opened = c.getLong("opened"); x.ends = c.getLong("ends");
+                x.opened = c.getLong("opened"); x.ends = c.getLong("ends"); x.id = c.getLong("id");
+                for (net.minecraft.nbt.Tag u : c.getList("entered", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) x.entered.add(net.minecraft.nbt.NbtUtils.loadUUID(u));
                 d.doms.put(k, x);
             }
             return d;
@@ -78,7 +83,10 @@ public final class Breaches {
                 CompoundTag c = new CompoundTag();
                 c.putDouble("inst", x.instability); c.putLong("last", x.lastBreach); c.putLong("roll", x.lastRoll);
                 c.putLong("owner_ticks", x.ownerTicks); c.putInt("ax", x.ax); c.putInt("ay", x.ay); c.putInt("az", x.az);
-                c.putLong("opened", x.opened); c.putLong("ends", x.ends);
+                c.putLong("opened", x.opened); c.putLong("ends", x.ends); c.putLong("id", x.id);
+                net.minecraft.nbt.ListTag en = new net.minecraft.nbt.ListTag();
+                for (java.util.UUID u : x.entered) en.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+                c.put("entered", en);
                 t.put(k, c);
             });
             return t;
@@ -204,17 +212,23 @@ public final class Breaches {
         var sampler = ow.getChunkSource().randomState().sampler();
         long seed = s.overworld().getRandom().nextLong();
         int sx = e.spawnX, sz = e.spawnZ;
-        // a point 1,000-3,500 from spawn, then the nearest land within 1,500 of it (so never past 5,000); up to 8 tries
+        // Foolproof 5: 150-400 blocks from the base (the spawn until claims define it), on land; up to 24 tries
         CompletableFuture.supplyAsync(() -> {
             var rnd = new java.util.Random(seed);
-            for (int i = 0; i < 8; i++) {
-                double ang = rnd.nextDouble() * Math.PI * 2, dist = 1000 + rnd.nextDouble() * (ANCHOR_RANGE - 1500);
+            // land at 150-400 first; a base by the sea may have none: then land out to 1,500, then the first point (water)
+            int[] first = null;
+            for (int i = 0; i < 40; i++) {
+                boolean near = i < 24;
+                int lo = near ? ANCHOR_MIN : ANCHOR_MAX, hi = near ? ANCHOR_MAX : 1500;
+                double ang = rnd.nextDouble() * Math.PI * 2, dist = lo + 30 + rnd.nextDouble() * (hi - lo - 60);
                 int px = sx + (int) (Math.cos(ang) * dist), pz = sz + (int) (Math.sin(ang) * dist);
-                DomainScout.Hit h = DomainScout.find(src, sampler, px, pz, 1500,
+                if (first == null) first = new int[]{px, pz};
+                DomainScout.Hit h = DomainScout.find(src, sampler, px, pz, 128,
                         b -> !b.is(BiomeTags.IS_OCEAN) && !b.is(BiomeTags.IS_DEEP_OCEAN) && !b.is(BiomeTags.IS_RIVER) && !b.is(BiomeTags.IS_BEACH));
-                if (h != null && h.biome() != null && Math.hypot(h.x() - sx, h.z() - sz) <= ANCHOR_RANGE) return new int[]{h.x(), h.z()};
+                double d = h == null ? -1 : Math.hypot(h.x() - sx, h.z() - sz);
+                if (h != null && h.biome() != null && d >= lo && d <= hi) return new int[]{h.x(), h.z()};
             }
-            return null;
+            return first;
         }, Util.backgroundExecutor()).whenComplete((hit, err) -> s.execute(() -> {
             OPENING.remove(e.name);
             long now = System.currentTimeMillis();
@@ -227,7 +241,7 @@ public final class Breaches {
             x.ax = ax; x.az = az;
             x.ay = ow.getChunkSource().getGenerator().getBaseHeight(ax, az, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,
                     ow, ow.getChunkSource().randomState());
-            x.opened = now; x.ends = now + WINDOW; x.lastBreach = now;
+            x.opened = now; x.ends = now + WINDOW; x.lastBreach = now; x.id = now;
             x.instability = x.instability / 2;
             Data.get(s).setDirty();
             x.zoneStarted = false; x.zoneCancelSent = false;
@@ -235,6 +249,7 @@ public final class Breaches {
                     (int) Math.hypot(ax - e.spawnX, az - e.spawnZ), java.time.Instant.ofEpochMilli(x.ends), fmt(x.instability));
             zone(s, e.name, x);
             warn(s, e, l, x);
+            Raids.onOpen(s, e, x, l);
         }));
         return true;
     }
@@ -260,6 +275,7 @@ public final class Breaches {
             if (DomainAdmin.running(world)) DomainAdmin.call("cancelTask", new Class<?>[]{String.class}, world);
         }
         x.opened = 0; x.ends = 0; x.zoneStarted = false; x.zoneCancelSent = false;
+        Raids.onClose(s, e.name);
         Data.get(s).setDirty();
         Nxile.LOG.info("[breach] {} Breach closed ({})", e.name, why);
         ServerPlayer o = s.getPlayerList().getPlayer(e.owner);
@@ -333,6 +349,20 @@ public final class Breaches {
                     close(c.getSource().getServer(), e, Data.get(c.getSource().getServer()).of(e.name), "admin");
                     return 1;
                 })))
+                .then(Commands.literal("raidtime").then(Commands.argument("raider", net.minecraft.commands.arguments.EntityArgument.player())
+                        .then(Commands.argument("seconds", IntegerArgumentType.integer(0, 3600)).executes(c -> {
+                            ServerPlayer p = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "raider");
+                            boolean ok = Raids.setLeft(c.getSource().getServer(), p, IntegerArgumentType.getInteger(c, "seconds"));
+                            c.getSource().sendSuccess(() -> Component.literal(ok ? "raid time set" : "not raiding"), false);
+                            return ok ? 1 : 0;
+                        }))))
+                // tests: the rig's client can't hold Shift (xdotool keydown never reaches the game); this sets the sneak flag server-side
+                .then(Commands.literal("crouch").then(Commands.argument("raider", net.minecraft.commands.arguments.EntityArgument.player())
+                        .then(Commands.argument("on", com.mojang.brigadier.arguments.BoolArgumentType.bool()).executes(c -> {
+                            ServerPlayer p = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "raider");
+                            p.setShiftKeyDown(com.mojang.brigadier.arguments.BoolArgumentType.getBool(c, "on"));
+                            return 1;
+                        }))))
                 .then(Commands.literal("instability").then(Commands.argument("player", StringArgumentType.word())
                         .then(Commands.argument("value", IntegerArgumentType.integer(0, 1000)).executes(c -> {
                             Domains.Entry e = target(c);
@@ -354,7 +384,8 @@ public final class Breaches {
                                 case "fresh" -> x.ownerTicks = 0;
                                 case "nocooldown" -> x.lastBreach = 0;
                                 case "rollnow" -> x.lastRoll = 0;
-                                default -> { c.getSource().sendFailure(Component.literal("played|fresh|nocooldown|rollnow")); return 0; }
+                                case "skipprep" -> x.opened -= PREP;
+                                default -> { c.getSource().sendFailure(Component.literal("played|fresh|nocooldown|rollnow|skipprep")); return 0; }
                             }
                             d.setDirty();
                             return status(c);

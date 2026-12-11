@@ -405,6 +405,7 @@ public final class DomainAdmin {
             return 1;
         }
         SEALING.add(e.name);   // sealed now (in memory): nobody enters while the backup runs
+        Raids.endFor(s, e.name);
         if (l != null) for (ServerPlayer p : new ArrayList<>(l.players())) DomainAccess.evict(p, "This Domain is being removed by an admin.");
         State st = State.get(s);
         String world = Nxile.MODID + ":domain/" + e.name;
