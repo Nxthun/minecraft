@@ -681,6 +681,55 @@ b3a) # Breaches B3a: deaths, bounty, kill feed, raid record, spawn bubble, logou
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   R "nxile breach close $OWN" "nxile breach close $P" "chunky cancel" "difficulty normal" "gamerule doImmediateRespawn false" >/dev/null 2>&1
   down; log "=== b3a finished";;
+b4) # Breaches B4: kill feed on the HUD (top right), raid trophy heads
+  V=A; N=6; export NOFIX=1 OUTPFX=b4-; OWN=Zq9xNoAcct7
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  BOB=nxile:domain/$(ou $OWN); MINE=nxile:domain/$(ou $P); CLOG=$D/lclient/game/logs/latest.log
+  up A 6 || exit $?
+  F=$OUT/b4.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  gc(){ tail -n +$(( $1 + 1 )) $CLOG | grep -a "$2" | cut -c50-300 | head -${3:-6} | sed 's/^/  client: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  MC(){ wc -l < $CLOG; }
+  W(){ for i in $(seq 1 ${3:-30}); do sleep 2; tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -aq "$2" && return 0; done; return 1; }
+  pos(){ R "data get entity $P Pos" | grep -o "\[.*\]" | head -1; }
+  head_at(){ R "execute in $1 positioned $2 run data get entity @e[type=minecraft:item,limit=1,sort=nearest,distance=..6,nbt={Item:{id:\"minecraft:player_head\"}}] Item.components" | tr -d '\n' | cut -c1-400; }
+  openb(){ L=$(M); R "nxile breach close $1" "nxile breach test $1 played" "nxile breach test $1 nocooldown" "nxile breach open $1" >/dev/null; W $L "portal for\|Breach opened\|OPEN" 20; }
+  R "deop $P" "nxile domain enable" "nxile rift auto off" "difficulty peaceful" "gamerule doImmediateRespawn true" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-b4.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-b4.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-b4.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1; R "gamemode survival $P" "effect clear $P" "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 5
+    t "1 a raider enters $OWN's Domain and the owner kills them → expect a kill line on the client HUD, $P's head at the death spot (named, taken by $OWN)"
+    openb $OWN; L=$(M); R "nxile breach test $OWN skipprep" "nxile breach testenter $P $OWN" >/dev/null; sleep 4; g $L "entered" 1
+    R "execute in $BOB run spreadplayers 100010 2 0 2 false $P" "effect give $P minecraft:resistance 30 4 true" >/dev/null; sleep 3
+    DP=$(R "data get entity $P Pos" | grep -o "\[.*\]" | tr -d '[]d' | tr ',' ' '); read DX DY DZ <<< "$DP"; echo "  death spot $DX $DY $DZ" | tee -a $F
+    R "execute in $BOB run forceload add ${DX%.*} ${DZ%.*}" >/dev/null; L=$(M); LC=$(MC); R "nxile breach testkill $P $OWN" >/dev/null; sleep 5; CL screenshot $OUT/b4-feed-kill.png >/dev/null
+    g $L "raid-hud\|trophy" 3; gc $LC "hud-feed" 2
+    echo "  head item: $(head_at $BOB "$DX $DY $DZ")" | tee -a $F
+    R "execute in $BOB run forceload remove ${DX%.*} ${DZ%.*}" >/dev/null
+    t "2 $P's own Domain is Breached and $OWN, who is NOT raiding it, kills $P there → expect a kill line, no head (before the fix: a head)"
+    R "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 4; openb $P
+    DP=$(R "data get entity $P Pos" | grep -o "\[.*\]" | tr -d '[]d' | tr ',' ' '); read DX DY DZ <<< "$DP"; echo "  death spot $DX $DY $DZ" | tee -a $F
+    R "execute in $MINE run forceload add ${DX%.*} ${DZ%.*}" >/dev/null; L=$(M); LC=$(MC); R "nxile breach testkill $P $OWN" >/dev/null; sleep 4
+    g $L "raid-hud\|trophy\|owner) died" 3; gc $LC "hud-feed" 2
+    echo "  head item: $(head_at $MINE "$DX $DY $DZ")" | tee -a $F
+    R "execute in $MINE run forceload remove ${DX%.*} ${DZ%.*}" "execute in $MINE run kill @e[type=minecraft:item,distance=..8,x=${DX%.*},y=${DY%.*},z=${DZ%.*}]" "nxile breach close $P" >/dev/null
+    t "3 only a bad potion icon showing, the raider (7 diamonds, 5 bread, a worn chestplate, the Blade) gets out → expect 'got out with 12 items' (before: 14) under the icon row (before: on it)"
+    R "clear $P" "give $P minecraft:diamond 7" "give $P minecraft:bread 5" "item replace entity $P armor.chest with minecraft:iron_chestplate" "nxile blade $P" >/dev/null
+    openb $OWN; L=$(M); R "nxile breach test $OWN skipprep" "nxile breach testenter $P $OWN" >/dev/null; sleep 4; g $L "entered" 1
+    R "effect clear $P" "effect give $P minecraft:slowness 60 0" >/dev/null; sleep 2
+    L=$(M); LC=$(MC); R "nxile breach close $OWN" >/dev/null; sleep 2; CL screenshot $OUT/b4-feed-out.png >/dev/null; sleep 2
+    g $L "raid-hud\|left 8854" 2; gc $LC "hud-feed" 2
+    t "4 a raider dies with no killer (/kill) → expect a skull line, no head"
+    R "effect clear $P" >/dev/null; openb $OWN; R "nxile breach test $OWN skipprep" "nxile breach testenter $P $OWN" >/dev/null; sleep 4
+    L=$(M); LC=$(MC); R "kill $P" >/dev/null; sleep 4; g $L "raid-hud\|trophy" 2; gc $LC "hud-feed" 1; R "nxile breach close $OWN" >/dev/null
+    t "5 four lines at once → expect all 4 on the client, newest (the kill) on top"
+    sleep 9; LC=$(MC); R "nxile breach testfeed Kaito Mira" >/dev/null; sleep 1
+    CL screenshot $OUT/b4-feed-stack.png >/dev/null; gc $LC "hud-feed" 5
+    R "effect clear $P" >/dev/null
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  R "nxile breach close $OWN" "nxile breach close $P" "difficulty normal" "gamerule doImmediateRespawn false" >/dev/null 2>&1
+  down; log "=== b4 finished";;
 b3b) # Breaches B3b: claims vs raiders, raider steals a Rift, pets flee, the vault
   V=A; N=6; export NOFIX=1 OUTPFX=b3b-; OWN=Zq9xNoAcct7
   ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }

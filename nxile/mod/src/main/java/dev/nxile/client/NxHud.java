@@ -134,6 +134,7 @@ public final class NxHud {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || mc.player == null || mc.getDebugOverlay().showDebugScreen()) return;
         long t = HudState.now();
+        drawFeed(g, mc, t);
         Card c = pick(t);
         if (c == null) return;
         float in = Math.min(1, (t - c.shown()) / (float) SLIDE_MS);
@@ -189,6 +190,51 @@ public final class NxHud {
             float f = total <= 0 ? 0 : Math.max(0, Math.min(1, (c.until() - t) / (float) total));
             g.fill(x0 + 3, y1 - 3, x0 + 3 + Math.round((WW - 6) * f), y1 - 2, PURPLE);
         }
+    }
+
+    /** Breach red, kept for raids and danger (palette-layout-v1). */
+    static final int BREACH = 0xFFFF4D5E;
+
+    /**
+     * The Breach kill feed (B4, round 22): short lines at the top right, newest on top, under the potion icons when any
+     * are shown; each slides in from the right edge and fades out after {@link HudState#FEED_MS}. Vanilla font, so the
+     * sword and skull glyphs draw. PLACEHOLDER look until the owner approves it.
+     */
+    static void drawFeed(GuiGraphics g, Minecraft mc, long t) {
+        HudState.feed.removeIf(f -> t - f.shown() > HudState.FEED_MS);
+        if (HudState.feed.isEmpty()) return;
+        Font font = mc.font;
+        int y = 4;
+        if (!mc.player.getActiveEffects().isEmpty()) {
+            boolean harm = mc.player.getActiveEffects().stream().anyMatch(e -> !e.getEffect().value().isBeneficial() && e.showIcon());
+            boolean good = mc.player.getActiveEffects().stream().anyMatch(e -> e.getEffect().value().isBeneficial() && e.showIcon());
+            y = harm ? 54 : good ? 28 : 4;   // vanilla draws harmful icons on the second row even alone
+        }
+        int right = g.guiWidth() - 4;
+        for (HudState.Feed f : HudState.feed) {
+            Component line = feedLine(f);
+            int w = font.width(line) + 8;
+            long age = t - f.shown(), left = HudState.FEED_MS - age;
+            float in = Math.min(1, age / (float) SLIDE_MS), k = in * in * (3 - 2 * in);
+            int a = (int) (255 * Math.max(0, Math.min(1, left / 500f)));
+            if (a < 8) continue;
+            int x0 = right - w + Math.round((w + 8) * (1 - k)), x1 = x0 + w;
+            g.fill(x0, y, x1, y + 11, (Math.min(a, 0xF0) << 24) | (PANEL & 0xFFFFFF));
+            g.fill(x0, y, x0 + 1, y + 11, (a << 24) | (BREACH & 0xFFFFFF));
+            g.drawString(font, line, x0 + 5, y + 2, (a << 24) | 0xFFFFFF, true);
+            y += 13;
+        }
+    }
+
+    static Component feedLine(HudState.Feed f) {
+        Style name = Style.EMPTY.withColor(PURE & 0xFFFFFF), red = Style.EMPTY.withColor(BREACH & 0xFFFFFF), mist = Style.EMPTY.withColor(MIST & 0xFFFFFF);
+        return switch (f.kind()) {
+            case dev.nxile.HudNet.F_KILL -> Component.literal(f.a()).withStyle(name).append(Component.literal(" \u2694 ").withStyle(red)).append(Component.literal(f.b()).withStyle(name));
+            case dev.nxile.HudNet.F_DIED -> Component.literal("\u2620 ").withStyle(red).append(Component.literal(f.b()).withStyle(name));
+            case dev.nxile.HudNet.F_OUT -> Component.literal(f.a()).withStyle(name).append(Component.literal(" got out with " + f.n() + (f.n() == 1 ? " item" : " items")).withStyle(mist));
+            case dev.nxile.HudNet.F_STEAL -> Component.literal(f.a()).withStyle(name).append(Component.literal(" stole a Rift from ").withStyle(mist)).append(Component.literal(f.b()).withStyle(name));
+            default -> Component.literal(f.a()).withStyle(name).append(Component.literal(" left mid-raid").withStyle(mist));
+        };
     }
 
     static int lighter(int argb) {

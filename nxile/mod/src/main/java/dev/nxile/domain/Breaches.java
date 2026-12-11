@@ -123,6 +123,7 @@ public final class Breaches {
         x.instability = Math.max(0, x.instability - 1);
         d.setDirty();
         RaidRules.feed(s, raider.getGameProfile().getName() + " stole a Rift from " + DomainAccess.ownerName(s, e) + "'s Domain.");
+        RaidRules.hud(s, dev.nxile.HudNet.F_STEAL, raider.getGameProfile().getName(), DomainAccess.ownerName(s, e), 0);
         Nxile.LOG.info("[breach] {}: a raider ({}) cleared a Rift, Instability {}", e.name, raider.getGameProfile().getName(), fmt(x.instability));
     }
 

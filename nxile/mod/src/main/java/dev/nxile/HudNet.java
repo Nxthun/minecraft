@@ -18,7 +18,9 @@ import java.util.List;
  * {@link HudState}; neither class holds client-only types, so the dedicated server loads both.
  */
 public final class HudNet {
-    public static final int XP = 0, LEVEL = 1, RIFT_ALERT = 2, RIFT_STATE = 3, RIFT_END = 4;
+    public static final int XP = 0, LEVEL = 1, RIFT_ALERT = 2, RIFT_STATE = 3, RIFT_END = 4, FEED = 5;
+    /** Breach kill-feed kinds (B4): a killed b, b died, a got out with n items, a stole a Rift from b, a left mid-raid. */
+    public static final int F_KILL = 0, F_DIED = 1, F_OUT = 2, F_STEAL = 3, F_LEFT = 4;
 
     /** kind, numbers and strings; the meaning of each slot is per kind (see the senders below). */
     public record Event(int kind, int[] n, List<String> s) implements CustomPacketPayload {
@@ -77,6 +79,11 @@ public final class HudNet {
     /** n: wave (waves+1 = boss, waves+2 = cleared), waves, mobs left, mobs in this wave, ticks left; s: rank, boss name. */
     public static void riftState(ServerPlayer p, String rank, int wave, int waves, int left, int total, long ticksLeft, String boss) {
         send(p, RIFT_STATE, new int[]{wave, waves, left, total, (int) Math.max(0, ticksLeft)}, rank, boss);
+    }
+
+    /** n: feed kind (F_*), item count; s: first name, second name (may be empty). */
+    public static void feed(ServerPlayer p, int kind, String a, String b, int n) {
+        send(p, FEED, new int[]{kind, n}, a, b);
     }
 
     public static void riftEnd(ServerPlayer p) {
