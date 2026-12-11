@@ -18,6 +18,8 @@ import java.util.Map;
 public final class RankLocks {
     public static final Map<String, Integer> DIMENSIONS = Map.of(
             "minecraft:the_nether", 1,
+            "nxile:lower_nether", 3,   // Nether stack (domain/LayerSeals): Lower B, Abyss S
+            "nxile:abyss", 5,
             "undergarden:undergarden", 1,
             "aether:the_aether", 2,
             "deeperdarker:otherside", 3,

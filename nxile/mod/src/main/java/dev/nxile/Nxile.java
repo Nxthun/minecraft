@@ -45,6 +45,7 @@ public final class Nxile {
         dev.nxile.divergent.SwipeDuels.init(modBus);
         dev.nxile.worldgen.SafeInStructure.init(modBus);
         dev.nxile.domain.NetherLayers.init(modBus);
+        dev.nxile.domain.LayerSeals.init(modBus);
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> { AttributeCaps.apply(); UltimineGate.install(); }));
         LOG.info("Nxile loaded");
     }
