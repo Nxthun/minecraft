@@ -54,6 +54,26 @@ public final class HunterEvents {
         else if (s.getBlock() instanceof CropBlock crop && crop.isMaxAge(s)) Hunter.add(p, 1, Hunter.Source.NONCOMBAT, "Harvest");
     }
 
+    /** Exploring XP: the first time a player stands in each biome (checked every 5 s; survival and adventure only). */
+    @SubscribeEvent
+    public static void onTickExplore(net.neoforged.neoforge.event.tick.ServerTickEvent.Post ev) {
+        if (ev.getServer().getTickCount() % 100 != 71) return;
+        for (ServerPlayer p : ev.getServer().getPlayerList().getPlayers()) {
+            if (p instanceof FakePlayer || p.isCreative() || p.isSpectator()) continue;
+            var key = p.serverLevel().getBiome(p.blockPosition()).unwrapKey();
+            if (key.isEmpty()) continue;
+            String id = key.get().location().toString();
+            net.minecraft.nbt.CompoundTag f = p.getData(NxAttachments.FLAGS);
+            net.minecraft.nbt.CompoundTag seen = f.getCompound("biomes_seen");
+            if (seen.contains(id)) continue;
+            seen.putBoolean(id, true);
+            f.put("biomes_seen", seen);
+            p.setData(NxAttachments.FLAGS, f);
+            Hunter.add(p, Hunter.BIOME_XP, Hunter.Source.ADMIN, "New biome");
+            Nxile.LOG.info("[explore] {} found {} ({} biomes)", p.getGameProfile().getName(), id, seen.size());
+        }
+    }
+
     /** Non-combat XP for real advancements (exploration, firsts); recipe unlocks have no display and give nothing. */
     @SubscribeEvent
     public static void onAdvancement(AdvancementEvent.AdvancementEarnEvent e) {

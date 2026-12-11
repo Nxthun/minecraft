@@ -21,6 +21,8 @@ public final class Hunter {
     public static final int MAX_LEVEL = 60;
     /** Non-combat Hunter XP allowed per Eastern day. */
     public static final int NONCOMBAT_DAILY_CAP = 400;
+    /** Raids and exploring (design L294-297; research_notes/xp-pacing-2026-12-11.md). Placeholder amounts. */
+    public static final int RAID_XP_EXTRACT = 500, RAID_XP_DEFEND = 600, RAID_XP_KILL = 400, BIOME_XP = 25;
     /** Rested pool cap and how long it takes to fill (about 3 days offline). */
     public static final int RESTED_CAP = 3000;
     public static final long RESTED_FILL_MS = 72L * 3600 * 1000;
@@ -94,6 +96,7 @@ public final class Hunter {
         HudNet.xp(p, total, what, d);   // the HUD's XP card (was an action-bar line)
         if (d.level > before) onLevelUp(p, before, d);
         p.setData(NxAttachments.HUNTER, d);
+        if (src == Source.ADMIN && total > 0) Nxile.LOG.info("[xp] {} +{} ({})", p.getGameProfile().getName(), total, what);
         return total;
     }
 

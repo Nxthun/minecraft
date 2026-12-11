@@ -54,10 +54,19 @@ public final class Raids {
     /** An active raid: which Domain, when it ends, where the raider came from. */
     static final class Raid {
         final String name; long deadline; final ResourceKey<Level> fromDim; final Vec3 from; int crouch; boolean atAnchor;
+        /** Players this raider has already been paid for downing in this raid (one bounty + XP per victim per raid). */
+        final java.util.Set<UUID> paid = new java.util.HashSet<>();
         Raid(String name, long deadline, ResourceKey<Level> fromDim, Vec3 from) { this.name = name; this.deadline = deadline; this.fromDim = fromDim; this.from = from; }
     }
 
     static final Map<UUID, Raid> ACTIVE = new ConcurrentHashMap<>();
+    /** True the first time this raider downs {@code victim} in the current raid (bounty and XP once per victim per raid). */
+    static boolean firstKill(ServerPlayer killer, ServerPlayer victim) {
+        Raid r = ACTIVE.get(killer.getUUID());
+        boolean first = r != null && r.paid.add(victim.getUUID());
+        if (!first) dev.nxile.Nxile.LOG.info("[raid] {} downed {} again: no bounty", killer.getGameProfile().getName(), victim.getGameProfile().getName());
+        return first;
+    }
     /** Portals per Breach: level + the label entity (to update the time). */
     record Portal(ResourceKey<Level> dim, BlockPos pos, UUID label) {}
     static final Map<String, List<Portal>> PORTALS = new ConcurrentHashMap<>();
