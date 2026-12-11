@@ -10,7 +10,13 @@ import java.util.List;
  * payload handler can name it on a dedicated server too. Times are System.currentTimeMillis-based.
  */
 public final class HudState {
-    public static final long XP_MS = 5000, LEVEL_MS = 6000, ALERT_MS = 8000, RIFT_STALE_MS = 5000;
+    public static final long XP_MS = 5000, LEVEL_MS = 6000, ALERT_MS = 8000, RIFT_STALE_MS = 5000, FEED_MS = 8000;
+    public static final int FEED_MAX = 4;
+
+    /** One Breach kill-feed line (top right): kind (HudNet.F_*), names, item count, when it came. */
+    public record Feed(int kind, String a, String b, int n, long shown) {}
+    /** Newest first, at most FEED_MAX; a line goes FEED_MS after it came. */
+    public static final List<Feed> feed = new ArrayList<>();
 
     public record Row(String what, int amount) {}
 
@@ -79,6 +85,12 @@ public final class HudState {
                 riftEndsAt = t + n[4] * 50L; riftRank = s.get(0); boss = s.get(1); riftSeen = t;
             }
             case HudNet.RIFT_END -> inRift = false;
+            case HudNet.FEED -> {
+                if (n.length < 2 || s.size() < 2) return;
+                feed.add(0, new Feed(n[0], s.get(0), s.get(1), n[1], t));
+                while (feed.size() > FEED_MAX) feed.remove(feed.size() - 1);
+                dev.nxile.Nxile.LOG.info("[hud-feed] kind {} {} {} {}", n[0], s.get(0), s.get(1), n[1]);
+            }
             default -> { }
         }
     }
@@ -86,6 +98,7 @@ public final class HudState {
     /** Clears everything (leaving a world or server). */
     public static void reset() {
         xpRows.clear();
+        feed.clear();
         xpUntil = lvUntil = alertUntil = 0;
         inRift = false;
         rankUp = false;

@@ -108,12 +108,72 @@ public final class RaidRules {
             Record.get(s).add(p.getUUID(), EXTRACTIONS);
             Coins.give(p, BOUNTY_EXTRACT);
             feed(s, p.getGameProfile().getName() + " got out of " + owner(s, domain) + "'s Domain with what they carried.");
+            hud(s, dev.nxile.HudNet.F_OUT, p.getGameProfile().getName(), owner(s, domain), carried(p));
         }
     }
 
     static String owner(MinecraftServer s, String domain) {
         Domains.Entry e = Domains.Data.get(s).domains.get(domain);
         return e == null ? domain.substring(0, 8) : DomainAccess.ownerName(s, e);
+    }
+
+    /** The kill-feed line on every player's HUD (B4); the chat line stays. */
+    static void hud(MinecraftServer s, int kind, String a, String b, int n) {
+        for (ServerPlayer q : s.getPlayerList().getPlayers()) dev.nxile.HudNet.feed(q, kind, a, b, n);
+        Nxile.LOG.info("[raid-hud] kind {} {} {} {}", kind, a, b, n);
+    }
+
+    /** Items carried in the main inventory (stack counts summed; not worn armour, the offhand or the Blade), for "got out with N items". */
+    static int carried(ServerPlayer p) {
+        int n = 0;
+        for (ItemStack st : p.getInventory().items) if (!Evolving.isBlade(st)) n += st.getCount();
+        return n;
+    }
+
+    /**
+     * A raid kill's trophy (B4, round 23): the victim's head, named, with who took it, where and when, dropped where they
+     * fell. PLACEHOLDER look (a plain player head) until the owner approves the trophy styles.
+     */
+    /** The player who killed p: the source's player, else the kill credit (knocked into lava or the void); never p or a mod's fake player. */
+    static ServerPlayer killerOf(ServerPlayer p, net.minecraft.world.damagesource.DamageSource src) {
+        net.minecraft.world.entity.Entity k = src.getEntity();
+        if (!(k instanceof ServerPlayer)) k = p.getKillCredit();
+        if (!(k instanceof ServerPlayer sp) || sp == p) return null;
+        if (sp instanceof net.neoforged.neoforge.common.util.FakePlayer && !sp.getGameProfile().getName().equals(testKiller)) return null;
+        return sp;
+    }
+
+    /** The name the op test kill uses for its fake player (it stands in for a real one); null outside a test kill. */
+    static String testKiller;
+
+    /** Trophies waiting for the death's loot: victim → head and the server tick of the death. */
+    static final Map<UUID, ItemStack> TROPHIES = new HashMap<>();
+    static final Map<UUID, Integer> TROPHY_TICK = new HashMap<>();
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent ev) {
+        if (!(ev.getEntity() instanceof ServerPlayer p) || ev.isCanceled()) return;
+        ItemStack head = TROPHIES.remove(p.getUUID());
+        Integer at = TROPHY_TICK.remove(p.getUUID());
+        if (head == null || at == null || at != p.getServer().getTickCount()) return;   // from a death that was cancelled
+        ItemEntity it = new ItemEntity(p.serverLevel(), p.getX(), p.getY() + 0.5, p.getZ(), head);
+        it.setDefaultPickUpDelay();
+        p.serverLevel().addFreshEntity(it);
+        Nxile.LOG.info("[raid] trophy dropped: {}", head.getHoverName().getString());
+    }
+
+    static void trophy(ServerPlayer victim, ServerPlayer killer, String dom) {
+        ItemStack head = new ItemStack(net.minecraft.world.item.Items.PLAYER_HEAD);
+        head.set(net.minecraft.core.component.DataComponents.PROFILE, new net.minecraft.world.item.component.ResolvableProfile(victim.getGameProfile()));
+        head.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                Component.literal(victim.getGameProfile().getName() + "'s head").withStyle(st -> st.withItalic(false).withColor(0xFF4D5E)));
+        String day = java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString();
+        head.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(List.of(
+                Component.literal("Taken by " + killer.getGameProfile().getName()).withStyle(st -> st.withItalic(false).withColor(0xB8BAC6)),
+                Component.literal("Breach of " + dom + "'s Domain, " + day).withStyle(st -> st.withItalic(false).withColor(0xB8BAC6)))));
+        TROPHIES.put(victim.getUUID(), head);
+        TROPHY_TICK.put(victim.getUUID(), victim.getServer().getTickCount());
+        Nxile.LOG.info("[raid] trophy: {}'s head, taken by {}", victim.getGameProfile().getName(), killer.getGameProfile().getName());
     }
 
     static void feed(MinecraftServer s, String line) {
@@ -230,7 +290,7 @@ public final class RaidRules {
         Domains.Entry e = breached(p);
         if (e == null) return;
         MinecraftServer s = p.getServer();
-        ServerPlayer killer = ev.getSource().getEntity() instanceof ServerPlayer k && k != p ? k : null;
+        ServerPlayer killer = killerOf(p, ev.getSource());
         boolean owner = p.getUUID().equals(e.owner);
         String who = p.getGameProfile().getName(), dom = DomainAccess.ownerName(s, e);
         Record rec = Record.get(s);
@@ -243,6 +303,10 @@ public final class RaidRules {
                 Coins.give(killer, BOUNTY_KILL);
             }
             feed(s, (killer != null ? killer.getGameProfile().getName() + " killed " : "") + who + (killer != null ? "" : " died") + " defending their Domain.");
+            if (killer != null) {
+                hud(s, dev.nxile.HudNet.F_KILL, killer.getGameProfile().getName(), who, 0);
+                if (Raids.raiding(killer, e.name)) trophy(p, killer, dom);   // a raider took the owner's head
+            } else hud(s, dev.nxile.HudNet.F_DIED, "", who, 0);
             Nxile.LOG.info("[raid] {} (owner) died in their Breached Domain: kept {} stacks", who, keep.size());
             return;
         }
@@ -270,6 +334,10 @@ public final class RaidRules {
             Coins.give(killer, BOUNTY_KILL);
         }
         feed(s, (killer != null ? killer.getGameProfile().getName() + " killed " + who : who + " died") + (raider ? " raiding " : " in ") + dom + "'s Domain.");
+        if (killer != null) {
+            hud(s, dev.nxile.HudNet.F_KILL, killer.getGameProfile().getName(), who, 0);
+            if (killer.getUUID().equals(e.owner)) trophy(p, killer, dom);   // the owner took a raider's or guest's head
+        } else hud(s, dev.nxile.HudNet.F_DIED, "", who, 0);
         Nxile.LOG.info("[raid] {} ({}) died in {}: dropped {} stacks", who, raider ? "raider" : "guest", e.name, lost.size());
     }
 
@@ -450,6 +518,7 @@ public final class RaidRules {
         for (ItemStack st : lost) l.addFreshEntity(new ItemEntity(l, ox, oy + 0.5, oz, st));
         Record.get(s).add(p.getUUID(), DEATHS);
         feed(s, p.getGameProfile().getName() + " left the game mid-raid and dropped what they carried in " + owner(s, b.getString("domain")) + "'s Domain.");
+        hud(s, dev.nxile.HudNet.F_LEFT, p.getGameProfile().getName(), owner(s, b.getString("domain")), lost.size());
         Nxile.LOG.info("[raid] {} away {} s after logging out mid-raid: dropped {} stacks", p.getGameProfile().getName(),
                 (System.currentTimeMillis() - b.getLong("out")) / 1000, lost.size());
         return true;
@@ -478,7 +547,9 @@ public final class RaidRules {
                             fake.setPos(v.getX(), v.getY(), v.getZ());
                             v.removeAllEffects();
                             v.invulnerableTime = 0;
-                            boolean hit = v.hurt(v.damageSources().playerAttack(fake), 10_000f);
+                            testKiller = fake.getGameProfile().getName();
+                            boolean hit;
+                            try { hit = v.hurt(v.damageSources().playerAttack(fake), 10_000f); } finally { testKiller = null; }
                             Nxile.LOG.info("[raid] test kill of {} by {}: hit {}, dead {}", v.getGameProfile().getName(), prof.get().getName(), hit, v.isDeadOrDying());
                             return hit ? 1 : 0;
                         }))))));

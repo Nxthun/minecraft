@@ -224,6 +224,16 @@ public final class Vault {
                             Raids.enter(p, e.name);
                             return 1;
                         }))))
+                // tests: four kill-feed lines on every HUD (B4 look check; a death without a killer is tested for real)
+                .then(Commands.literal("testfeed").then(Commands.argument("a", StringArgumentType.word()).then(Commands.argument("b", StringArgumentType.word()).executes(c -> {
+                    var s = c.getSource().getServer();
+                    String a = StringArgumentType.getString(c, "a"), b = StringArgumentType.getString(c, "b");
+                    RaidRules.hud(s, dev.nxile.HudNet.F_LEFT, b, a, 3);
+                    RaidRules.hud(s, dev.nxile.HudNet.F_STEAL, a, b, 0);
+                    RaidRules.hud(s, dev.nxile.HudNet.F_OUT, a, b, 12);
+                    RaidRules.hud(s, dev.nxile.HudNet.F_KILL, a, b, 0);
+                    return 1;
+                }))))
                 // tests: the rig's client can't drag items; this is the server's own shift-click on the first item carried
                 .then(Commands.literal("vaultput").then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player()).executes(c -> {
                     ServerPlayer p = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player");
