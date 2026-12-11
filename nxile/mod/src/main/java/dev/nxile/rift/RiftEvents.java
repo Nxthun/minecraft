@@ -268,6 +268,16 @@ public final class RiftEvents {
                         .executes(c -> Rifts.get(c.getSource().getServer()).trySpawnNatural(c.getSource().getServer(), false) != null ? 1 : 0)
                         .then(Commands.literal("low")
                                 .executes(c -> Rifts.get(c.getSource().getServer()).trySpawnNatural(c.getSource().getServer(), true, true) != null ? 1 : 0)))
+                .then(Commands.literal("expireall").requires(s -> s.hasPermission(2)).executes(c -> {   // tests: every open rift expires on the next tick
+                    Rifts r = Rifts.get(c.getSource().getServer());
+                    long t = c.getSource().getServer().overworld().getGameTime();
+                    int n = 0;
+                    for (Rifts.Rift rift : r.rifts().values()) if (rift.instance < 0) { rift.expires = t; n++; }
+                    r.setDirty();
+                    int k = n;
+                    c.getSource().sendSuccess(() -> Component.literal("expiring " + k + " rift(s)"), false);
+                    return n;
+                }))
                 .then(Commands.literal("closeall").requires(s -> s.hasPermission(2)).executes(c -> {
                     Rifts r = Rifts.get(c.getSource().getServer());
                     int n = 0;

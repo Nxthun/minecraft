@@ -547,6 +547,7 @@ public final class Rifts extends SavedData {
             if (now > r.expires && r.instance < 0) {
                 List<ServerPlayer> told = audience(server, r);   // before close(): the level and entry are still there
                 close(server, r, "expired");
+                dev.nxile.domain.Breaches.riftExpired(server, r.dim);   // uncleared: the Domain's Instability rises
                 Nxile.LOG.info("[nxile-rift] #{} rank {} at {}, {} in {} collapsed (expired, told {})", r.id, r.red ? "red" : r.rank,
                         r.pos.getX(), r.pos.getZ(), r.dim.location(), told.size());
                 for (ServerPlayer p : told)
