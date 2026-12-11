@@ -165,22 +165,28 @@ public final class Stations {
     static void riftBoard(ServerPlayer p) {
         MinecraftServer server = p.getServer();
         Rifts r = Rifts.get(server);
-        BlockPos spawn = server.overworld().getSharedSpawnPos();
         CompoundTag f = p.getData(NxAttachments.FLAGS);
         boolean hasBack = f.contains("back_x");
         p.sendSystemMessage(Chat.line(Chat.Ch.RIFT, Chat.hi(Chat.Ch.RIFT, "Rift Board")));
         // overworld rifts only: red rifts live in the Abyss and are found there, not from the board
-        java.util.List<Rifts.Rift> open = r.rifts().values().stream().filter(x -> !x.red()).toList();
+        // P3: only rifts in worlds this player can go to (the overworld, their own Domain, Domains they are a guest of)
+        java.util.List<Rifts.Rift> open = r.rifts().values().stream().filter(x -> !x.red()).filter(x -> {
+            ServerLevel l = server.getLevel(x.dim());
+            return l != null && dev.nxile.domain.Domains.hears(p, l);
+        }).toList();
         if (open.isEmpty()) {
             Chat.send(p, Chat.Ch.RIFT, "No rifts are open. ", Chat.dim("New ones open every 20 minutes near hunters."));
             return;
         }
         for (Rifts.Rift rift : open) {
             BlockPos pos = rift.pos();
-            int fromSpawn = (int) Math.sqrt(spawn.distSqr(pos));
+            ServerLevel rl = server.getLevel(rift.dim());
+            int fromSpawn = (int) Math.sqrt(dev.nxile.domain.Domains.centre(rl).distSqr(pos));
+            String where = dev.nxile.domain.Domains.placeName(server, rift.dim(), p.getUUID());
             MutableComponent line = Component.empty().append("  ").append(Chat.hi(Chat.Ch.RIFT, rift.rank() + "-Rank"))
-                    .append(Chat.dim("  " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + "  ·  " + fromSpawn + " blocks from spawn"));
-            if (hasBack) {
+                    .append(Chat.dim("  " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + "  ·  " + fromSpawn + " blocks from spawn"
+                            + (where != null ? " in " + where : "")));
+            if (hasBack && rift.dim().location().toString().equals(f.getString("back_dim").isEmpty() ? "minecraft:overworld" : f.getString("back_dim"))) {
                 double dx = pos.getX() - f.getDouble("back_x"), dz = pos.getZ() - f.getDouble("back_z");
                 line.append(Chat.dim("  ·  " + (int) Math.sqrt(dx * dx + dz * dz) + " from where you left"));
             }
@@ -192,14 +198,21 @@ public final class Stations {
         }
     }
 
-    /** Back to the last overworld spot, or (sneaking, or never been out) a random spot 500-1000 blocks from spawn. */
+    /**
+     * Back to the last spot in the player's world, or (sneaking, or never been out) a random spot 500-1000 blocks from
+     * that world's spawn. With Domains on, the world is the player's own Domain (P3), else the overworld.
+     */
     static void wilds(ServerPlayer p, boolean random) {
         MinecraftServer server = p.getServer();
-        if (dev.nxile.domain.Domains.enabled(server)) {   // Domains P1: the wild portal is the Domain gate (random spots in a Domain: P3)
-            dev.nxile.domain.DomainAccess.goHome(p);
-            return;
-        }
         ServerLevel ow = server.overworld();
+        if (dev.nxile.domain.Domains.enabled(server)) {
+            ServerLevel home = dev.nxile.domain.Domains.home(p);
+            if (!random || home == ow) {   // last spot or Domain spawn; also starts making a Domain that doesn't exist yet
+                dev.nxile.domain.DomainAccess.goHome(p);
+                return;
+            }
+            ow = home;
+        }
         CompoundTag f = p.getData(NxAttachments.FLAGS);
         // a back spot saved in a Domain (Domains since switched off) is not an overworld spot
         if (!random && f.contains("back_x") && (!f.contains("back_dim") || f.getString("back_dim").equals("minecraft:overworld"))) {
@@ -218,6 +231,7 @@ public final class Stations {
         }
         Rtp r = new Rtp();
         r.started = now;
+        r.level = ow;
         RTP.put(p.getUUID(), r);
         next(ow, r);
         Chat.info(p, "The wild portal looks for a spot...");
@@ -235,14 +249,16 @@ public final class Stations {
         int x, z, tries, d;
         long started;
         ChunkPos chunk;
+        ServerLevel level;   // the overworld, or the player's own Domain
     }
 
     private static void next(ServerLevel ow, Rtp r) {
         var rnd = ow.getRandom();
-        BlockPos spawn = ow.getSharedSpawnPos();
+        BlockPos spawn = dev.nxile.domain.Domains.centre(ow);
         // prefer a spot in a region file that already exists (loads in a moment; with a Chunky pregen that is
-        // nearly every spot); brand-new land took 50-60 s to generate in the test
-        java.nio.file.Path regions = ow.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("region");
+        // nearly every spot); brand-new land took 50-60 s to generate in the test. Each level has its own folder.
+        java.nio.file.Path regions = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(ow.dimension(),
+                ow.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("region");
         for (int k = 0; k < 40; k++) {
             double a = rnd.nextDouble() * Math.PI * 2;
             r.d = 500 + rnd.nextInt(500);
@@ -257,12 +273,12 @@ public final class Stations {
 
     static void tickRtp(MinecraftServer server) {
         if (RTP.isEmpty()) return;
-        ServerLevel ow = server.overworld();
-        long now = ow.getGameTime();
+        long now = server.overworld().getGameTime();
         Iterator<Map.Entry<UUID, Rtp>> it = RTP.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<UUID, Rtp> en = it.next();
             Rtp r = en.getValue();
+            ServerLevel ow = r.level;
             ServerPlayer p = server.getPlayerList().getPlayer(en.getKey());
             if (p != null && now - r.started == 20L * 15)
                 Chat.info(p, "Generating new land out there, this can take a minute...");
@@ -288,7 +304,8 @@ public final class Stations {
             f.putLong("rtp_at", now);
             p.setData(NxAttachments.FLAGS, f);
             p.teleportTo(ow, r.x + 0.5, y, r.z + 0.5, p.getYRot(), 0f);
-            Chat.info(p, "The wild portal drops you ", Chat.hi(Chat.Ch.SYSTEM, r.d + " blocks"), " from spawn.");
+            Chat.info(p, "The wild portal drops you ", Chat.hi(Chat.Ch.SYSTEM, r.d + " blocks"),
+                    dev.nxile.domain.Domains.isDomain(ow) ? " from your Domain's spawn." : " from spawn.");
             it.remove();
         }
     }

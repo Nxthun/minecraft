@@ -76,9 +76,12 @@ public final class NxHud {
         if (t < HudState.alertUntil && mc.player != null) {
             List<Line> l = new ArrayList<>();
             l.add(Line.text("RIFT OPENED", DREAM, "", 0));
-            if (mc.level != null && mc.level.dimension() == Level.OVERWORLD) {
+            if (mc.level != null && mc.level.dimension().location().toString().equals(HudState.alertDim)) {
                 double dx = HudState.alertX + 0.5 - mc.player.getX(), dz = HudState.alertZ + 0.5 - mc.player.getZ();
                 l.add(Line.text(Math.round(Math.sqrt(dx * dx + dz * dz)) + " M", PURE, direction(dx, dz), ASTRAL));
+            } else if (HudState.alertDim.startsWith("nxile:domain/")) {
+                String n = dev.nxile.client.phone.PhoneClient.domainName(HudState.alertDim);
+                l.add(Line.text(("IN " + (n == null ? "A FRIEND'S DOMAIN" : n)).toUpperCase(java.util.Locale.ROOT), MIST, "", 0));
             } else {
                 l.add(Line.text("IN THE OVERWORLD", MIST, "", 0));
             }

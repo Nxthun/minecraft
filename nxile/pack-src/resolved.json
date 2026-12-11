@@ -1503,6 +1503,30 @@
   "version": "9.6.1+1.21.1",
   "version_id": "8lywiRts"
  },
+ "custom-player-models": {
+  "client_side": "optional",
+  "date": "2026-07-05",
+  "deps": [],
+  "file": "CustomPlayerModels-1.21-0.6.27a.jar",
+  "flags": {
+   "pin": "0.6.27a"
+  },
+  "listed": true,
+  "name": "Customizable Player Models (owner Dec 10: avatars; friends make them in the content kit, the owner approves, looks-mod puts them on)",
+  "project_id": "h1E7sQNL",
+  "required_by": [],
+  "server_side": "optional",
+  "sha1": "34d57efcc56c043f89c61f169944d7b95c11f504",
+  "sha512": "5af1150d16bfc3adfa942bf606a8e4d829cdcc15d3ec46eb98cdb03bd85db81ceac4b85274b4207a928497d78a4f53afeab1cf5b43ac73219d20147948fea38b",
+  "size": 2793136,
+  "slug": "custom-player-models",
+  "source": "modrinth",
+  "status": "ok",
+  "title": "Customizable Player Models",
+  "url": "https://cdn.modrinth.com/data/h1E7sQNL/versions/YXfPij2E/CustomPlayerModels-1.21-0.6.27a.jar",
+  "version": "1.21v0.6.27a-neoforge",
+  "version_id": "YXfPij2E"
+ },
  "deep-aether": {
   "client_side": "required",
   "date": "2026-03-29",

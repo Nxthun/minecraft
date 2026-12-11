@@ -434,6 +434,7 @@ p2portal) # P2: Nether portals between Domains and their owners' Nether regions 
   down; log "=== p2portal finished";;
 p2red) # P2c: red Rifts in the Abyss (opt-in, hoard on death, grave reclaim, take back on clear) and a normal rift unchanged
   V=A; N=6; export NOFIX=1 OUTPFX=p2-
+  rm -f $D/srvA/w6/data/nxile_red_hoards.dat   # clean start: earlier runs leave a hoard and a used reclaim behind
   up A 6 || exit $?
   F=$OUT/p2red.txt; : > $F; X=-900; Z=-900; AB="execute in nxile:abyss run"
   t(){ echo "## $*" | tee -a $F; }
@@ -443,6 +444,7 @@ p2red) # P2c: red Rifts in the Abyss (opt-in, hoard on death, grave reclaim, tak
   face(){ R "execute as $P at $P as @e[type=interaction,tag=$1,distance=..64,sort=nearest,limit=1] at @s run tp $P ~ ~ ~2.5 180 25" >/dev/null; sleep 2; }   # 2.5 south of it, looking at it
   click(){ R "ride $P dismount" >/dev/null 2>&1; CL click 640 360 --no-move --button right >/dev/null; sleep ${1:-2}; }
   buff(){ R "effect give $P minecraft:fire_resistance 10000" "effect give $P minecraft:resistance 10000 4" >/dev/null; }   # a rift death clears effects
+  calm(){ R "execute as $P at $P run kill @e[distance=..48,type=!player,type=!interaction,type=!text_display,type=!item_display,type=!block_display,type=!marker,type=!item]" >/dev/null; }   # Abyss mobs push the player off the marker
   R "deop $P" "nxile domain disable" "nxile rift closeall" >/dev/null   # closeall: leftovers from earlier runs
   if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-p2r.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-p2r.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-p2r.txt 2>&1; then
     R "gamemode survival $P" "effect give $P minecraft:fire_resistance 10000" "effect give $P minecraft:resistance 10000 4" "clear $P" "nxile level $P 50" "difficulty normal" > /dev/null
@@ -451,17 +453,17 @@ p2red) # P2c: red Rifts in the Abyss (opt-in, hoard on death, grave reclaim, tak
     R "$AB fill $((X-4)) 69 $((Z-4)) $((X+4)) 74 $((Z+4)) minecraft:air" "$AB fill $((X-4)) 69 $((Z-4)) $((X+4)) 69 $((Z+4)) minecraft:blackstone" "$AB tp $P $X 70 $Z 180 0" >/dev/null
     R "give $P minecraft:diamond_sword" "item replace entity $P armor.chest with minecraft:iron_chestplate" "give $P minecraft:golden_apple 5" >/dev/null
     t "1 open a red Rift at the player in the Abyss"; R "execute as $P at $P run nxile rift open red" | cut -c1-160 | tee -a $F; R "nxile rift list" | grep -i "red\|abyss\| S" | cut -c1-160 | tee -a $F
-    t "2 first click warns (expect still nxile:abyss)"; face nxile_rift; R "execute as $P at $P run tp $P ~ ~ ~2 180 10" >/dev/null; sleep 3; CL screenshot $OUT/p2-red-marker.png >/dev/null; face nxile_rift; click; who
+    t "2 first click warns (expect still nxile:abyss)"; calm; face nxile_rift; R "execute as $P at $P run tp $P ~ ~ ~2 180 10" >/dev/null; sleep 3; CL screenshot $OUT/p2-red-marker.png >/dev/null; calm; face nxile_rift; click; who
     t "3 second click within 10 s enters (expect nxile:rifts)"; click 6; who
     t "4 death inside → expect back in nxile:abyss, sword and chestplate gone, hoard holds them, reclaim open"
     R "kill $P" >/dev/null; buff; who 5; has diamond_sword; has iron_chestplate; has golden_apple; hoard
     t "5 re-enter (two clicks), click the grave → expect items back, reclaim used"
-    face nxile_rift; click; click 8; who; sleep 3
+    calm; face nxile_rift; click; click 8; who; sleep 3
     R "execute in nxile:rifts run kill @e[tag=nxile_rift_mob]" >/dev/null; face nxile_red_grave; R "execute in nxile:rifts run kill @e[tag=nxile_rift_mob]" >/dev/null
     CL screenshot $OUT/p2-red-grave.png >/dev/null; click 3; has diamond_sword; has iron_chestplate; has golden_apple; hoard
     t "6 die inside again, re-enter, clear the rift without the grave → expect 'took back' and the items back"
     R "kill $P" >/dev/null; buff; who 5; has diamond_sword; hoard
-    face nxile_rift; click; click 8; who
+    calm; face nxile_rift; click; click 8; who
     if [ -n "${RED_FULL:-}" ]; then   # review fix: a full inventory on clear; before, the rest was dropped in the room and wiped
       R "give $P minecraft:dirt 2304" >/dev/null; t "6b inventory full of dirt at the clear → expect the items to stay in the hoard (before: lost)"; fi
     c0=$(grep -ac "cleared by" $SRV/logs/latest.log)
@@ -583,6 +585,115 @@ p0border) # P0: a client in Domain b sees the Domain's border (west edge x 40000
     CL stop >/dev/null 2>&1
   else echo "client could not join" | tee $OUT/p0-border-$TAG.txt; CL stop >/dev/null 2>&1; fi
   down; log "=== p0border finished";;
+cpm) # Avatars: CPM + looks mod in the rig, CPM size scaling locked, self-chosen models ignored, forced (approved) models still go on
+  # NXJAR = the nxile jar to test (in p0/); CPM and looks-mod jars from p0/ are added for this run only and removed after
+  V=A; N=6; export NOFIX=1 OUTPFX=p2-
+  EXTRA="CustomPlayerModels-1.21-0.6.27a.jar nxile_looks-0.2.0.jar"
+  for j in $EXTRA; do cp $D/p0/$j $D/srvA/mods/; cp $D/p0/$j $D/lclient/game/mods/; done
+  cp $D/p0/${NXJAR:-nxile-cpm.jar} $D/srvA/mods/nxile-0.1.0.jar; cp $D/p0/${NXJAR:-nxile-cpm.jar} $D/lclient/game/mods/nxile-0.1.0.jar
+  up A 6 || { for j in $EXTRA; do rm -f $D/srvA/mods/$j $D/lclient/game/mods/$j; done; exit 3; }
+  F=$OUT/cpm-${NXJAR:-nxile-cpm.jar}.txt; : > $F
+  t(){ echo "## $*" | tee -a $F; }
+  t "1 server start: CPM size scaling locked (expect 6/6), looks mod loaded"
+  grep -a "nxile-avatar\]\|nxile_looks\|Loading Customizable" $SRV/logs/latest.log | cut -c60-220 | head -6 | tee -a $F
+  R "looks live" | cut -c1-160 | sed 's/^/  looks live: /' | tee -a $F
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-cpm.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-cpm.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-cpm.txt 2>&1; then
+    R "gamemode creative $P" "execute in minecraft:overworld run tp $P 0 120 0 180 0" "effect give $P minecraft:resistance 10000 4" >/dev/null
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    t "2 the client asks to wear a model it picked (/cpmclient reset_model sends CPM's set-skin packet) → expect 'ignored' (before: nothing)"
+    i0=$(grep -ac "ignored a self-chosen CPM model" $SRV/logs/latest.log)
+    CL key slash >/dev/null; sleep 1; CL key c p m c l i e n t space r e s e t underscore m o d e l Return >/dev/null; sleep 4
+    echo "  'ignored' lines: $(( $(grep -ac "ignored a self-chosen CPM model" $SRV/logs/latest.log) - i0 ))" | tee -a $F
+    grep -a "\[CHAT\]" $OUT/client-cpm.txt $D/lclient/game/logs/latest.log 2>/dev/null | grep -ai "cpm\|skin\|model" | tail -2 | cut -d']' -f4- | cut -c1-160 | sed 's/^/  chat: /' | tee -a $F
+    t "3 an approved avatar forced by the server (as the looks mod does) → expect 'Force set', red box on the head"
+    R "cpm setskin -f $P $(cat $D/p0/test-avatar.b64)" | cut -c1-160 | sed 's/^/  /' | tee -a $F; sleep 4
+    CL key F5 >/dev/null; sleep 1; CL key F5 >/dev/null; sleep 3; CL screenshot $OUT/cpm-forced.png >/dev/null; CL key F5 >/dev/null
+    t "4 the lock command by hand: /cpm scaling hitbox_width enabled false → reply"; R "cpm scaling hitbox_width enabled false" | cut -c1-200 | sed 's/^/  /' | tee -a $F
+    t "5 a plain death with keepInventory off (p2seal turned it on in w6; YIGD makes no grave then) → expect 1 grave, YIGD errors 0"
+    OW="execute in minecraft:overworld run"
+    R "gamerule keepInventory false" "gamemode survival $P" "effect clear $P" "$OW forceload add -16 284 16 316" "$OW fill -4 99 296 4 99 304 minecraft:stone" "$OW fill -4 100 296 4 104 304 minecraft:air" >/dev/null
+    R "$OW tp $P 0 100 300" "give $P minecraft:dirt 5" >/dev/null; sleep 4
+    g0=$(grep -ac "Did not find cached death handler" $SRV/logs/latest.log)
+    R "kill $P" >/dev/null; sleep 6
+    R "$OW fill -6 95 294 6 110 306 minecraft:air replace yigd:grave" | sed 's/^/  graves removed: /' | tee -a $F
+    echo "  YIGD 'no cached death handler' lines: $(( $(grep -ac "Did not find cached death handler" $SRV/logs/latest.log) - g0 ))" | tee -a $F
+    R "clear $P minecraft:dirt 0" | sed 's/^/  dirt still carried: /' | tee -a $F
+    R "$OW forceload remove -16 284 16 316" >/dev/null
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  down; for j in $EXTRA; do rm -f $D/srvA/mods/$j $D/lclient/game/mods/$j; done; log "=== cpm finished";;
+p3) # Domains P3: rifts, ambushes, the wild portal and the welcome quest in the player's own Domain; Domains-off regression
+  V=A; N=6; export NOFIX=1 OUTPFX=p2-
+  up A 6 || exit $?
+  F=$OUT/p3.txt; : > $F
+  t(){ echo "## $*" | tee -a $F; }
+  who(){ sleep ${1:-3}; R "nxile domain who $P" | sed 's/^/  /' | cut -c1-200 | tee -a $F; }
+  since(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-230 | head -${3:-3} | sed 's/^/  log: /' | tee -a $F; }
+  R "deop $P" "nxile domain enable" "nxile rift closeall" "nxile rift auto off" "difficulty normal" "gamerule keepInventory false" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-p3.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-p3.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-p3.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    R "gamemode survival $P" "effect give $P minecraft:resistance 10000 4" "effect give $P minecraft:fire_resistance 10000" "nxile level $P 15" >/dev/null
+    t "1 into the player's own Domain → expect 'overworld quests completed' (before: nothing)"
+    # in by spreadplayers at the Domain spawn: /rtp may still be on cooldown from an earlier run, and 'domain home'
+    # returns to the saved back spot, which the p2portal test left beside a Nether portal
+    MINE=nxile:domain/$(R "nxile domain who $P" | sed -n 's/.*own Domain \([0-9a-f-]*\).*/\1/p')
+    L=$(wc -l < $SRV/logs/latest.log); R "execute in nxile:haven run tp $P 0 100 0" >/dev/null; sleep 6
+    for i in 1 2 3; do
+      R "execute in $MINE run forceload add -50000 -50000" "execute in $MINE run spreadplayers -50000 -50000 0 8 false $P" >/dev/null
+      for j in $(seq 1 10); do sleep 2; R "nxile domain who $P" | grep -q "$MINE" && break 2; done
+    done
+    R "execute in $MINE run forceload remove -50000 -50000" >/dev/null
+    who 8; since $L "overworld quests completed\|could not complete quest"
+    t "2 natural rift with the player in their Domain → expect 'opened ... in nxile:domain/...' (before: nothing)"
+    L=$(wc -l < $SRV/logs/latest.log); R "nxile rift natural" | sed 's/^/  /' | tee -a $F; sleep 2
+    since $L "natural spot\|opened #"; R "nxile rift list" | cut -c1-160 | sed 's/^/  list: /' | tee -a $F
+    t "3 Divergent ambush at night in the Domain → expect 'lights out' (before: nothing)"
+    R "nxile divergent reset $P" "nxile divergent test met $P 0" "nxile divergent test quiet $P 1" >/dev/null
+    L=$(wc -l < $SRV/logs/latest.log); R "nxile divergent test ambushnow $P 1" "time set 18000" >/dev/null
+    for i in $(seq 1 15); do sleep 2; tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -aq "lights out\|ambush could not start" && break; done
+    since $L "lights out\|ambush could not start\|nxile-divergent"
+    # the ambush leads into a duel, which blocks teleports: yield it (Escape twice, as divergent_hunt_tests.sh does)
+    L2=$(wc -l < $SRV/logs/latest.log)
+    for i in $(seq 1 20); do sleep 2; R "nxile divergent info $P" | grep -q "duel=none" || break; done
+    for i in 1 2 3; do CL key Escape >/dev/null; sleep 1; done
+    for i in $(seq 1 15); do sleep 2; R "nxile divergent info $P" | grep -q "duel=none" && break; done
+    R "nxile divergent info $P" | grep -o "duel=[a-z0-9]*" | sed 's/^/  after yield: /' | tee -a $F
+    sleep 3; R "nxile divergent reset $P" "time set day" >/dev/null; sleep 3
+    t "4 /rtp from the Nexus → expect a spot 500-1000 blocks from the Domain spawn, in the Domain (before: the Domain spawn)"
+    R "execute in nxile:haven run tp $P 0 100 0" >/dev/null; sleep 6
+    L=$(wc -l < $SRV/logs/latest.log); R "execute as $P run rtp" | sed 's/^/  /' | tee -a $F
+    for i in $(seq 1 45); do sleep 2; R "nxile domain who $P" | grep -q "nxile:domain/" && break; done
+    who 3
+    W=$(R "nxile domain who $P"); X=$(echo "$W" | sed -n 's/.* at \(-\?[0-9]*\) -\?[0-9]* \(-\?[0-9]*\);.*/\1/p'); Z=$(echo "$W" | sed -n 's/.* at -\?[0-9]* -\?[0-9]* \(-\?[0-9]*\);.*/\1/p')
+    SX=$(echo "$W" | sed -n 's/.*spawn \(-\?[0-9]*\),\(-\?[0-9]*\).*/\1/p'); SZ=$(echo "$W" | sed -n 's/.*spawn \(-\?[0-9]*\),\(-\?[0-9]*\).*/\2/p')
+    [ -n "$X" ] && [ -n "$SX" ] && echo "  distance from the Domain spawn: $(echo "sqrt(($X - $SX)^2 + ($Z - $SZ)^2)" | bc)" | tee -a $F
+    t "6 rift entered from a friend's Domain, then the invite is removed; leave → expect the player's own Domain (before: stuck in nxile:rifts)"
+    OWN=Zq9xNoAcct7; ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+    BOB=nxile:domain/$(ou $OWN)
+    R "nxile rift closeall" "nxile domain assign $OWN 100000 0" "nxile domain guest $OWN $P 0 visit" | cut -c1-160 | sed 's/^/  /' | tee -a $F
+    R "clear $P" "execute as $P run domain visit $OWN" >/dev/null; sleep 10; who 2
+    R "execute in $BOB run forceload add 99984 -16 100015 15" >/dev/null; sleep 8   # load first, or the platform is not built
+    R "execute in $BOB run fill 99996 199 -4 100004 199 4 minecraft:barrier" "execute in $BOB run tp $P 100000 200 0 180 0" | cut -c1-120 | sed 's/^/  /' | tee -a $F; sleep 4
+    L=$(wc -l < $SRV/logs/latest.log); R "execute as $P at $P run nxile rift open E" >/dev/null; sleep 2; since $L "opened #" 1
+    for k in 1 2 3; do
+      R "execute as $P at $P run kill @e[distance=..48,type=!player,type=!interaction,type=!text_display,type=!item_display,type=!block_display,type=!marker,type=!item]" >/dev/null
+      R "execute as $P at $P as @e[type=interaction,tag=nxile_rift,distance=..64,sort=nearest,limit=1] at @s run tp $P ~ ~ ~2.5 180 25" >/dev/null; sleep 2
+      R "ride $P dismount" >/dev/null 2>&1; CL click 640 360 --no-move --button right >/dev/null   # one click enters an E rift
+      for j in $(seq 1 8); do sleep 2; R "nxile domain who $P" | grep -q "nxile:rifts" && break 2; done
+    done
+    who 1
+    R "execute in $BOB run forceload remove 99984 -16 100015 15" >/dev/null
+    R "nxile domain unguest $OWN $P" | cut -c1-160 | sed 's/^/  /' | tee -a $F
+    R "execute as $P run nxile rift leave" >/dev/null; who 8
+    R "nxile rift closeall" >/dev/null
+    t "5 Domains off: natural rift near a player in minecraft:overworld still opens there"
+    R "nxile domain disable" "nxile rift closeall" "execute in minecraft:overworld run tp $P 0 120 0" >/dev/null; sleep 12
+    L=$(wc -l < $SRV/logs/latest.log); R "nxile rift natural" | sed 's/^/  /' | tee -a $F; sleep 2
+    since $L "natural spot\|opened #"
+    R "nxile rift closeall" >/dev/null
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  R "nxile domain disable" >/dev/null 2>&1; down; log "=== p3 finished";;
 down) down;;
 *) echo "usage: domains_run.sh world A|B 1|2|3 [shots] | wgfix 1|4|5 [scanonly] | down"; exit 1;;
 esac

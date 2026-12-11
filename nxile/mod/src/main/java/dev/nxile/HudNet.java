@@ -69,9 +69,9 @@ public final class HudNet {
         send(p, LEVEL, new int[]{before, now, rankUp ? 1 : 0}, Hunter.rank(now));
     }
 
-    /** n: rift x, z, can enter (1/0); s: rift rank. The client shows the distance and direction from the player. */
-    public static void riftAlert(ServerPlayer p, String rank, int x, int z, boolean canEnter) {
-        send(p, RIFT_ALERT, new int[]{x, z, canEnter ? 1 : 0}, rank);
+    /** n: rift x, z, can enter (1/0); s: rift rank, rift level id. The client shows distance and direction when in that level. */
+    public static void riftAlert(ServerPlayer p, String rank, int x, int z, boolean canEnter, String dim) {
+        send(p, RIFT_ALERT, new int[]{x, z, canEnter ? 1 : 0}, rank, dim);
     }
 
     /** n: wave (waves+1 = boss, waves+2 = cleared), waves, mobs left, mobs in this wave, ticks left; s: rank, boss name. */

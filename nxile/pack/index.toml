@@ -10,7 +10,7 @@ hash = "85fc5d3da0d50d0106dc6e6e44eca0e83dc1106e962e12518e75339929c2e185"
 
 [[files]]
 file = "config/defaultoptions/keybindings.txt"
-hash = "e2b6263d4529a1653371707fb2a1740ed94415e3aa3c019606bdd3ce030fe841"
+hash = "e1f0d14d23f4c59babf75e37650ed7e10fa998934222ad279dba9bfd4d001fd8"
 
 [[files]]
 file = "config/defaultoptions/options.txt"
@@ -491,6 +491,11 @@ metafile = true
 [[files]]
 file = "mods/curios.pw.toml"
 hash = "9ba9429afe373ac3b955325120adfd18d5cb342db0f7e12fb7774839a05c587d"
+metafile = true
+
+[[files]]
+file = "mods/custom-player-models.pw.toml"
+hash = "eb782f7993af2d30ddab28203fbc9d520d09dd53e36dd624734bfc7e86b34127"
 metafile = true
 
 [[files]]
@@ -995,7 +1000,11 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "02599d6423bde1dae71144911c5d912239f1c3a6b2752279850f2c87961ffc70"
+hash = "590cc157277853ac6be3e87515a2e57832491bff0cd13942cc257c03cf387ef8"
+
+[[files]]
+file = "mods/nxile_looks-0.2.0.jar"
+hash = "9e178688256909a614df4f8bc83867d35e696562d5a93cea84169d82bacc0232"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"

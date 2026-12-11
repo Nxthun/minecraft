@@ -1,6 +1,6 @@
-# Resolve report (2026-12-09 23:11), NeoForge 1.21.1
+# Resolve report (2026-12-10 23:19), NeoForge 1.21.1
 
-Listed: 194, added libraries: 58
+Listed: 195, added libraries: 58
 
 ## not-found (0)
 
@@ -32,7 +32,7 @@ Listed: 194, added libraries: 58
 - terrablender | TerraBlender | 4.1.0.8 2025-01-05 (library, needed by deep-aether)
 - the-undergarden | The Undergarden | 0.9.6 2026-04-02
 
-## ok (234)
+## ok (235)
 
 - accessories-compat-layer | Accessories Curios compatibility layer | 0.1.13 2026-10-16
 - aether | The Aether | 1.21.1-1.5.10-neoforge 2025-09-28
@@ -95,6 +95,7 @@ Listed: 194, added libraries: 58
 - cuisine-delight | Cuisine Delight | 1.2.10 2026-06-08
 - cult-of-azazel | Cult of Azazel | 1.1.4.12 2026-08-15
 - curios | Curios API | 9.6.1+1.21.1 2026-11-25 (library, needed by accessories-compat-layer, jewelry, spell-engine)
+- custom-player-models | Customizable Player Models (owner Dec 10: avatars; friends make them in the content kit, the owner approves, looks-mod puts them on) | 1.21v0.6.27a-neoforge 2026-07-05
 - deep-aether | Deep Aether | 1.21.1-1.1.5.1 2026-03-29
 - deeperdarker | Deeper and Darker | 1.4.1-neoforge-1.21.1 2026-06-05
 - default-options | Default Options | 21.1.8+neoforge-1.21.1 2026-07-24
