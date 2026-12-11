@@ -1049,6 +1049,22 @@ f2) # F2 /farm in the Domain (design L91-104, L443, L484)
     CL stop >/dev/null 2>&1
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   down; log "=== f2 finished";;
+o1) # O1 op-command log + whitelist reminder (design L497, L555)
+  V=A; N=6; export NOFIX=1 OUTPFX=o1-
+  up A 6 || exit $?
+  F=$OUT/o1.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  OL=$SRV/logs/nxile-ops.log; B=$(cat $OL 2>/dev/null | wc -l)
+  t "1 whitelist off on a dedicated server → start-up warning (before: none)"
+  echo "  $(grep -ac "whitelist is off" $SRV/logs/latest.log) warning line(s)" | tee -a $F
+  t "2 RCON runs 'say o1-$$' → logs/nxile-ops.log gets a line (before: no file / no line)"
+  R "say o1-$$" >/dev/null; sleep 1
+  echo "  new lines: $(( $(cat $OL 2>/dev/null | wc -l) - B ))" | tee -a $F; tail -2 $OL 2>/dev/null | sed 's/^/  file: /' | tee -a $F
+  t "2b fix checks: RCON 'list' poll and 'tell' private text → poll not logged, message text hidden (before the fix: both logged word for word)"
+  B=$(cat $OL | wc -l); R "list" "tell DomTest secret-o1-$$" >/dev/null; sleep 1
+  echo "  new lines: $(( $(cat $OL | wc -l) - B )); secret text in file: $(grep -c "secret-o1-$$" $OL)" | tee -a $F; tail -1 $OL | sed 's/^/  file: /' | tee -a $F
+  t "3 /nxile oplog 2 → shows the last entries (before: unknown command)"
+  R "nxile oplog 2" | tr -d '\n' | cut -c1-260 | sed 's/^/  rcon: /' | tee -a $F; echo | tee -a $F
+  down; log "=== o1 finished";;
 h1) # Nexus Hall H1: a statue per player, plaque, rank pedestal, trophy shelf
   V=A; N=6; export NOFIX=1 OUTPFX=h1-; OWN=Zq9xNoAcct7; HV=nxile:haven
   ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
