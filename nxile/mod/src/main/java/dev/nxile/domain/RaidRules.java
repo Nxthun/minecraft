@@ -56,6 +56,12 @@ public final class RaidRules {
 
     // ---- the raid record ------------------------------------------------------------------------------------------
 
+    /** A player's raid record (raids, extractions, kills, deaths, defender kills), for the Nexus Hall plaque. */
+    public static int[] record(MinecraftServer s, UUID u) {
+        int[] r = Record.get(s).rows.get(u);
+        return r == null ? new int[5] : r.clone();
+    }
+
     static final class Record extends SavedData {
         /** uuid → raids, extractions, kills, deaths, defender kills. */
         final Map<UUID, int[]> rows = new HashMap<>();
@@ -149,17 +155,21 @@ public final class RaidRules {
     /** Trophies waiting for the death's loot: victim → head and the server tick of the death. */
     static final Map<UUID, ItemStack> TROPHIES = new HashMap<>();
     static final Map<UUID, Integer> TROPHY_TICK = new HashMap<>();
+    /** victim → the killer's uuid and name, for the killer's trophy shelf in the Nexus Hall. */
+    static final Map<UUID, ServerPlayer> TROPHY_BY = new HashMap<>();
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent ev) {
         if (!(ev.getEntity() instanceof ServerPlayer p) || ev.isCanceled()) return;
         ItemStack head = TROPHIES.remove(p.getUUID());
         Integer at = TROPHY_TICK.remove(p.getUUID());
+        ServerPlayer by = TROPHY_BY.remove(p.getUUID());
         if (head == null || at == null || at != p.getServer().getTickCount()) return;   // from a death that was cancelled
         ItemEntity it = new ItemEntity(p.serverLevel(), p.getX(), p.getY() + 0.5, p.getZ(), head);
         it.setDefaultPickUpDelay();
         p.serverLevel().addFreshEntity(it);
         Nxile.LOG.info("[raid] trophy dropped: {}", head.getHoverName().getString());
+        if (by != null) dev.nxile.haven.Hall.trophy(p.getServer(), by.getUUID(), by.getGameProfile().getName(), p.getGameProfile());
     }
 
     static void trophy(ServerPlayer victim, ServerPlayer killer, String dom) {
@@ -173,6 +183,7 @@ public final class RaidRules {
                 Component.literal("Breach of " + dom + "'s Domain, " + day).withStyle(st -> st.withItalic(false).withColor(0xB8BAC6)))));
         TROPHIES.put(victim.getUUID(), head);
         TROPHY_TICK.put(victim.getUUID(), victim.getServer().getTickCount());
+        TROPHY_BY.put(victim.getUUID(), killer);
         Nxile.LOG.info("[raid] trophy: {}'s head, taken by {}", victim.getGameProfile().getName(), killer.getGameProfile().getName());
     }
 
