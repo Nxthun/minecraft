@@ -189,6 +189,7 @@ public final class Raids {
         Breaches.Data.get(s).setDirty();
         Raid r = new Raid(name, Math.min(now + INSIDE, x.ends), p.level().dimension(), p.position());
         ACTIVE.put(p.getUUID(), r);
+        RaidRules.passFor(s(p), p.getUUID(), true);
         RaidRules.entered(p);
         net.minecraft.nbt.CompoundTag back = new net.minecraft.nbt.CompoundTag();
         back.putString("dim", r.fromDim.location().toString()); back.putDouble("x", r.from.x); back.putDouble("y", r.from.y); back.putDouble("z", r.from.z);
@@ -244,8 +245,12 @@ public final class Raids {
 
     static final String BACK = "nxile_raid_back";
 
+    static MinecraftServer s(ServerPlayer p) { return p.getServer(); }
+
     static void extract(ServerPlayer p, Raid r, String why) {
         ACTIVE.remove(p.getUUID());
+        RaidRules.passFor(s(p), p.getUUID(), false);
+        if (dev.nxile.rift.Rifts.inRift(p)) dev.nxile.rift.Rifts.leave(p, why);   // out of the rift room first (its own cleanup)
         p.getPersistentData().remove(BACK);
         MinecraftServer s = p.getServer();
         ServerLevel back = s.getLevel(r.fromDim);
@@ -276,8 +281,12 @@ public final class Raids {
         if (!(ev.getEntity() instanceof ServerPlayer p) || raiding(p) || !p.getPersistentData().contains(BACK)) return;
         net.minecraft.nbt.CompoundTag b = p.getPersistentData().getCompound(BACK);
         p.getPersistentData().remove(BACK);
-        if (!p.level().dimension().equals(Domains.key(b.getString("domain")))) return;
-        RaidRules.penalise(p, b);   // away past the crash grace: what they carried stays where they logged out
+        // logged out stealing a Rift: no longer a raider, so the Rift can't send them back into that Domain; the penalty
+        // drops at the Rift's door there (RaidRules.loggedOut), then they leave the room and go back where they came from
+        boolean rift = dev.nxile.rift.Rifts.inRift(p) && b.getBoolean("rift");
+        if (!rift && !p.level().dimension().equals(Domains.key(b.getString("domain")))) return;
+        RaidRules.penalise(p, b);
+        if (rift) dev.nxile.rift.Rifts.leave(p, null);   // away past the crash grace: what they carried stays where they logged out
         ResourceKey<Level> dim = ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(b.getString("dim")));
         Raid r = new Raid(b.getString("domain"), 0, dim, new Vec3(b.getDouble("x"), b.getDouble("y"), b.getDouble("z")));
         extract(p, r, "Your raid ended when you left the game.");
@@ -289,6 +298,7 @@ public final class Raids {
     public static void onTick(ServerTickEvent.Post ev) {
         MinecraftServer s = ev.getServer();
         int t = s.getTickCount();
+        if (t % 10 == 0) RaidRules.passes(s, ACTIVE.keySet());   // claims don't stop raiders (OPAC full pass while raiding)
         if (t % 10 == 0 && !ACTIVE.isEmpty()) {
             long now = System.currentTimeMillis();
             for (var en : List.copyOf(ACTIVE.entrySet())) {
@@ -297,9 +307,11 @@ public final class Raids {
                 if (p == null) { ACTIVE.remove(en.getKey()); continue; }
                 Breaches.Dom x = Breaches.Data.get(s).doms.get(r.name);
                 if (x == null || !x.open(now)) { extract(p, r, "The Breach closed."); continue; }
-                if (!p.level().dimension().equals(Domains.key(r.name))) { ACTIVE.remove(en.getKey()); continue; }   // died and respawned elsewhere
+                boolean inRift = dev.nxile.rift.Rifts.inRift(p);   // stealing one of this Domain's Rifts: the clock keeps running
+                if (!inRift && !p.level().dimension().equals(Domains.key(r.name))) { ACTIVE.remove(en.getKey()); continue; }   // died and respawned elsewhere
                 if (now >= r.deadline) { extract(p, r, "Your time ran out."); continue; }
                 if (now >= r.deadline - GLOW) p.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false, false));
+                if (inRift) continue;
                 int[] z = Breaches.zoneOf(s, r.name, x);
                 double dx = p.getX() - (z[0] + 0.5), dz = p.getZ() - (z[1] + 0.5);
                 int lim = z[2] - 2;
@@ -363,6 +375,11 @@ public final class Raids {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onTravel(EntityTravelToDimensionEvent ev) {
         if (!(ev.getEntity() instanceof ServerPlayer p) || !raiding(p) || MOVING.contains(p.getUUID())) return;
+        ResourceKey<Level> here = p.level().dimension(), to = ev.getDimension(), dom = Domains.key(ACTIVE.get(p.getUUID()).name);
+        if ((here.equals(dom) && to.equals(dev.nxile.rift.Rifts.DIM)) || (here.equals(dev.nxile.rift.Rifts.DIM) && to.equals(dom))) {
+            Nxile.LOG.info("[raid] {} {} a Rift of {}", p.getGameProfile().getName(), here.equals(dom) ? "enters" : "comes back from", dom.location());
+            return;   // raiders may steal this Domain's Rifts
+        }
         ev.setCanceled(true);
         refuse(p, "You are raiding. Leave through the anchor: crouch beside it for 3 seconds. (travel to " + ev.getDimension().location() + ")");
     }
@@ -371,6 +388,7 @@ public final class Raids {
     public static void onDeath(LivingDeathEvent ev) {
         if (ev.getEntity() instanceof ServerPlayer p && ACTIVE.remove(p.getUUID()) != null) {
             p.getPersistentData().remove(BACK);
+            RaidRules.passFor(s(p), p.getUUID(), false);
             Nxile.LOG.info("[raid] {} died raiding", p.getGameProfile().getName());
         }
     }
@@ -379,7 +397,7 @@ public final class Raids {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent ev) {
         Raid r = ACTIVE.remove(ev.getEntity().getUUID());
         if (r == null) return;
-        if (ev.getEntity() instanceof ServerPlayer p) RaidRules.loggedOut(p, r.name);
+        if (ev.getEntity() instanceof ServerPlayer p) { RaidRules.loggedOut(p, r.name); RaidRules.passFor(s(p), p.getUUID(), false); }
         Nxile.LOG.info("[raid] {} logged out raiding (the raid ends)", ev.getEntity().getName().getString());
     }
 
