@@ -90,6 +90,7 @@ public final class DomainAccess {
         if (e == null || e.owner == null || e.owner.equals(p.getUUID()) || exempt(p)) return Domains.GUEST_CONTAINERS;
         long now = System.currentTimeMillis();
         int best = Domains.key(e.name).equals(PASS.get(p.getUUID())) ? Domains.GUEST_VISIT : -1;
+        if (Raids.raiding(p, e.name)) return Domains.GUEST_CONTAINERS;   // raiders may break, place and open anything (B3: claims)
         Domains.Guest t = e.guests.get(p.getUUID()), i = e.invites.get(p.getUUID());
         if (t != null && t.valid(now)) best = Math.max(best, t.level());
         if (i != null && i.valid(now)) best = Math.max(best, i.level());

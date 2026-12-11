@@ -569,6 +569,91 @@ b1orphan) # B1: Breach state of a Domain that no longer exists must be forgotten
   { echo "  zone retry lines in 60 s: $(tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -ac 'zone pregen .* not started')";
     grep -a "forgot the Breach state" $SRV/logs/latest.log | cut -c60-200 | sed 's/^/  log: /'; } | tee $F
   down; log "=== b1orphan finished";;
+b2) # Breaches B2: the client is the raider into the offline owner's Domain
+  V=A; N=6; export NOFIX=1 OUTPFX=b2-; OWN=Zq9xNoAcct7
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  BOB=nxile:domain/$(ou $OWN)
+  up A 6 || exit $?
+  F=$OUT/b2.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  W(){ for i in $(seq 1 ${3:-30}); do sleep 2; tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -aq "$2" && return 0; done; return 1; }
+  pos(){ R "data get entity $P Pos" | grep -o "\[.*\]" | head -1; }
+  dimof(){ R "execute as $P run data get entity @s Dimension" | grep -o '"[^"]*"' | tail -1; }
+  openb(){ L=$(M); R "nxile breach close $OWN" "nxile breach test $OWN played" "nxile breach test $OWN nocooldown" "nxile breach open $OWN" >/dev/null
+    W $L "portal for $P at" 40; PL=$(tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -a "portal for $P at" | tail -1 | sed 's/.*portal for [^ ]* at //'); read PD PX PY PZ <<< "$PL"
+    AL=$(tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -a "anchor marker at" | tail -1 | sed 's/.*anchor marker at //'); read AX AY AZ <<< "$AL"; }   # the pad's surface
+  face(){ R "execute in $PD run fill $(( PX - 1 )) $PY $(( PZ - 3 )) $(( PX + 1 )) $(( PY + 2 )) $(( PZ - 1 )) minecraft:air" "execute in $PD run tp $P $(python3 -c "print($PX+0.5, $PY, $PZ-1.5)") 0 15" >/dev/null; sleep 3; }   # 3 blocks north of the portal, looking at it
+  rc(){ CL click 640 360 --no-move --button right >/dev/null; sleep 3; }
+  R "deop $P" "nxile domain enable" "nxile rift auto off" "difficulty peaceful" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-b2.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-b2.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-b2.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1; R "gamemode survival $P" "execute in nxile:domain/$(ou $P) run spreadplayers -50000 -50000 0 8 false $P" >/dev/null; sleep 5   # start in their own Domain
+    t "1 Breach opens → a portal near the raider, anchor 150-400 from the Domain spawn (100000 0)"
+    openb; echo "  portal: $PD $PX $PY $PZ; anchor: $AX $AY $AZ; anchor distance: $(python3 -c "import math;print(round(math.hypot($AX-100000,$AZ-0)))")" | tee -a $F
+    face; CL screenshot $OUT/b2-portal.png >/dev/null
+    t "2 right-click during prep → expect 'opens in'"; L=$(M); rc; g $L "refused\|entered" 3
+    t "3 prep skipped, right-click → expect entered, in $BOB within 32 of the anchor"
+    R "nxile breach test $OWN skipprep" >/dev/null; L=$(M); rc; g $L "refused\|entered" 3; sleep 2
+    echo "  now in $(dimof) at $(pos)" | tee -a $F; CL screenshot $OUT/b2-inside.png >/dev/null
+    t "4 /hub and a cross-dimension tp while raiding → expect both refused, still in $BOB"
+    L=$(M); R "execute as $P run hub" "execute in minecraft:the_nether run tp $P 0 100 0" >/dev/null; sleep 2; g $L "refused" 3; echo "  in $(dimof)" | tee -a $F
+    t "5 tp 300 blocks east of the anchor → expect 'put back inside the zone', x within 256 of the anchor"
+    L=$(M); R "execute in $BOB run tp $P $(( AX + 300 )) 150 $AZ" >/dev/null; sleep 3; g $L "put back" 2; echo "  at $(pos) (anchor x $AX)" | tee -a $F
+    t "6 stand at the anchor and crouch 5 s → expect 'left through the anchor', back in $PD"
+    R "execute in $BOB run tp $P $(( AX + 1 )) $AY $(( AZ + 1 ))" >/dev/null; sleep 3; L=$(M); CL key Shift_L --hold 6 >/dev/null; sleep 2; g $L "left \|anchor" 4; CL screenshot $OUT/b2-anchor.png >/dev/null
+    if [ "$(dimof)" = "\"$BOB\"" ]; then echo "  the client's held Shift did not reach the server: crouch set server-side" | tee -a $F
+      L=$(M); R "nxile breach crouch $P true" >/dev/null; sleep 5; R "nxile breach crouch $P false" >/dev/null; g $L "left \|crouching" 3; fi; echo "  in $(dimof) at $(pos)" | tee -a $F
+    t "7 right-click the same portal again → expect 'One entry each'"; face; L=$(M); rc; g $L "refused\|entered" 2
+    t "8 a new Breach: enter, 5 min 30 s left → glowing; 2 s left → 'time ran out'"
+    openb; R "nxile breach test $OWN skipprep" >/dev/null; face; L=$(M); rc; g $L "refused\|entered" 2
+    R "nxile breach raidtime $P 290" >/dev/null; sleep 3; echo "  glowing: $(R "data get entity $P active_effects" | grep -c glowing)" | tee -a $F
+    L=$(M); R "nxile breach raidtime $P 2" >/dev/null; sleep 5; g $L "left " 2
+    t "9 a third Breach: enter, then the Breach closes → expect extracted and the portal entities gone"
+    openb; R "nxile breach test $OWN skipprep" >/dev/null; face; L=$(M); rc; g $L "entered" 1
+    L=$(M); R "nxile breach close $OWN" >/dev/null; sleep 4; g $L "left \|Breach closed" 3
+    echo "  breach entities left near the portal: $(R "execute in $PD if entity @e[tag=nxile_breach,x=$PX,y=$PY,z=$PZ,distance=..8]" | tr -d '\n' | cut -c1-80)" | tee -a $F
+    R "gamemode survival $P" >/dev/null; CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  R "nxile breach close $OWN" "chunky cancel" "difficulty normal" >/dev/null 2>&1
+  down; log "=== b2 finished";;
+b2fix) # B2 review fixes, once per jar (TAG): (2) an old Breach's portal must not let anyone in; (3) deleting a Domain
+  # sends its raiders back; (7) a raider who logs out comes back where they entered from
+  V=A; N=6; export NOFIX=1 OUTPFX=b2-; OWN=B2Own${TAG:-x}; DEL=B2Del${TAG:-x}   # spawns on land (P4 scout picks): OX OZ, DX DZ
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  up A 6 || exit $?
+  F=$OUT/b2fix-${TAG:-x}.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  W(){ for i in $(seq 1 ${3:-30}); do sleep 2; tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -aq "$2" && return 0; done; return 1; }
+  pos(){ R "data get entity $P Pos" | grep -o "\[.*\]" | head -1; }
+  dimof(){ R "execute as $P run data get entity @s Dimension" | grep -o '"[^"]*"' | tail -1; }
+  openb(){ L=$(M); R "nxile breach close $1" "nxile breach test $1 played" "nxile breach test $1 nocooldown" "nxile breach open $1" >/dev/null
+    W $L "portal for $P at" 40; PL=$(tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -a "portal for $P at" | tail -1 | sed 's/.*portal for [^ ]* at //'); read PD PX PY PZ <<< "$PL"; }
+  face(){ R "execute in $PD run fill $(( PX - 1 )) $PY $(( PZ - 3 )) $(( PX + 1 )) $(( PY + 2 )) $(( PZ - 1 )) minecraft:air" "execute in $PD run tp $P $(python3 -c "print($PX+0.5, $PY, $PZ-1.5)") 0 15" >/dev/null; sleep 4; }
+  rc(){ CL click 640 360 --no-move --button right >/dev/null; sleep 3; }
+  R "deop $P" "nxile domain enable" "nxile rift auto off" "difficulty peaceful" >/dev/null
+  R "nxile domain assign $OWN $OX $OZ" "nxile domain assign $DEL $DX $DZ" | sed 's/^/  /' | tee -a $F
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-b2fix.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-b2fix.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-b2fix.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1; R "gamemode survival $P" "execute in nxile:domain/$(ou $P) run spreadplayers -50000 -50000 0 8 false $P" >/dev/null; sleep 5   # start in their own Domain
+    t "2 portal of Breach A, raider walks 3000 away (portal unloads), A closes, Breach B opens; right-click A's old portal → expect refused 'closed' (before: entered)"
+    openb $OWN; OD=$PD; OX=$PX; OY=$PY; OZ=$PZ; echo "  old portal $OD $OX $OY $OZ" | tee -a $F
+    R "execute in $OD run tp $P $(( OX + 3000 )) 200 $OZ" >/dev/null; sleep 20
+    R "nxile breach close $OWN" >/dev/null; sleep 3; openb $OWN; R "nxile breach test $OWN skipprep" >/dev/null
+    PD=$OD; PX=$OX; PY=$OY; PZ=$OZ; face; L=$(M); rc; g $L "refused\|entered" 2; echo "  in $(dimof)" | tee -a $F
+    R "nxile breach close $OWN" >/dev/null; sleep 4
+    t "3 a raider inside $DEL's Domain when it is deleted → expect sent back out (before: kept inside)"
+    openb $DEL; R "nxile breach test $DEL skipprep" >/dev/null; face; L=$(M); rc; g $L "entered" 1
+    L=$(M); R "nxile domain delete $DEL confirm" >/dev/null; sleep 15; g $L "left \|refused\|deleted" 4; echo "  in $(dimof) at $(pos)" | tee -a $F
+    t "7 a raider logs out inside and back in → expect back at the portal they used (before: elsewhere, e.g. the Nexus)"
+    openb $OWN; R "nxile breach test $OWN skipprep" >/dev/null; face; echo "  entered from $PD $PX $(( PZ - 3 ))" | tee -a $F; L=$(M); rc; g $L "entered" 1
+    CL stop >/dev/null 2>&1; sleep 10
+    if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G >> $OUT/client-b2fix.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-b2fix.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-b2fix.txt 2>&1; then
+      sleep 20; g $L "left \|logged out\|evict" 4; echo "  after relog in $(dimof) at $(pos)" | tee -a $F
+    fi
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  R "nxile breach close $OWN" "chunky cancel" "difficulty normal" >/dev/null 2>&1
+  down; log "=== b2fix finished";;
 scoutshots) # P4: an in-game look at each top scout pick (overworld = same terrain as a Domain there); PICKS="label:x:z ..."
   V=A; N=6; export NOFIX=1 OUTPFX=p4-
   up A 6 || exit $?
