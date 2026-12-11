@@ -726,6 +726,67 @@ b5) # Breaches B5: dormant Domains, late portals (after a Rift, after login)
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   R "nxile breach close $OWN" "nxile breach test $OWN back" "difficulty normal" >/dev/null 2>&1
   down; log "=== b5 finished";;
+b6) # Breaches B6: combat-log body (Foolproof 12)
+  V=A; N=6; export NOFIX=1 OUTPFX=b6-
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  MINE=nxile:domain/$(ou $P)
+  up A 6 || exit $?
+  F=$OUT/b6.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  cnt(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -ac "$2"; }
+  bodies(){ R "execute in $MINE if entity @e[type=minecraft:zombie,tag=nxile_body]" | tr -d '\n'; }
+  join(){ CL launch --name $P --server 127.0.0.1:25941 --xmx 6G >> $OUT/client-b6.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-b6.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-b6.txt 2>&1; }
+  place(){ R "gamemode survival $P" "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 4; }
+  R "deop $P" "nxile domain enable" "nxile rift auto off" "difficulty easy" "execute in $MINE run forceload add -50016 -50016 -49984 -49984" >/dev/null
+  if join; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1; place
+    if [ "${B6PART:-all}" = all ]; then
+    t "A $P quits without a PvP tag → expect no body"
+    L=$(M); CL stop >/dev/null 2>&1; sleep 6; echo "  body lines: $(cnt $L "combatlog\] .*body up") (expect 0); zombies tagged: $(bodies)" | tee -a $F
+    join; sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1; place
+    t "B tagged, quits → expect a body for 30 s; a non-player hit does nothing; then it goes; relog → no death (before: no body)"
+    R "nxile combatlog tag $P" >/dev/null; L=$(M); CL stop >/dev/null 2>&1; sleep 5
+    g $L "combatlog" 3; echo "  zombies tagged: $(bodies)" | tee -a $F
+    R "nxile combatlog testmobhit $P" >/dev/null; sleep 1; g $L "non-player hit" 1
+    echo "  status: $(R "nxile combatlog status" | tr -d '\n' | cut -c1-160)" | tee -a $F
+    sleep 32; g $L "removed" 1; echo "  zombies tagged after 37 s: $(bodies)" | tee -a $F
+    L=$(M); join; sleep 20; CL wait-ready --settle 5 >/dev/null 2>&1; echo "  deaths on login: $(cnt $L "dies on login") (expect 0)" | tee -a $F
+    place
+    t "C tagged, the connection times out (testcrash) → expect no body yet (2 min grace); back in time → nothing"
+    R "nxile combatlog tag $P" "nxile combatlog testcrash $P" >/dev/null; L=$(M); CL stop >/dev/null 2>&1; sleep 5
+    g $L "combatlog" 2; echo "  zombies tagged: $(bodies) (expect none)" | tee -a $F
+    echo "  status: $(R "nxile combatlog status" | tr -d '\n' | cut -c1-160)" | tee -a $F
+    T0=$(date +%s); join; sleep 10; echo "  back after $(( $(date +%s) - T0 )) s" | tee -a $F; g $L "removed\|body up" 2
+    CL wait-ready --settle 5 >/dev/null 2>&1; place
+    t "D tagged, quits; a player kills the body → expect death on the next login, with a message (before: nothing)"
+    R "nxile combatlog tag $P" >/dev/null; L=$(M); CL stop >/dev/null 2>&1; sleep 5
+    R "nxile combatlog testkill $P" >/dev/null; sleep 1; g $L "test kill\|killed by" 2; echo "  zombies tagged: $(bodies)" | tee -a $F
+    L=$(M); join; sleep 25; CL wait-ready --settle 5 >/dev/null 2>&1
+    g $L "dies on login" 1; echo "  deaths on login: $(cnt $L "dies on login") (expect 1)" | tee -a $F
+    grep -a "\[CHAT\].*body\|\[CHAT\].*was killed\|\[CHAT\].*died" $D/lclient/game/logs/latest.log | tail -2 | cut -d']' -f4- | cut -c1-200 | sed 's/^/  chat: /' | tee -a $F
+    CL stop >/dev/null 2>&1; join; sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    fi
+    place; R "execute as $P run respawn" >/dev/null 2>&1
+    t "E body killed, and the login lands in the Haven (testhaven, as a revoked guest pass does) → expect the death anyway (before the fix: alive, record lost)"
+    R "nxile combatlog tag $P" >/dev/null; L=$(M); CL stop >/dev/null 2>&1; sleep 5
+    R "nxile combatlog testkill $P" "nxile combatlog testhaven $P" >/dev/null; sleep 1
+    L=$(M); join; sleep 25; CL wait-ready --settle 5 >/dev/null 2>&1
+    g $L "dies on login" 3; echo "  killed records left: $(R "nxile combatlog status" | tr -d '\n' | grep -o "killed: .*")" | tee -a $F
+    echo "  $P dimension: $(R "execute as $P run data get entity @s Dimension" | grep -o '"[^"]*"' | tail -1); health: $(R "execute as $P run data get entity @s Health" | grep -o '[0-9.]*f' | tail -1)" | tee -a $F
+    CL stop >/dev/null 2>&1; join; sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1; place
+    t "F the look: a body 3 blocks in front of $P (screenshot b6-body.png)"
+    R "time set noon" "tp $P -50000 70 -50000 0 10" >/dev/null; sleep 3; R "execute in $MINE run spreadplayers -50000 -50000 0 1 false $P" "execute as $P at @s run tp @s ~ ~ ~ 0 15" >/dev/null; sleep 3
+    R "nxile combatlog testbody $P" >/dev/null; sleep 4; CL screenshot $OUT/b6-body.png >/dev/null; echo "  shot: $(ls $OUT/b6-body.png 2>/dev/null)" | tee -a $F
+    t "G timed out with nobody near (no forceload): the body spawns into an unloaded chunk; after its 30 s, load the chunk → expect no body left (before the fix: it stays for good)"
+    R "execute in $MINE run forceload remove -50016 -50016 -49984 -49984" "nxile combatlog tag $P" "nxile combatlog testcrash $P" >/dev/null; L=$(M); CL stop >/dev/null 2>&1
+    sleep 160; g $L "body up\|removed\|could not" 3
+    R "execute in $MINE run forceload add -50016 -50016 -49984 -49984" >/dev/null; sleep 8
+    echo "  zombies tagged after loading the chunk: $(bodies) (expect none)" | tee -a $F
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  R "execute in $MINE run forceload remove -50016 -50016 -49984 -49984" "difficulty normal" >/dev/null 2>&1
+  down; log "=== b6 finished";;
 h1) # Nexus Hall H1: a statue per player, plaque, rank pedestal, trophy shelf
   V=A; N=6; export NOFIX=1 OUTPFX=h1-; OWN=Zq9xNoAcct7; HV=nxile:haven
   ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
