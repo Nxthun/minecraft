@@ -189,6 +189,7 @@ public final class Raids {
         Breaches.Data.get(s).setDirty();
         Raid r = new Raid(name, Math.min(now + INSIDE, x.ends), p.level().dimension(), p.position());
         ACTIVE.put(p.getUUID(), r);
+        RaidRules.entered(p);
         net.minecraft.nbt.CompoundTag back = new net.minecraft.nbt.CompoundTag();
         back.putString("dim", r.fromDim.location().toString()); back.putDouble("x", r.from.x); back.putDouble("y", r.from.y); back.putDouble("z", r.from.z);
         back.putString("domain", name);
@@ -255,6 +256,7 @@ public final class Raids {
         p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 4, false, false, true));
         Chat.send(p, Chat.Ch.BREACH, why + " You are out, with everything you carried.");
         Nxile.LOG.info("[raid] {} left {} ({})", p.getGameProfile().getName(), r.name, why);
+        RaidRules.extracted(p, r.name, why);
     }
 
     /** The raider's own Domain spawn (or the Nexus when they have none). */
@@ -275,6 +277,7 @@ public final class Raids {
         net.minecraft.nbt.CompoundTag b = p.getPersistentData().getCompound(BACK);
         p.getPersistentData().remove(BACK);
         if (!p.level().dimension().equals(Domains.key(b.getString("domain")))) return;
+        RaidRules.penalise(p, b);   // away past the crash grace: what they carried stays where they logged out
         ResourceKey<Level> dim = ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(b.getString("dim")));
         Raid r = new Raid(b.getString("domain"), 0, dim, new Vec3(b.getDouble("x"), b.getDouble("y"), b.getDouble("z")));
         extract(p, r, "Your raid ended when you left the game.");
@@ -297,17 +300,19 @@ public final class Raids {
                 if (!p.level().dimension().equals(Domains.key(r.name))) { ACTIVE.remove(en.getKey()); continue; }   // died and respawned elsewhere
                 if (now >= r.deadline) { extract(p, r, "Your time ran out."); continue; }
                 if (now >= r.deadline - GLOW) p.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false, false));
-                double dx = p.getX() - (x.ax + 0.5), dz = p.getZ() - (x.az + 0.5);
-                int lim = Breaches.ZONE_RADIUS - 2;
-                if (Math.abs(dx) > Breaches.ZONE_RADIUS || Math.abs(dz) > Breaches.ZONE_RADIUS) {   // confined to the zone: back to its edge
-                    double nx = x.ax + 0.5 + Math.max(-lim, Math.min(lim, dx)), nz = x.az + 0.5 + Math.max(-lim, Math.min(lim, dz));
+                int[] z = Breaches.zoneOf(s, r.name, x);
+                double dx = p.getX() - (z[0] + 0.5), dz = p.getZ() - (z[1] + 0.5);
+                int lim = z[2] - 2;
+                if (Math.abs(dx) > z[2] || Math.abs(dz) > z[2]) {   // confined to the zone: back to its edge
+                    double nx = z[0] + 0.5 + Math.max(-lim, Math.min(lim, dx)), nz = z[1] + 0.5 + Math.max(-lim, Math.min(lim, dz));
                     ServerLevel l = p.serverLevel();
                     int y = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(nx), (int) Math.floor(nz));
                     move(p, l, new Vec3(nx, Math.max(y, p.getY() < y ? y : p.getY()), nz));
-                    Chat.warn(p, "The Breach ends here. Raiders stay within 256 blocks of the anchor.");
+                    Chat.warn(p, "The Breach ends here. Raiders stay inside the Breach zone around this Domain's base.");
                     Nxile.LOG.info("[raid] {} put back inside the zone of {}", p.getGameProfile().getName(), r.name);
                 }
-                boolean atAnchor = Math.abs(dx) <= 3 && Math.abs(dz) <= 3 && Math.abs(p.getY() - x.ay) <= 4;
+                double ax = p.getX() - (x.ax + 0.5), az = p.getZ() - (x.az + 0.5);   // from the anchor, not the zone centre
+                boolean atAnchor = Math.abs(ax) <= 3 && Math.abs(az) <= 3 && Math.abs(p.getY() - x.ay) <= 4;
                 boolean down = p.isShiftKeyDown() || p.isCrouching();
                 if (atAnchor != r.atAnchor) {
                     r.atAnchor = atAnchor;
@@ -372,7 +377,10 @@ public final class Raids {
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent ev) {
-        if (ACTIVE.remove(ev.getEntity().getUUID()) != null) Nxile.LOG.info("[raid] {} logged out raiding (the raid ends)", ev.getEntity().getName().getString());
+        Raid r = ACTIVE.remove(ev.getEntity().getUUID());
+        if (r == null) return;
+        if (ev.getEntity() instanceof ServerPlayer p) RaidRules.loggedOut(p, r.name);
+        Nxile.LOG.info("[raid] {} logged out raiding (the raid ends)", ev.getEntity().getName().getString());
     }
 
     /** A portal or anchor of a Breach that is no longer open goes when its chunk loads. */

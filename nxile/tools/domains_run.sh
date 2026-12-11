@@ -616,6 +616,71 @@ b2) # Breaches B2: the client is the raider into the offline owner's Domain
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   R "nxile breach close $OWN" "chunky cancel" "difficulty normal" >/dev/null 2>&1
   down; log "=== b2 finished";;
+b3a) # Breaches B3a: deaths, bounty, kill feed, raid record, spawn bubble, logout penalty, zone holds the base
+  V=A; N=6; export NOFIX=1 OUTPFX=b3a-; OWN=Zq9xNoAcct7
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  BOB=nxile:domain/$(ou $OWN); MINE=nxile:domain/$(ou $P)
+  up A 6 || exit $?
+  F=$OUT/b3a.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  W(){ for i in $(seq 1 ${3:-30}); do sleep 2; tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -aq "$2" && return 0; done; return 1; }
+  pos(){ R "data get entity $P Pos" | grep -o "\[.*\]" | head -1; }
+  dimof(){ R "execute as $P run data get entity @s Dimension" | grep -o '"[^"]*"' | tail -1; }
+  cnt(){ local n; n=$(R "clear $P $1 0" | grep -o "Found [0-9]*" | grep -o "[0-9]*"); echo ${n:-0}; }   # how many of item $1 the player holds
+  wal(){ R "nxile wallet $P" | tr -d '\n' | cut -c1-80; }
+  openb(){ L=$(M); R "nxile breach close $OWN" "nxile breach test $OWN played" "nxile breach test $OWN nocooldown" "nxile breach open $OWN" >/dev/null
+    W $L "portal for $P at" 40; PL=$(tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -a "portal for $P at" | tail -1 | sed 's/.*portal for [^ ]* at //'); read PD PX PY PZ <<< "$PL"
+    AL=$(tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -a "anchor marker at" | tail -1 | sed 's/.*anchor marker at //'); read AX AY AZ <<< "$AL"; }
+  face(){ R "execute in $PD run fill $(( PX - 1 )) $PY $(( PZ - 3 )) $(( PX + 1 )) $(( PY + 2 )) $(( PZ - 1 )) minecraft:air" "execute in $PD run tp $P $(python3 -c "print($PX+0.5, $PY, $PZ-1.5)") 0 15" >/dev/null; sleep 3; }
+  rc(){ CL click 640 360 --no-move --button right >/dev/null; sleep 3; }
+  enter(){ openb; R "nxile breach test $OWN skipprep" >/dev/null; face; L=$(M); rc; g $L "refused\|entered" 2; }
+  R "deop $P" "nxile domain enable" "nxile rift auto off" "difficulty peaceful" "gamerule doImmediateRespawn true" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-b3a.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-b3a.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-b3a.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1; R "gamemode survival $P" "execute in $MINE run spreadplayers -50000 -50000 0 8 false $P" >/dev/null; sleep 5
+    t "1 enter a Breach → arrival resistance; the zone holds the base: at the Domain spawn (100000 0) → expect not put back"
+    enter; echo "  resistance on arrival: $(R "data get entity $P active_effects" | grep -c resistance)" | tee -a $F
+    echo "  anchor $AX $AZ, distance $(python3 -c "import math;print(round(math.hypot($AX-100000,$AZ)))")" | tee -a $F
+    R "execute in $BOB run tp $P 100005.5 90 0.5" >/dev/null; sleep 4   # load the spawn chunks before filling
+    R "execute in $BOB run fill 99997 62 -3 100003 62 3 minecraft:stone" "execute in $BOB run fill 99997 63 -3 100003 66 3 minecraft:air" \
+      "execute in $BOB run fill 100008 62 -1 100012 62 4 minecraft:stone" "execute in $BOB run fill 100008 63 -1 100012 66 4 minecraft:air" >/dev/null
+    L=$(M); R "execute in $BOB run tp $P 100000.5 63 2.5 180 45" "execute in $BOB run setblock 100000 62 0 minecraft:dirt" >/dev/null; sleep 3; g $L "put back" 1; echo "  at $(pos)" | tee -a $F
+    t "2 spawn bubble: place dirt and break stone at the spawn → expect refused; 10 blocks out → placed"
+    R "clear $P" "give $P minecraft:dirt 4" >/dev/null; sleep 1; L=$(M); rc; CL click 640 360 --no-move --hold 3 >/dev/null; sleep 2; g $L "protected" 2
+    echo "  at spawn: block above $(R "execute in $BOB if block 100000 63 0 minecraft:dirt" | tr -d '\n'), floor dirt $(R "execute in $BOB if block 100000 62 0 minecraft:dirt" | tr -d '\n') (break: the rig's held click may not register)" | tee -a $F
+    R "clear $P" "give $P minecraft:lava_bucket 1" >/dev/null; sleep 1; L=$(M); rc; g $L "protected" 1
+    echo "  lava bucket at spawn: lava placed $(R "execute in $BOB if block 100000 63 0 minecraft:lava" | tr -d '\n') (expect failed)" | tee -a $F
+    R "execute in $BOB run fill 100000 63 0 100000 63 0 minecraft:air" "clear $P" "give $P minecraft:dirt 4" >/dev/null
+    R "execute in $BOB run tp $P 100010.5 63 2.5 180 45" >/dev/null; sleep 3; rc
+    echo "  10 out: dirt placed $(R "execute in $BOB if block 100010 63 0 minecraft:dirt" | tr -d '\n')" | tee -a $F
+    t "3 the owner kills the raider → expect the raider's items dropped at the death spot, the Hunter's Blade kept, feed line, defender bounty, raid over"
+    R "clear $P" "give $P minecraft:diamond 5" "give $P minecraft:iron_sword 1" "nxile blade $P" >/dev/null; sleep 1; DP=$(pos); echo "  death spot $DP" | tee -a $F
+    R "execute in $BOB run forceload add 100010 2" >/dev/null; L=$(M); R "nxile breach testkill $P $OWN" >/dev/null; sleep 4; g $L "\[raid\]\|raid-feed" 5
+    echo "  dropped items near the death spot: $(R "execute in $BOB if entity @e[type=item,x=100010,y=63,z=2,distance=..8]" | tr -d '\n'); diamonds on the ground: $(R "execute in $BOB as @e[type=item,x=100010,y=63,z=2,distance=..8] run data get entity @s Item.id" | grep -c diamond); diamonds still carried: $(cnt minecraft:diamond); blades carried: $(R "data get entity $P Inventory" | grep -o nxile_evolving | wc -l) (expect 1); now in $(dimof)" | tee -a $F
+    R "execute in $BOB run forceload remove 100010 2" >/dev/null
+    R "nxile raids $P" >/dev/null; t "4 extract through the anchor → expect Shards bounty (+32 spurs) and a feed line"
+    R "execute in $MINE run spreadplayers -50000 -50000 0 8 false $P" >/dev/null; sleep 4; W0=$(wal); enter
+    R "execute in $BOB run tp $P $(( AX + 1 )) $AY $(( AZ + 1 ))" >/dev/null; sleep 3; L=$(M); R "nxile breach crouch $P true" >/dev/null; sleep 5; R "nxile breach crouch $P false" >/dev/null; g $L "left \|raid-feed" 3
+    echo "  wallet before: $W0 / after: $(wal)" | tee -a $F
+    t "5 log out mid-raid carrying 3 diamonds, away past the grace (5 s for the test) → expect dropped at the logout spot, feed line, out"
+    R "nxile breach grace 5" >/dev/null; enter; R "give $P minecraft:diamond 3" >/dev/null; sleep 1; echo "  logout at $(pos)" | tee -a $F
+    L=$(M); CL stop >/dev/null 2>&1; sleep 15
+    if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G >> $OUT/client-b3a.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-b3a.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-b3a.txt 2>&1; then
+      sleep 20; CL wait-ready --settle 5 >/dev/null 2>&1; g $L "away\|raid-feed\|left " 4; echo "  after relog in $(dimof); diamonds carried: $(cnt minecraft:diamond)" | tee -a $F
+    fi
+    R "nxile breach grace 120" "nxile breach close $OWN" >/dev/null
+    t "6 the owner dies in their own Breached Domain → expect everything kept and given back at the respawn"
+    R "execute in $MINE run spreadplayers -50000 -50000 0 8 false $P" "nxile breach test $P played" "nxile breach test $P nocooldown" "nxile breach open $P" >/dev/null; sleep 6
+    R "clear $P" "give $P minecraft:gold_ingot 7" >/dev/null; echo "  setup: $(R "item replace entity $P armor.chest with minecraft:iron_chestplate[unbreakable={}]" "item replace entity $P weapon.offhand with minecraft:torch" | tr '\n' ' ' | cut -c1-160)" | tee -a $F
+    sleep 1; echo "  before the death: chest $(R "execute if items entity $P armor.chest minecraft:iron_chestplate" | tr -d '\n'), offhand $(R "execute if items entity $P weapon.offhand minecraft:torch" | tr -d '\n')" | tee -a $F; L=$(M); R "nxile breach testkill $P $OWN" >/dev/null; sleep 5; g $L "\[raid\]\|raid-feed" 4
+    echo "  gold after the respawn: $(cnt minecraft:gold_ingot) (gave 7); chestplate worn again: $(R "execute if items entity $P armor.chest minecraft:iron_chestplate" | tr -d '\n'); torch in the offhand again: $(R "execute if items entity $P weapon.offhand minecraft:torch" | tr -d '\n'); in $(dimof)" | tee -a $F
+    R "nxile breach close $P" >/dev/null
+    t "7 raid record (adds to earlier runs) → expect this run: raids +3, got out +1, deaths +3 (killed, logout, owner death)"
+    L=$(M); R "nxile raids $P" >/dev/null; sleep 1; tail -n +1 $SRV/logs/latest.log | grep -a "DomTest's raid record" | tail -2 | cut -c60-300 | sed 's/^/  log: /' | tee -a $F
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  R "nxile breach close $OWN" "nxile breach close $P" "chunky cancel" "difficulty normal" "gamerule doImmediateRespawn false" >/dev/null 2>&1
+  down; log "=== b3a finished";;
 b2fix) # B2 review fixes, once per jar (TAG): (2) an old Breach's portal must not let anyone in; (3) deleting a Domain
   # sends its raiders back; (7) a raider who logs out comes back where they entered from
   V=A; N=6; export NOFIX=1 OUTPFX=b2-; OWN=B2Own${TAG:-x}; DEL=B2Del${TAG:-x}   # spawns on land (P4 scout picks): OX OZ, DX DZ
