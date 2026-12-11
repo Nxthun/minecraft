@@ -195,7 +195,7 @@ public final class HavenEvents {
 
     @SubscribeEvent
     public static void onPvp(LivingIncomingDamageEvent e) {
-        if (!(e.getEntity() instanceof Player)) return;
+        if (!(e.getEntity() instanceof Player) || dev.nxile.domain.CombatLog.killing(e.getEntity())) return;   // a combat logger's due death
         var dim = e.getEntity().level().dimension();
         if (dim == Haven.DIM && !e.getSource().is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)) e.setCanceled(true);
         else if (dim == FarmRealm.DIM && e.getSource().getEntity() instanceof Player) e.setCanceled(true);

@@ -67,6 +67,9 @@ public final class Travel {
         LAST_PVP.put(attacker.getUUID(), now);
     }
 
+    /** Tags p as in combat now (tests: one client can't hit itself). */
+    public static void tag(ServerPlayer p) { LAST_PVP.put(p.getUUID(), p.getServer().overworld().getGameTime()); }
+
     /** Ticks of combat tag left for p (0 = free). */
     public static long tagLeft(ServerPlayer p) {
         Long t = LAST_PVP.get(p.getUUID());
