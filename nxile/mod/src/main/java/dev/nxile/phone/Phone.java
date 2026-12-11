@@ -54,7 +54,9 @@ public final class Phone {
                     Nxile.LOG.warn("[nxile-phone] {} asked for a command the phone doesn't allow: {}", p.getGameProfile().getName(), cmd);
                     return;
                 }
-                p.getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack(), cmd);
+                dev.nxile.OpLog.SKIP.set(true);   // phone taps run a fixed safe list: not op actions
+                try { p.getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack(), cmd); }
+                finally { dev.nxile.OpLog.SKIP.set(false); }
                 sendBank(p);
                 sendTitles(p);
             }
