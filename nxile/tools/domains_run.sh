@@ -922,6 +922,41 @@ r1) # Public Rifts R1 (round 37, Foolproof 15)
     CL stop >/dev/null 2>&1
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   down; log "=== r1 finished";;
+q1) # Q1 first-join questionnaire (design L372-382, Foolproof Day 1 item 1)
+  V=A; N=6; export NOFIX=1 OUTPFX=q1-
+  STAMP=$(date +%H%M%S); NEW=QnA$STAMP; PRE=QnB$STAMP
+  up A 6 || exit $?
+  F=$OUT/q1.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-330 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  W(){ for i in $(seq 1 ${3:-30}); do sleep 2; tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -aq "$2" && return 0; done; return 1; }
+  chat(){ grep -a "\[CHAT\].*$1" $D/lclient/game/logs/latest.log | tail -${2:-1} | cut -d']' -f4- | cut -c1-260 | sed 's/^/  chat: /' | tee -a $F; }
+  R "nxile domain enable" "nxile rift auto off" >/dev/null
+  t "1 a new player ($NEW) joins with no answers → expect question 1/4 in chat and no Domain yet (before: the Domain is made at once)"
+  L=$(M)
+  if CL launch --name $NEW --server 127.0.0.1:25941 --xmx 6G > $OUT/client-q1.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-q1.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-q1.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1; sleep 10
+    g $L "questionnaire\] asked $NEW\|made the Domain of $NEW" 3; chat "1/4\|Before your Domain"  2
+    CL screenshot $OUT/q1-ask.png >/dev/null
+    echo "  question 1 sent $(tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -ac "asked $NEW question 1") time(s) at login (fix check: 1)" | tee -a $F
+    t "1b /domain home before answering → expect 'Answer the questions in chat first' (before the fix: 'still being made')"
+    R "execute as $NEW run domain home" >/dev/null; sleep 2; chat "Answer the questions\|still being made"
+    t "2 $NEW answers deep woods, then the owner sets all four (deep woods / snow and wind / mountains / grab a weapon) mid-questionnaire → expect the Domain made at once, matched 'spot, climate and view' (before the fix: no Domain until a relog)"
+    L=$(M); R "execute as $NEW run nxile ask 1 3" >/dev/null; sleep 1; R "nxile domain answers $NEW 3 3 1 3" >/dev/null
+    W $L "made the Domain of $NEW" 30; g $L "answered\|answers for\|made the Domain of $NEW" 6
+    chat "Thank you"
+    t "3 an old click (question 1 again) → expect ignored; /nxile kingdom Frostholm → expect the word kept"
+    L=$(M); R "execute as $NEW run nxile ask 1 4" "execute as $NEW run nxile kingdom Frostholm" >/dev/null; sleep 2; g $L "answered" 2; chat "Your kingdom\|already made"
+    CL stop >/dev/null 2>&1; sleep 8
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  t "4 the owner sets $PRE's Discord answers (sea cliff / sun / ocean / surprise) before the first join → expect no questions, the Domain made from them"
+  L=$(M); R "nxile domain answers $PRE 1 1 2 0" >/dev/null; sleep 1; g $L "answers for $PRE" 1
+  if CL launch --name $PRE --server 127.0.0.1:25941 --xmx 6G >> $OUT/client-q1.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-q1.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-q1.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    W $L "made the Domain of $PRE" 30; g $L "asked $PRE\|made the Domain of $PRE" 3
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  down; log "=== q1 finished";;
 h1) # Nexus Hall H1: a statue per player, plaque, rank pedestal, trophy shelf
   V=A; N=6; export NOFIX=1 OUTPFX=h1-; OWN=Zq9xNoAcct7; HV=nxile:haven
   ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
