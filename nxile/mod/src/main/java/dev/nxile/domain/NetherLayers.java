@@ -94,6 +94,7 @@ public final class NetherLayers {
             Layer l = new Layer(r, layer);
             if (!l.run(out)) return null;
         }
+        LayerOres.addTo(out, r);   // ancient debris only below (logs and skips on its own failure)
         Nxile.LOG.info("[nether-layers] built {} files for {}", out.size() - 1, String.join(", ", LAYERS));
         return out;
     }

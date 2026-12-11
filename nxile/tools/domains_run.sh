@@ -432,6 +432,23 @@ p2portal) # P2: Nether portals between Domains and their owners' Nether regions 
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   echo "server stalls (Can't keep up): $(grep -ac "Can.t keep up" $SRV/logs/latest.log)" | tee -a $F
   down; log "=== p2portal finished";;
+p2ore) # P2b: ancient debris only below. Counts debris in the same fresh 4x4 chunks of each layer (replaced by barrier to count)
+  V=A; N=6; export NOFIX=1 OUTPFX=p2-
+  up A 6 || exit $?
+  F=$OUT/p2ore.txt; : > $F; A0=${ORE_AT:-3008}; A1=$((A0+63))
+  grep -a "nether-layers" $SRV/logs/latest.log | cut -c60-220 | tee -a $F
+  for d in minecraft:the_nether nxile:lower_nether nxile:abyss; do R "execute in $d run forceload add $A0 $A0 $A1 $A1" >/dev/null; done
+  sleep 90
+  for d in minecraft:the_nether nxile:lower_nether nxile:abyss; do
+    n=0; bad=0
+    for y in $(seq 0 8 248); do
+      o=$(R "execute in $d run fill $A0 $y $A0 $A1 $((y+7)) $A1 minecraft:barrier replace minecraft:ancient_debris")
+      case "$o" in *"Successfully filled"*) n=$((n + $(echo "$o" | grep -o '[0-9]* block' | grep -o '[0-9]*')));; *"not loaded"*|*"out of the world"*) bad=$((bad+1));; esac
+    done
+    echo "$d ancient_debris in 4x4 chunks: $n (slices not loaded/outside: $bad)" | tee -a $F
+    R "execute in $d run forceload remove all" >/dev/null
+  done
+  down; log "=== p2ore finished";;
 p2dbg) # P2 diagnosis: why a command-built Upper Nether portal never sends the player anywhere
   V=A; N=6; export NOFIX=1 OUTPFX=p2-
   up A 6 || exit $?
