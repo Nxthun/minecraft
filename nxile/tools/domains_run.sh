@@ -1097,6 +1097,45 @@ k1) # K1 repair kits (design L336)
     CL stop >/dev/null 2>&1
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   down; log "=== k1 finished";;
+g1) # G1 gear mastery (design L115)
+  V=A; N=6; export NOFIX=1 OUTPFX=g1-
+  up A 6 || exit $?
+  F=$OUT/g1.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  at(){ echo "damage $(R "attribute $P minecraft:generic.attack_damage get" | grep -o "[0-9.]*$" | head -1), max health $(R "attribute $P minecraft:generic.max_health get" | grep -o "[0-9.]*$" | head -1)"; }
+  R "deop $P" "difficulty peaceful" "gamerule doImmediateRespawn true" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-g1.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-g1.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-g1.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1; R "gamemode survival $P" "clear $P" >/dev/null; sleep 3
+    t "1 start"; echo "  $(at)" | tee -a $F
+    t "2 a real kill with an iron sword adds mastery (zombie 20 hp → 10)"
+    R "item replace entity $P weapon.mainhand with minecraft:iron_sword" "difficulty easy" >/dev/null; sleep 1
+    R "execute at $P run summon minecraft:zombie ~3 ~ ~ {Tags:[g1z],NoAI:1b}" >/dev/null; sleep 1
+    R "damage @e[type=minecraft:zombie,tag=g1z,limit=1] 1000 minecraft:player_attack by $P" >/dev/null; sleep 2
+    L=$(M); R "nxile mastery testadd $P 1" | tr -d '\n' | cut -c1-120 | sed 's/^/  rcon: /' | tee -a $F; echo | tee -a $F; sleep 1; g $L "\[mastery\]" 2
+    t "3 iron sword to 1000 → mastered, damage x1.01"
+    L=$(M); R "nxile mastery testadd $P 989" >/dev/null; sleep 1; g $L "\[mastery\]" 3; echo "  $(at)" | tee -a $F
+    t "4 an iron helmet to 1000 → +0.5 max health"
+    R "item replace entity $P weapon.mainhand with minecraft:iron_helmet" >/dev/null
+    L=$(M); R "nxile mastery testadd $P 1000" >/dev/null; sleep 1; g $L "\[mastery\]" 3; echo "  $(at)" | tee -a $F
+    t "5 armour: 3 hits taken in a diamond chestplate, then one zombie kill (fix: hits give 0, the kill gives 10; before: 3 from hits)"
+    R "item replace entity $P armor.chest with minecraft:diamond_chestplate" "item replace entity $P weapon.mainhand with minecraft:diamond_chestplate" >/dev/null
+    for i in 1 2 3; do R "execute at $P run summon minecraft:zombie ~2 ~ ~ {Tags:[g1h],NoAI:1b}" "damage $P 1 minecraft:mob_attack by @e[type=minecraft:zombie,tag=g1h,limit=1]" "kill @e[type=minecraft:zombie,tag=g1h]" >/dev/null; sleep 1; done
+    L=$(M); R "nxile mastery testadd $P 1" >/dev/null; sleep 1; g $L "\[mastery\]" 1
+    R "item replace entity $P weapon.mainhand with minecraft:stone_sword" "execute at $P run summon minecraft:zombie ~3 ~ ~ {Tags:[g1z],NoAI:1b}" >/dev/null; sleep 1
+    R "damage @e[type=minecraft:zombie,tag=g1z,limit=1] 1000 minecraft:player_attack by $P" >/dev/null; sleep 2
+    R "item replace entity $P weapon.mainhand with minecraft:diamond_chestplate" >/dev/null
+    L=$(M); R "nxile mastery testadd $P 1" >/dev/null; sleep 1; g $L "\[mastery\]" 1
+    t "5b a hoe is not a weapon: hoe to 1000 (fix: no mastery, damage stays; before: mastered)"
+    R "item replace entity $P weapon.mainhand with minecraft:iron_hoe" >/dev/null
+    L=$(M); R "nxile mastery testadd $P 1000" >/dev/null; sleep 1; g $L "\[mastery\]" 2
+    R "item replace entity $P weapon.mainhand with minecraft:air" >/dev/null; sleep 1; echo "  $(at)" | tee -a $F
+    t "6 death and respawn keep the bonuses, and respawn at full health (before: 20 of 20.5)"
+    R "kill $P" >/dev/null; sleep 6; echo "  after respawn: $(at), health $(R "data get entity $P Health" | grep -oE "[0-9.]+f" | head -1)" | tee -a $F
+    R "clear $P" "difficulty peaceful" "kill @e[type=minecraft:zombie,tag=g1z]" >/dev/null
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  down; log "=== g1 finished";;
 t1) # T1 trophies bound to their owner (Foolproof 17)
   V=A; N=6; export NOFIX=1 OUTPFX=t1-; OWN=Zq9xNoAcct7
   ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
