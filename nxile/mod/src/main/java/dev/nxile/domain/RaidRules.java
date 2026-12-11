@@ -121,6 +121,100 @@ public final class RaidRules {
         Nxile.LOG.info("[raid-feed] {}", line);
     }
 
+    // ---- claims (Open Parties and Claims): raiders get a full pass while raiding --------------------------------------
+
+    static final Set<UUID> PASSED = new HashSet<>();
+
+    /** Gives OPAC's full pass to everyone raiding and takes it from anyone who stopped (only passes we gave). */
+    static void passes(MinecraftServer s, Set<UUID> raiding) {
+        for (UUID u : raiding) passFor(s, u, true);
+        for (UUID u : List.copyOf(PASSED)) if (!raiding.contains(u)) passFor(s, u, false);
+    }
+
+    /** Gives or takes our pass at once (raid start and end); a failed give is not retried every tick, a failed take is. */
+    static void passFor(MinecraftServer s, UUID u, boolean give) {
+        if (give) {
+            if (PASSED.contains(u) || FAILED.contains(u)) return;
+            if (pass(s, u, true)) PASSED.add(u); else FAILED.add(u);
+        } else {
+            FAILED.remove(u);
+            if (PASSED.contains(u) && pass(s, u, false)) PASSED.remove(u);
+        }
+    }
+
+    static final Set<UUID> FAILED = new HashSet<>();
+
+    static boolean pass(MinecraftServer s, UUID u, boolean give) {
+        try {
+            Class<?> api = Class.forName("xaero.pac.common.server.api.OpenPACServerAPI");
+            Object prot = api.getMethod("getChunkProtection").invoke(api.getMethod("get", MinecraftServer.class).invoke(null, s));
+            Class.forName("xaero.pac.common.server.claims.protection.api.IChunkProtectionAPI")
+                    .getMethod(give ? "giveFullPass" : "removeFullPass", UUID.class).invoke(prot, u);
+            Nxile.LOG.info("[raid] claims full pass {} {}", give ? "given to" : "taken from", u);
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;   // no claims mod
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Nxile.LOG.warn("[raid] claims full pass {} failed: {}", give ? "give" : "remove", e.toString());
+            return false;
+        }
+    }
+
+    // ---- pets (Foolproof 7): on a lethal raid death they drop what they carry and flee home ---------------------------
+
+    static void petsFlee(ServerPlayer p) {
+        ServerLevel l = p.serverLevel();
+        List<net.minecraft.world.entity.Mob> pets = l.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(64),
+                m -> m.isAlive() && m instanceof net.minecraft.world.entity.OwnableEntity o && p.getUUID().equals(o.getOwnerUUID()));
+        if (pets.isEmpty()) return;
+        MinecraftServer s = p.getServer();
+        Domains.Entry own = Domains.Data.get(s).forOwner(p.getUUID());
+        ServerLevel home = own == null ? null : Domains.open(s, own);
+        for (var m : pets) {
+            dropGear(m);
+            if (home != null) {
+                home.getChunk(own.spawnX >> 4, own.spawnZ >> 4);
+                int y = home.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, own.spawnX, own.spawnZ);
+                m.teleportTo(home, own.spawnX + 0.5, y, own.spawnZ + 0.5, Set.of(), m.getYRot(), m.getXRot());
+            }
+            Nxile.LOG.info("[raid] {}'s pet {} dropped its gear and fled home", p.getGameProfile().getName(),
+                    net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(m.getType()));
+        }
+    }
+
+    /**
+     * A pet's carried gear on the ground where it stands, and gone from the pet: a horse's inventory (saddle, chest
+     * contents), its chest, and anything in its equipment slots (body armour, carpets, held items). Copies are dropped and
+     * each slot emptied, so a later teleport (which rebuilds the mob from its saved data) can't bring a second copy home.
+     */
+    static void dropGear(net.minecraft.world.entity.Mob m) {
+        java.util.Set<ItemStack> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        if (m instanceof net.minecraft.world.entity.animal.horse.AbstractHorse h) {
+            try {
+                var f = net.minecraft.world.entity.animal.horse.AbstractHorse.class.getDeclaredField("inventory");
+                f.setAccessible(true);
+                var inv = (net.minecraft.world.SimpleContainer) f.get(h);
+                for (int i = 0; i < inv.getContainerSize(); i++) {
+                    ItemStack st = inv.getItem(i);
+                    if (st.isEmpty()) continue;
+                    seen.add(st);
+                    m.spawnAtLocation(st.copy());
+                    inv.setItem(i, ItemStack.EMPTY);
+                }
+            } catch (ReflectiveOperationException ex) { Nxile.LOG.warn("[raid] pet inventory: {}", ex.toString()); }
+            if (h instanceof net.minecraft.world.entity.animal.horse.AbstractChestedHorse c && c.hasChest()) {
+                m.spawnAtLocation(net.minecraft.world.item.Items.CHEST);
+                c.setChest(false);
+            }
+        }
+        for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) {
+            ItemStack st = m.getItemBySlot(slot);
+            if (st.isEmpty()) continue;
+            if (!seen.contains(st)) m.spawnAtLocation(st.copy());
+            m.setItemSlot(slot, ItemStack.EMPTY);
+        }
+    }
+
     // ---- deaths ---------------------------------------------------------------------------------------------------
 
 
@@ -166,6 +260,7 @@ public final class RaidRules {
             l.addFreshEntity(it);
         }
         boolean raider = Raids.raiding(p, e.name);
+        petsFlee(p);
         Record.get(s).add(p.getUUID(), DEATHS);
         if (killer != null && killer.getUUID().equals(e.owner) && raider) {   // only raiders count: no bounty for killing a guest
             Record.get(s).add(killer.getUUID(), DEFENDS);
@@ -334,7 +429,11 @@ public final class RaidRules {
         if (!p.getServer().isRunning()) return;   // a restart: they come back free (Raids.onLogin), no logout clock
         CompoundTag b = p.getPersistentData().getCompound(Raids.BACK);
         b.putLong("out", System.currentTimeMillis());
-        b.putDouble("ox", p.getX()); b.putDouble("oy", p.getY()); b.putDouble("oz", p.getZ());
+        CompoundTag ret = p.getData(dev.nxile.NxAttachments.RIFT_RETURN);
+        if (dev.nxile.rift.Rifts.inRift(p)) {   // logged out stealing a Rift: the drop point is the Rift's door in the Domain
+            b.putBoolean("rift", true);
+            if (ret.getString("dim").equals(Domains.key(domain).location().toString())) { b.putDouble("ox", ret.getDouble("x")); b.putDouble("oy", ret.getDouble("y")); b.putDouble("oz", ret.getDouble("z")); }
+        } else { b.putDouble("ox", p.getX()); b.putDouble("oy", p.getY()); b.putDouble("oz", p.getZ()); }
         p.getPersistentData().put(Raids.BACK, b);
     }
 
@@ -345,7 +444,10 @@ public final class RaidRules {
         ServerLevel l = s.getLevel(Domains.key(b.getString("domain")));
         if (l == null) return false;
         List<ItemStack> lost = take(p);
-        for (ItemStack st : lost) l.addFreshEntity(new ItemEntity(l, b.getDouble("ox"), b.getDouble("oy") + 0.5, b.getDouble("oz"), st));
+        boolean here = b.contains("ox") || p.level() == l;   // no logout spot in this Domain: its spawn
+        BlockPos c = Domains.centre(l);
+        double ox = b.contains("ox") ? b.getDouble("ox") : here ? p.getX() : c.getX() + 0.5, oy = b.contains("ox") ? b.getDouble("oy") : here ? p.getY() : l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ()), oz = b.contains("ox") ? b.getDouble("oz") : here ? p.getZ() : c.getZ() + 0.5;
+        for (ItemStack st : lost) l.addFreshEntity(new ItemEntity(l, ox, oy + 0.5, oz, st));
         Record.get(s).add(p.getUUID(), DEATHS);
         feed(s, p.getGameProfile().getName() + " left the game mid-raid and dropped what they carried in " + owner(s, b.getString("domain")) + "'s Domain.");
         Nxile.LOG.info("[raid] {} away {} s after logging out mid-raid: dropped {} stacks", p.getGameProfile().getName(),

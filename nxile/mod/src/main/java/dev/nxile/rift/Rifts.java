@@ -715,6 +715,8 @@ public final class Rifts extends SavedData {
         } else {
             in.cleared = lvl.getGameTime();
             reward(lvl, in);
+            Rift cr = get(lvl.getServer()).rifts().get(in.riftId);
+            if (cr != null) dev.nxile.domain.Breaches.riftCleared(lvl.getServer(), cr.dim, in.players);   // a raider stole it
         }
     }
 

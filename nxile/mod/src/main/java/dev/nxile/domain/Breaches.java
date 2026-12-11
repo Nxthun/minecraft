@@ -108,6 +108,24 @@ public final class Breaches {
         Nxile.LOG.info("[breach] {}: a Rift expired uncleared, Instability {}", e.name, fmt(x.instability));
     }
 
+    /** A Rift was cleared: if a raider of this Domain was in the room, its Instability drops by 1 (Foolproof 18). */
+    public static void riftCleared(MinecraftServer s, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim, java.util.Collection<java.util.UUID> players) {
+        Domains.Entry e = Domains.entry(s, dim);
+        if (e == null || e.owner == null) return;
+        ServerPlayer raider = null;
+        for (java.util.UUID u : players) {
+            ServerPlayer q = s.getPlayerList().getPlayer(u);
+            if (q != null && Raids.raiding(q, e.name)) { raider = q; break; }
+        }
+        if (raider == null) return;
+        Data d = Data.get(s);
+        Dom x = d.of(e.name);
+        x.instability = Math.max(0, x.instability - 1);
+        d.setDirty();
+        RaidRules.feed(s, raider.getGameProfile().getName() + " stole a Rift from " + DomainAccess.ownerName(s, e) + "'s Domain.");
+        Nxile.LOG.info("[breach] {}: a raider ({}) cleared a Rift, Instability {}", e.name, raider.getGameProfile().getName(), fmt(x.instability));
+    }
+
     static boolean log(String m, Object a) { Nxile.LOG.info(m, a); return true; }
 
     static String fmt(double v) { return String.format(java.util.Locale.ROOT, "%.1f", v); }

@@ -681,6 +681,89 @@ b3a) # Breaches B3a: deaths, bounty, kill feed, raid record, spawn bubble, logou
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   R "nxile breach close $OWN" "nxile breach close $P" "chunky cancel" "difficulty normal" "gamerule doImmediateRespawn false" >/dev/null 2>&1
   down; log "=== b3a finished";;
+b3b) # Breaches B3b: claims vs raiders, raider steals a Rift, pets flee, the vault
+  V=A; N=6; export NOFIX=1 OUTPFX=b3b-; OWN=Zq9xNoAcct7
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  ia(){ python3 -c 'import uuid,sys,struct;b=uuid.UUID(sys.argv[1]).bytes;print("[I;"+",".join(str(x) for x in struct.unpack(">4i",b))+"]")' "$1"; }
+  BOB=nxile:domain/$(ou $OWN); MINE=nxile:domain/$(ou $P)
+  up A 6 || exit $?
+  F=$OUT/b3b.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  W(){ for i in $(seq 1 ${3:-30}); do sleep 2; tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -aq "$2" && return 0; done; return 1; }
+  pos(){ R "data get entity $P Pos" | grep -o "\[.*\]" | head -1; }
+  dimof(){ R "execute as $P run data get entity @s Dimension" | grep -o '"[^"]*"' | tail -1; }
+  cnt(){ local n; n=$(R "clear $P $1 0" | grep -o "Found [0-9]*" | grep -o "[0-9]*"); echo ${n:-0}; }
+  openb(){ L=$(M); R "nxile breach close $OWN" "nxile breach test $OWN played" "nxile breach test $OWN nocooldown" "nxile breach open $OWN" >/dev/null
+    W $L "portal for $P at" 40; PL=$(tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -a "portal for $P at" | tail -1 | sed 's/.*portal for [^ ]* at //'); read PD PX PY PZ <<< "$PL"
+    AL=$(tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -a "anchor marker at" | tail -1 | sed 's/.*anchor marker at //'); read AX AY AZ <<< "$AL"; }
+  face(){ R "execute in $PD run fill $(( PX - 1 )) $PY $(( PZ - 3 )) $(( PX + 1 )) $(( PY + 2 )) $(( PZ - 1 )) minecraft:air" "execute in $PD run tp $P $(python3 -c "print($PX+0.5, $PY, $PZ-1.5)") 0 15" >/dev/null; sleep 3; }
+  rc(){ CL click 640 360 --no-move --button right >/dev/null; sleep 3; }
+  enter(){ openb; R "nxile breach test $OWN skipprep" >/dev/null; face; L=$(M); rc
+    if ! tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -aq "$P entered"; then face; rc; fi; if ! tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -aq "$P entered"; then echo "  (portal click missed twice: entering by command)" | tee -a $F; R "nxile breach testenter $P $OWN" >/dev/null; sleep 3; fi; g $L "refused\|entered" 2; }
+  R "deop $P" "nxile domain enable" "nxile rift auto off" "difficulty peaceful" "gamerule doImmediateRespawn true" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-b3b.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-b3b.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-b3b.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1; R "gamemode survival $P" "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 5
+    R "execute in $MINE run nxile breach testunclaim -49900 -50000" "execute in $MINE run nxile breach testunclaim -49990 -49992" \
+      "execute in $MINE run kill @e[type=minecraft:donkey]" "execute in $BOB run forceload add 100010 2" >/dev/null; sleep 2
+    R "execute in $BOB run kill @e[type=minecraft:donkey,x=100010,y=63,z=2,distance=..30]" "execute in $BOB run kill @e[type=minecraft:item,x=100010,y=63,z=2,distance=..30]" "execute in $BOB run forceload remove 100010 2" >/dev/null
+    t "0 control: in their own Domain, not raiding, DomTest places dirt on a chunk claimed by $OWN → expect refused by the claim"
+    R "execute in $MINE run tp $P -49990.5 120 -49990.5" >/dev/null; sleep 4
+    R "execute in $MINE run fill -49992 119 -49996 -49988 119 -49988 minecraft:stone" "execute in $MINE run fill -49992 120 -49996 -49988 124 -49988 minecraft:air" >/dev/null
+    echo "  $(R "execute in $MINE run nxile breach testclaimhere $OWN -49990 -49992" | tr -d '\n')" | tee -a $F
+    R "execute in $MINE run tp $P -49989.5 120 -49989.5 180 45" "clear $P" "give $P minecraft:dirt 4" >/dev/null; sleep 3; rc
+    echo "  dirt placed on $OWN's claim (not raiding): $(R "execute in $MINE if block -49990 120 -49991 minecraft:dirt" | tr -d '\n'), on $(R "execute in $MINE if block -49990 120 -49992 minecraft:dirt" | tr -d '\n') (expect both failed)" | tee -a $F
+    R "execute in $MINE run fill -49972 119 -49996 -49968 119 -49988 minecraft:stone" "execute in $MINE run fill -49972 120 -49996 -49968 124 -49988 minecraft:air" "execute in $MINE run tp $P -49969.5 120 -49989.5 180 45" >/dev/null; sleep 3; rc
+    echo "  unclaimed spot, same aim: dirt placed $(R "execute in $MINE if block -49970 120 -49992 minecraft:dirt" | tr -d '\n') (expect passed)" | tee -a $F
+    t "1 claims: the owner's claimed chunk 10 blocks from the spawn; the raider places dirt there → expect placed (full pass)"
+    enter; R "execute in $BOB run tp $P 100005.5 90 0.5" >/dev/null; sleep 4
+    R "execute in $BOB run fill 100008 62 -1 100012 62 4 minecraft:stone" "execute in $BOB run fill 100008 63 -1 100012 66 4 minecraft:air" >/dev/null
+    L=$(M); echo "  $(R "nxile breach testclaim $OWN 100010 0" | tr -d '\n')" | tee -a $F
+    R "execute in $BOB run tp $P 100010.5 63 2.5 180 45" "clear $P" "give $P minecraft:dirt 4" >/dev/null; sleep 3; rc; g $L "full pass\|test claim" 3
+    echo "  dirt placed in the claim: $(R "execute in $BOB if block 100010 63 0 minecraft:dirt" | tr -d '\n')" | tee -a $F
+    t "2 the raider dies with a chested donkey beside them → expect its gear dropped, the donkey at their own Domain spawn"
+    R "execute in $BOB run summon minecraft:donkey 100011.5 63 3.5 {Tame:1b,ChestedHorse:1b,Owner:$(ia $(ou $P)),SaddleItem:{id:\"minecraft:saddle\",count:1},Items:[{Slot:2b,id:\"minecraft:diamond\",count:3}]}" "execute in $BOB run forceload add 100010 2" >/dev/null; sleep 2
+    echo "  donkeys owned here before: $(R "execute in $BOB if entity @e[type=minecraft:donkey,x=100010,y=63,z=2,distance=..8]" | tr -d '\n')" | tee -a $F
+    L=$(M); R "nxile breach testkill $P $OWN" >/dev/null; sleep 5; g $L "pet\|raider) died" 3
+    echo "  donkeys left here: $(R "execute in $BOB if entity @e[type=minecraft:donkey,x=100010,y=63,z=2,distance=..8]" | tr -d '\n'); at home (tame, chest gone): $(R "execute in $MINE if entity @e[type=minecraft:donkey,nbt={Tame:1b,ChestedHorse:0b},x=-50000,y=100,z=-50000,distance=..200]" | tr -d '\n'); saddled at home (expect failed): $(R "execute in $MINE if entity @e[type=minecraft:donkey,nbt={SaddleItem:{id:\"minecraft:saddle\"}},x=-50000,y=100,z=-50000,distance=..200]" | tr -d '\n')" | tee -a $F
+    echo "  items near the death spot: $(R "execute in $BOB as @e[type=item,x=100010,y=63,z=2,distance=..8] run data get entity @s Item.id" | tr '\n' ' ' | grep -o 'minecraft:[a-z_]*' | sort | uniq -c | tr '\n' ' ')" | tee -a $F
+    R "execute in $BOB run forceload remove 100010 2" >/dev/null
+    t "3 a raider steals a Rift in the Domain (Instability set to 3) → expect in and out of the room, Instability 2, raid still on"
+    R "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 4; enter
+    R "nxile breach instability $OWN 3" "difficulty easy" "effect give $P minecraft:resistance 600 4 true" "effect give $P minecraft:regeneration 600 4 true" >/dev/null
+    L=$(M); R "nxile breach testrift $P" >/dev/null; sleep 6; g $L "Rift of\|refused" 2
+    for i in $(seq 1 40); do R "execute in nxile:rifts run kill @e[type=!minecraft:player,type=!minecraft:item,type=!minecraft:experience_orb,type=!minecraft:interaction,type=!minecraft:text_display,type=!minecraft:block_display,type=!minecraft:item_display,type=!minecraft:marker,type=!minecraft:armor_stand]" >/dev/null; sleep 3
+      tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -aq "cleared a Rift" && break; done
+    g $L "cleared a Rift\|stole" 2; sleep 5; R "execute as $P run nxile rift leave" >/dev/null; W $L "comes back from" 20; g $L "comes back from\|left 8854" 2
+    echo "  now in $(dimof); still raiding: $(R "nxile breach status $OWN" | tr -d '\n' | cut -c1-160)" | tee -a $F
+    t "3b log out inside a stolen Rift, away past the grace (5 s) → expect dropped where the rift sends them back, out (before: no penalty)"
+    R "nxile breach close $OWN" >/dev/null; sleep 3; R "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 4; enter
+    R "nxile breach grace 5" "effect give $P minecraft:resistance 600 4 true" "give $P minecraft:gold_ingot 4" >/dev/null; L=$(M); R "nxile breach testrift $P" >/dev/null; sleep 6; g $L "Rift of" 1
+    L=$(M); CL stop >/dev/null 2>&1; sleep 15
+    if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G >> $OUT/client-b3b.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-b3b.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-b3b.txt 2>&1; then
+      sleep 20; CL wait-ready --settle 5 >/dev/null 2>&1; g $L "away\|left 8854\|comes back" 4; echo "  after relog in $(dimof); gold carried: $(cnt minecraft:gold_ingot)" | tee -a $F
+    fi
+    R "nxile breach grace 120" "difficulty peaceful" "nxile breach close $OWN" >/dev/null; sleep 3
+    t "4 the vault: in own Domain near spawn (no claims) → opens; put 3 emeralds in; 6 chunks out → refused"
+    R "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" "clear $P" "give $P minecraft:emerald 3" >/dev/null; sleep 4
+    L=$(M); R "execute as $P run nxile vault" >/dev/null; sleep 2; R "nxile breach vaultput $P" >/dev/null; sleep 1; g $L "vault\]" 3; CL screenshot $OUT/b3b-vault.png >/dev/null
+    CL key Escape >/dev/null; echo "  emeralds carried after the put: $(cnt minecraft:emerald)" | tee -a $F
+    L=$(M); R "execute in $MINE run spreadplayers -49900 -50000 0 1 false $P" "execute as $P run nxile vault" >/dev/null; sleep 2; g $L "vault\]" 2
+    t "5 after a relog the vault still holds them; once a chunk is claimed elsewhere the spawn area no longer counts, the claim does"
+    CL stop >/dev/null 2>&1; sleep 10
+    if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G >> $OUT/client-b3b.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-b3b.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-b3b.txt 2>&1; then
+      sleep 20; CL wait-ready --settle 5 >/dev/null 2>&1
+      L=$(M); R "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 4; R "execute as $P run nxile vault" >/dev/null; sleep 2; CL key Escape >/dev/null; g $L "vault\]" 2
+      R "nxile breach testclaim $P -49900 -50000" >/dev/null; L=$(M); R "execute as $P run nxile vault" >/dev/null; sleep 2; CL key Escape >/dev/null; g $L "vault\]" 2
+      R "execute in $MINE run spreadplayers -49900 -50000 0 1 false $P" >/dev/null; sleep 2; L=$(M); R "execute as $P run nxile vault" >/dev/null; sleep 2; CL key Escape >/dev/null; g $L "vault\]" 2
+      t "5b open the vault in the claim, walk 12 chunks away with it open, put an item → expect the menu closed (before: still works)"
+      R "give $P minecraft:emerald 2" >/dev/null; R "execute as $P run nxile vault" >/dev/null; sleep 2; R "execute in $MINE run spreadplayers -49700 -50000 0 1 false $P" >/dev/null; sleep 3
+      echo "  put after walking away: $(R "nxile breach vaultput $P" | tr -d '\n' | cut -c1-60) (expect no vault open)" | tee -a $F; CL key Escape >/dev/null
+    fi
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  R "nxile breach close $OWN" "chunky cancel" "difficulty normal" "gamerule doImmediateRespawn false" >/dev/null 2>&1
+  down; log "=== b3b finished";;
 b2fix) # B2 review fixes, once per jar (TAG): (2) an old Breach's portal must not let anyone in; (3) deleting a Domain
   # sends its raiders back; (7) a raider who logs out comes back where they entered from
   V=A; N=6; export NOFIX=1 OUTPFX=b2-; OWN=B2Own${TAG:-x}; DEL=B2Del${TAG:-x}   # spawns on land (P4 scout picks): OX OZ, DX DZ
