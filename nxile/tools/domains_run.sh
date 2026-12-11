@@ -787,6 +787,52 @@ b6) # Breaches B6: combat-log body (Foolproof 12)
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   R "execute in $MINE run forceload remove -50016 -50016 -49984 -49984" "difficulty normal" >/dev/null 2>&1
   down; log "=== b6 finished";;
+m1) # Minigame portals M1 (rounds 19, 35, 36; Foolproof 17)
+  V=A; N=6; export NOFIX=1 OUTPFX=m1-
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  MINE=nxile:domain/$(ou $P)
+  up A 6 || exit $?
+  F=$OUT/m1.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  cnt(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -ac "$2"; }
+  pieces(){ R "execute in $MINE if entity @e[tag=nxile_mgportal]" | tr -d '\n'; }
+  st(){ echo "  status: $(R "nxile minigame status $P" | tr -d '\n' | cut -c1-230)" | tee -a $F; }
+  R "deop $P" "nxile domain enable" "nxile rift auto off" "difficulty peaceful" "time set noon" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-m1.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-m1.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-m1.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    R "gamemode survival $P" "effect give $P minecraft:resistance 900 4 true" "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 40
+    R "nxile minigame later $P" "nxile minigame expire $P" >/dev/null; sleep 4   # a portal left open, or one due, from an earlier run
+    t "1 a portal due, $P home and quiet → expect a portal 16-40 blocks away, 4 pieces, chat with the boss name (before: no such thing)"
+    R "nxile minigame quiet $P" >/dev/null; st
+    L=$(M); R "nxile minigame due $P" >/dev/null; sleep 4; g $L "\[minigame\]" 2; echo "  pieces: $(pieces)" | tee -a $F
+    grep -a "\[CHAT\].*has opened a portal" $D/lclient/game/logs/latest.log | tail -1 | cut -d']' -f4- | cut -c1-200 | sed 's/^/  chat: /' | tee -a $F
+    XYZ=$(tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -a "\[minigame\] portal .* for $P at" | tail -1 | grep -o '[-0-9]* [-0-9]* [-0-9]*$')
+    if [ -n "$XYZ" ]; then set -- $XYZ; R "execute as $P at @s run tp @s ~ ~ ~ facing $1 $(( $2 + 2 )) $3" >/dev/null; sleep 4; CL screenshot $OUT/m1-portal.png >/dev/null; echo "  shot m1-portal.png" | tee -a $F
+      R "execute in $MINE run tp $P $(( $1 + 4 )) $2 $(( $3 + 4 ))" >/dev/null; sleep 3; R "execute as $P at @s run tp @s ~ ~ ~ facing $1 $(( $2 + 1 )) $3" >/dev/null; sleep 3
+      L2=$(M); for k in 1 2 3 4; do CL click 640 360 --no-move --button right >/dev/null; sleep 3; [ $(cnt $L2 "uses portal") -gt 0 ] && break; R "execute as $P at @s run tp @s ~ ~ ~ facing $1 $(( $2 + k % 3 )) $3" >/dev/null; sleep 2; done; g $L2 "uses portal" 1; CL screenshot $OUT/m1-ante.png >/dev/null; CL key Escape >/dev/null; echo "  shot m1-ante.png" | tee -a $F; fi
+    echo "  hunts: $(R "nxile divergent info $P" | tr -d '\n' | grep -o "quiet=[a-z]*")  (expect recent: hunts wait 10 min after the portal)" | tee -a $F
+    t "2 time is up → expect the pieces gone"
+    L=$(M); R "nxile minigame later $P" "nxile minigame expire $P" >/dev/null; sleep 4; g $L "closed" 1; echo "  pieces: $(pieces) (expect none)" | tee -a $F
+    t "3 due again right away → expect no portal (10 min since the last event); PvP tag → no portal; then quiet → a portal"
+    L=$(M); R "nxile minigame due $P" >/dev/null; sleep 4; st; echo "  portals opened: $(cnt $L "\[minigame\] portal .* for")" | tee -a $F
+    R "nxile minigame quiet $P" "nxile combatlog tag $P" >/dev/null; sleep 4; st; echo "  portals opened: $(cnt $L "\[minigame\] portal .* for") (expect 0)" | tee -a $F
+    sleep 14; R "nxile minigame quiet $P" >/dev/null; sleep 4; echo "  portals opened after the tag ran out: $(cnt $L "\[minigame\] portal .* for") (expect 1)" | tee -a $F
+    t "5 a portal is open and a Breach opens on $P's Domain, or $P is PvP-tagged → expect the portal to refuse (before the fix: a duel, i.e. a way out)"
+    R "nxile minigame later $P" "nxile minigame expire $P" >/dev/null; sleep 3; R "nxile minigame quiet $P" "nxile minigame due $P" >/dev/null; sleep 4
+    R "nxile breach test $P played" "nxile breach test $P nocooldown" "nxile breach open $P" >/dev/null; sleep 3
+    L=$(M); R "nxile minigame use $P" >/dev/null; sleep 2; g $L "refused\|uses portal" 1; CL key Escape >/dev/null
+    R "nxile breach close $P" "nxile combatlog tag $P" >/dev/null; sleep 2
+    L=$(M); R "nxile minigame use $P" >/dev/null; sleep 2; g $L "refused\|uses portal" 1; CL key Escape >/dev/null
+    sleep 14; L=$(M); R "nxile minigame use $P" >/dev/null; sleep 2; g $L "refused\|uses portal" 1; echo "  (after the tag ran out: expect uses portal)" | tee -a $F; CL key Escape >/dev/null
+    t "4 $P away from home (in the Nexus) when due → expect no portal"
+    R "nxile minigame later $P" "nxile minigame expire $P" >/dev/null; sleep 3; R "execute in nxile:haven run tp $P 0 100 0" >/dev/null; sleep 8
+    echo "  $P now in $(R "execute as $P run data get entity @s Dimension" | grep -o '"[^"]*"' | tail -1)" | tee -a $F
+    L=$(M); R "nxile minigame quiet $P" "nxile minigame due $P" >/dev/null; sleep 5; st; echo "  portals opened: $(cnt $L "\[minigame\] portal .* for") (expect 0)" | tee -a $F
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  R "difficulty normal" >/dev/null 2>&1
+  down; log "=== m1 finished";;
 h1) # Nexus Hall H1: a statue per player, plaque, rank pedestal, trophy shelf
   V=A; N=6; export NOFIX=1 OUTPFX=h1-; OWN=Zq9xNoAcct7; HV=nxile:haven
   ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
