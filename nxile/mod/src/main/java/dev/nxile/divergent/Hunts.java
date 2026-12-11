@@ -138,7 +138,7 @@ public final class Hunts {
             if (AMBUSHES.containsKey(p.getUUID())) continue;
             DivergentData.Entry e = data.of(p.getUUID());
             if (!e.met) {
-                if (Hunter.rankIndex(Hunter.data(p).level) < 1 || p.level().dimension() != Level.OVERWORLD) continue;
+                if (Hunter.rankIndex(Hunter.data(p).level) < 1 || !dev.nxile.domain.Domains.isWorld(p.level())) continue;   // overworld or a Domain (P3)
                 long t = p.level().getDayTime() % 24000;
                 if (t < 13000 || t > 23000 || notQuiet(p, e) != null) continue;
                 if (testAmbushNow || RAND.nextInt(AMBUSH_ODDS) == 0) { testAmbushNow = false; ambush(p, e); }

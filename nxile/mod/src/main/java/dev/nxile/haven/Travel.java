@@ -124,10 +124,10 @@ public final class Travel {
         if (dim == Rifts.DIM) return "Rifts close behind you; you can't keep a warp in one.";
         Integer need = RankLocks.DIMENSIONS.get(dim.location().toString());
         if (need != null && Hunter.rankIndex(Hunter.data(p).level) < need) return "Your rank has not opened this dimension.";
-        if (dim == Level.OVERWORLD) {
+        if (dev.nxile.domain.Domains.isWorld(p.level())) {   // the overworld or a Domain (P3): rifts there, in the same level
             BlockPos at = p.blockPosition();
             for (Rifts.Rift r : Rifts.get(p.getServer()).all())
-                if (!r.red() && flat(r.pos(), at) < (double) RIFT_CLEARANCE * RIFT_CLEARANCE)   // red rifts are in the Abyss
+                if (!r.red() && r.dim() == dim && flat(r.pos(), at) < (double) RIFT_CLEARANCE * RIFT_CLEARANCE)
                     return "Too close to an open rift (" + (int) Math.sqrt(flat(r.pos(), at)) + " blocks; keep " + RIFT_CLEARANCE + ").";
         }
         return null;
@@ -183,10 +183,10 @@ public final class Travel {
             Chat.warn(p, "That warp's dimension is gone.");
             return 0;
         }
-        if (lvl.dimension() == Level.OVERWORLD) {
+        if (dev.nxile.domain.Domains.isWorld(lvl)) {   // the overworld or a Domain (P3)
             BlockPos to = BlockPos.containing(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
             for (Rifts.Rift r : Rifts.get(p.getServer()).all())
-                if (!r.red() && flat(r.pos(), to) < (double) RIFT_CLEARANCE * RIFT_CLEARANCE) {   // red rifts are in the Abyss
+                if (!r.red() && r.dim() == lvl.dimension() && flat(r.pos(), to) < (double) RIFT_CLEARANCE * RIFT_CLEARANCE) {
                     Chat.warn(p, "A rift has opened near that warp. ", Chat.dim("It won't take you there until the rift closes."));
                     return 0;
                 }

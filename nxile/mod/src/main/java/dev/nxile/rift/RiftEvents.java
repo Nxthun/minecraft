@@ -149,14 +149,13 @@ public final class RiftEvents {
 
     /** Opens a rift 4 blocks ahead of the player; rank from the distance to spawn unless given. */
     private static int openHere(ServerPlayer p, String rank) {
-        ServerLevel ow = p.getServer().overworld();
-        if (p.level() != ow) return 0;
+        if (!(p.level() instanceof ServerLevel ow) || !dev.nxile.domain.Domains.isWorld(ow)) return 0;   // the overworld or a Domain (P3)
         var look = p.getLookAngle();
         int x = (int) Math.floor(p.getX() + look.x * 4), z = (int) Math.floor(p.getZ() + look.z * 4);
         BlockPos at = new BlockPos(x, ow.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
         if (rank == null || RiftRanks.index(rank) == 0 && !"E".equals(rank))
-            rank = RiftRanks.byDistance(Math.sqrt(ow.getSharedSpawnPos().distSqr(at)));
-        Rifts.get(p.getServer()).open(p.getServer(), at, rank);
+            rank = RiftRanks.byDistance(Math.sqrt(dev.nxile.domain.Domains.centre(ow).distSqr(at)));
+        Rifts.get(p.getServer()).open(p.getServer(), ow, at, rank, false);
         return 1;
     }
 
@@ -268,7 +267,7 @@ public final class RiftEvents {
                 .then(Commands.literal("natural").requires(s -> s.hasPermission(2))   // test and admin: run the natural spawn now
                         .executes(c -> Rifts.get(c.getSource().getServer()).trySpawnNatural(c.getSource().getServer(), false) != null ? 1 : 0)
                         .then(Commands.literal("low")
-                                .executes(c -> Rifts.get(c.getSource().getServer()).trySpawnNatural(c.getSource().getServer(), true) != null ? 1 : 0)))
+                                .executes(c -> Rifts.get(c.getSource().getServer()).trySpawnNatural(c.getSource().getServer(), true, true) != null ? 1 : 0)))
                 .then(Commands.literal("closeall").requires(s -> s.hasPermission(2)).executes(c -> {
                     Rifts r = Rifts.get(c.getSource().getServer());
                     int n = 0;

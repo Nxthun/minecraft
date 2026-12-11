@@ -120,6 +120,20 @@ public final class PhoneClient {
         return mc.level == null ? "" : mc.level.dimension().location().toString();
     }
 
+    /** "Your Domain", "<owner>'s Domain" (owner online, from the player list) or null, for a Domain level id
+     *  (nxile:domain/<owner uuid>). */
+    public static String domainName(String dim) {
+        if (!dim.startsWith("nxile:domain/")) return null;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        String id = dim.substring("nxile:domain/".length());
+        if (mc.player != null && id.equals(mc.player.getUUID().toString())) return "Your Domain";
+        try {
+            var info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(java.util.UUID.fromString(id));
+            if (info != null) return info.getProfile().getName() + "'s Domain";
+        } catch (IllegalArgumentException ignored) { }
+        return null;
+    }
+
     /** Where the player is, as the phone's status bar says it. */
     static String place() {
         String d = dim();
@@ -130,6 +144,7 @@ public final class PhoneClient {
             case "minecraft:the_end" -> "The End";
             case "nxile:rifts" -> "Rift";
             default -> {
+                if (d.startsWith("nxile:domain/")) { String n = domainName(d); yield n == null ? "A Domain" : n; }
                 String p = d.contains(":") ? d.substring(d.indexOf(':') + 1) : d;
                 p = p.replace('_', ' ');
                 yield p.isEmpty() ? "" : Character.toUpperCase(p.charAt(0)) + p.substring(1);

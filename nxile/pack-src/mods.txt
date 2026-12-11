@@ -204,6 +204,7 @@ legendary-tooltips | Legendary Tooltips
 travelers-titles | Traveler's Titles
 lambdynamiclights | LambDynamicLights (Sodium Dynamic Lights' libraries reject each other)
 emotecraft | Emotecraft
+custom-player-models | Customizable Player Models (owner Dec 10: avatars; friends make them in the content kit, the owner approves, looks-mod puts them on) | pin=0.6.27a
 fancymenu | FancyMenu
 drippy-loading-screen | Drippy Loading Screen
 waterframes | WATERFrAMES 3.0 alpha (owner Dec 6: 2.1.23 needs WATERMeDIA 2, FancyMenu needs 3) | pin=v3.0.0-alpha

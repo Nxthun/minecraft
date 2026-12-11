@@ -27,6 +27,8 @@ public final class HudState {
     // rift alert card
     public static String alertRank = "E";
     public static int alertX, alertZ;
+    /** The level the alerted rift is in (older servers send none: the overworld). */
+    public static String alertDim = "minecraft:overworld";
     public static boolean canEnter;
     public static long alertShown, alertUntil;
     // rift tracker, pinned while inside
@@ -66,6 +68,7 @@ public final class HudState {
             case HudNet.RIFT_ALERT -> {
                 if (n.length < 3 || s.isEmpty()) return;
                 alertX = n[0]; alertZ = n[1]; canEnter = n[2] == 1; alertRank = s.get(0);
+                alertDim = s.size() > 1 ? s.get(1) : "minecraft:overworld";
                 alertShown = t; alertUntil = t + ALERT_MS;
             }
             case HudNet.RIFT_STATE -> {

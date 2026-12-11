@@ -231,22 +231,31 @@ public final class Rifts extends SavedData {
             if (p.level().dimension() == r.dim) p.playNotifySound(SoundEvents.END_PORTAL_SPAWN, SoundSource.AMBIENT, 0.4f, 0.7f);
     }
 
+    /** Who gets news of this rift: everyone for shared levels; for a Domain, the people who can go there (P3). */
+    static List<ServerPlayer> audience(MinecraftServer server, Rift r) {
+        ServerLevel lvl = server.getLevel(r.dim);
+        if (lvl == null || !dev.nxile.domain.Domains.isDomain(lvl)) return server.getPlayerList().getPlayers();
+        return server.getPlayerList().getPlayers().stream().filter(p -> dev.nxile.domain.Domains.hears(p, lvl)).toList();
+    }
+
     private static void announce(MinecraftServer server, Rift r) {
-        BlockPos spawn = server.overworld().getSharedSpawnPos();
+        ServerLevel lvl = server.getLevel(r.dim);
+        BlockPos spawn = lvl != null ? dev.nxile.domain.Domains.centre(lvl) : server.overworld().getSharedSpawnPos();
         int dist = (int) Math.sqrt(spawn.distSqr(r.pos));
         String dir = direction(r.pos.getX() - spawn.getX(), r.pos.getZ() - spawn.getZ());
         // one line; the rift is already on everyone's minimap (marker), so no raw Xaero waypoint line any more
         String xyz = r.pos.getX() + " " + r.pos.getY() + " " + r.pos.getZ();
         String article = "AES".contains(r.rank) ? "An " : "A ";   // "an E", "a D"
-        dev.nxile.Chat.broadcast(server, dev.nxile.Chat.Ch.RIFT, dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, article + r.rank + "-Rank rift"),
-                " opened " + dist + " blocks " + dir + " of spawn  ",
-                dev.nxile.Chat.suggest("Coords", xyz, xyz + "  (click to copy). Parties of up to " + MAX_PARTY
-                        + ". Closes in " + lifetime(r.rank) / 1200 + " minutes if nobody clears it.", true));
         int need = RiftRanks.index(r.rank);
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+        for (ServerPlayer p : audience(server, r)) {
+            String where = dev.nxile.domain.Domains.placeName(server, r.dim, p.getUUID());
+            dev.nxile.Chat.send(p, dev.nxile.Chat.Ch.RIFT, dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, article + r.rank + "-Rank rift"),
+                    " opened " + dist + " blocks " + dir + " of spawn" + (where != null ? " in " + where : "") + "  ",
+                    dev.nxile.Chat.suggest("Coords", xyz, xyz + "  (click to copy). Parties of up to " + MAX_PARTY
+                            + ". Closes in " + lifetime(r.rank) / 1200 + " minutes if nobody clears it.", true));
             p.playNotifySound(SoundEvents.END_PORTAL_SPAWN, SoundSource.AMBIENT, 0.4f, 1.4f);
             boolean can = need <= Hunter.rankIndex(Hunter.data(p).level) + Parties.reach(p) || p.hasPermissions(2);
-            dev.nxile.HudNet.riftAlert(p, r.rank, r.pos.getX(), r.pos.getZ(), can);
+            dev.nxile.HudNet.riftAlert(p, r.rank, r.pos.getX(), r.pos.getZ(), can, r.dim.location().toString());
             Nxile.LOG.info("[nxile-rift] alert #{} to {}: {}", r.id, p.getGameProfile().getName(), can ? "can enter" : "too dangerous");
         }
     }
@@ -448,10 +457,14 @@ public final class Rifts extends SavedData {
         ServerLevel to = null;
         if (ret.contains("dim")) {
             to = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(ret.getString("dim"))));
+            // P3: back into a friend's Domain only while still allowed (an invite can run out during the rift);
+            // otherwise the travel guard would cancel the move and leave the player stuck in the rift dimension
+            var e = to == null ? null : dev.nxile.domain.Domains.entry(server, to.dimension());
+            if (e != null && !dev.nxile.domain.DomainAccess.mayEnter(p, e)) to = null;
         }
         if (to == null) {
-            to = server.overworld();
-            BlockPos sp = to.getSharedSpawnPos();
+            to = dev.nxile.domain.Domains.home(p);
+            BlockPos sp = dev.nxile.domain.Domains.centre(to);
             ret = new CompoundTag();
             ret.putDouble("x", sp.getX() + 0.5);
             ret.putDouble("y", to.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sp.getX(), sp.getZ()));
@@ -501,7 +514,7 @@ public final class Rifts extends SavedData {
         long now = ow.getGameTime();
         if (now % 10 == 0) {
             for (Rift r : rifts.values()) {
-                ServerLevel rl = r.dim == Level.OVERWORLD ? ow : server.getLevel(r.dim);
+                ServerLevel rl = server.getLevel(r.dim);
                 if (rl == null || !rl.isLoaded(r.pos)) continue;
                 if (r.red) {
                     rl.sendParticles(RED_DUST, r.pos.getX() + 0.5, r.pos.getY() + 1.5, r.pos.getZ() + 0.5, 12, 0.8, 1.2, 0.3, 0.02);
@@ -532,9 +545,13 @@ public final class Rifts extends SavedData {
         }
         for (Rift r : new ArrayList<>(rifts.values()))
             if (now > r.expires && r.instance < 0) {
+                List<ServerPlayer> told = audience(server, r);   // before close(): the level and entry are still there
                 close(server, r, "expired");
-                dev.nxile.Chat.broadcast(server, dev.nxile.Chat.Ch.RIFT, "The ", dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, r.red ? "Red Rift" : r.rank + "-Rank rift"),
-                        " at " + r.pos.getX() + ", " + r.pos.getZ() + " collapsed", dev.nxile.Chat.dim("  ·  nobody cleared it"));
+                Nxile.LOG.info("[nxile-rift] #{} rank {} at {}, {} in {} collapsed (expired, told {})", r.id, r.red ? "red" : r.rank,
+                        r.pos.getX(), r.pos.getZ(), r.dim.location(), told.size());
+                for (ServerPlayer p : told)
+                    dev.nxile.Chat.send(p, dev.nxile.Chat.Ch.RIFT, "The ", dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, r.red ? "Red Rift" : r.rank + "-Rank rift"),
+                            " at " + r.pos.getX() + ", " + r.pos.getZ() + " collapsed", dev.nxile.Chat.dim("  ·  nobody cleared it"));
             }
         if (lastSpawnTry == 0) lastSpawnTry = now;   // first natural rift 20 min after start, not on every restart
         if (lastRedTry == 0) lastRedTry = now;
@@ -543,7 +560,7 @@ public final class Rifts extends SavedData {
             lastSpawnTry = now;
             trySpawnNatural(server, false);
         }
-        if (now % TOPUP_EVERY == 0 && lowOpen() < MIN_LOW && normalOpen() < MAX_OPEN + MIN_LOW) trySpawnNatural(server, true);
+        if (now % TOPUP_EVERY == 0) trySpawnNatural(server, true);   // per world: only where fewer than MIN_LOW E-C are open
         if (now - lastRedTry >= SPAWN_EVERY) {   // red rifts keep their own 20-minute timer
             lastRedTry = now;
             trySpawnRed(server);
@@ -554,9 +571,9 @@ public final class Rifts extends SavedData {
             new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.9f, 0.05f, 0.05f), 1.4f);
     private long lastRedTry;
 
-    /** Open normal (overworld) rifts: red ones never count against the normal caps. */
-    private long normalOpen() {
-        return rifts.values().stream().filter(r -> !r.red).count();
+    /** Open normal rifts in one world (the overworld or a Domain): red ones never count against the normal caps. */
+    private long normalOpen(ResourceKey<Level> dim) {
+        return rifts.values().stream().filter(r -> !r.red && r.dim == dim).count();
     }
 
     /**
@@ -827,10 +844,15 @@ public final class Rifts extends SavedData {
         }
     }
 
-    /** Natural spawning: near a random overworld player, 48-112 blocks away, on loaded ground that isn't water. */
+    /** Natural spawning: in each world (the overworld or a Domain) near a random player there, 48-112 blocks away, on loaded ground that isn't water. */
     /** Open E-C rifts right now (locked FIX: a minimum number of E-C rifts is always open). */
     public long lowOpen() {
         return rifts.values().stream().filter(r -> !r.red && r.instance < 0 && RiftRanks.index(r.rank) <= 2).count();
+    }
+
+    /** Open E-C rifts in one world. */
+    private long lowOpen(ResourceKey<Level> dim) {
+        return rifts.values().stream().filter(r -> !r.red && r.dim == dim && r.instance < 0 && RiftRanks.index(r.rank) <= 2).count();
     }
 
     /**
@@ -839,33 +861,48 @@ public final class Rifts extends SavedData {
      * Never inside an OPAC claim or within 64 blocks of one; the hub is its own dimension, so never there.
      * @return the rift opened, or null.
      */
-    public Rift trySpawnNatural(MinecraftServer server, boolean low) {
-        if (!low && normalOpen() >= MAX_OPEN) return null;
-        ServerLevel ow = server.overworld();
-        if (ow.getDifficulty() == Difficulty.PEACEFUL) return null;
-        // connected players only: the player list, not level.players(), which also holds other mods' fake players
-        List<ServerPlayer> ps = server.getPlayerList().getPlayers().stream()
-                .filter(p -> p.level() == ow && !p.isSpectator() && !(p instanceof FakePlayer)).toList();
-        if (ps.isEmpty()) return null;
+    public Rift trySpawnNatural(MinecraftServer server, boolean low) { return trySpawnNatural(server, low, false); }
+
+    /** @param admin the "/nxile rift natural low" command: like before P3 it skips the E-C cap (the normal cap stays). */
+    public Rift trySpawnNatural(MinecraftServer server, boolean low, boolean admin) {
+        if (server.overworld().getDifficulty() == Difficulty.PEACEFUL) return null;
+        // connected players only: the player list, not level.players(), which also holds other mods' fake players.
+        // P3: every world with a player in it (the overworld, or each Domain) has its own caps and gets its own try.
+        java.util.Map<ServerLevel, List<ServerPlayer>> byWorld = new java.util.LinkedHashMap<>();
+        for (ServerPlayer p : server.getPlayerList().getPlayers())
+            if (!p.isSpectator() && !(p instanceof FakePlayer) && p.level() instanceof ServerLevel l && dev.nxile.domain.Domains.isWorld(l))
+                byWorld.computeIfAbsent(l, k -> new ArrayList<>()).add(p);
+        Rift last = null;
+        for (var w : byWorld.entrySet()) {
+            ResourceKey<Level> dim = w.getKey().dimension();
+            if (low ? !admin && (lowOpen(dim) >= MIN_LOW || normalOpen(dim) >= MAX_OPEN + MIN_LOW) : normalOpen(dim) >= MAX_OPEN) continue;
+            Rift r = trySpawnIn(server, w.getKey(), w.getValue(), low);
+            if (r != null) last = r;
+        }
+        return last;
+    }
+
+    private Rift trySpawnIn(MinecraftServer server, ServerLevel ow, List<ServerPlayer> ps, boolean low) {
         var rnd = ow.getRandom();
         for (int tries = 0; tries < 12; tries++) {
             ServerPlayer p = ps.get(rnd.nextInt(ps.size()));
             double a = rnd.nextDouble() * Math.PI * 2, d = 48 + rnd.nextInt(64);
             int x = (int) (p.getX() + Math.cos(a) * d), z = (int) (p.getZ() + Math.sin(a) * d);
             BlockPos probe = new BlockPos(x, 64, z);
-            if (!ow.isLoaded(probe)) continue;
+            if (!ow.isLoaded(probe) || !ow.getWorldBorder().isWithinBounds(probe)) continue;
             int y = ow.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos at = new BlockPos(x, y, z);
             if (!ow.getFluidState(at.below()).isEmpty() || !ow.getBlockState(at.below()).isSolid()) continue;
-            if (rifts.values().stream().anyMatch(r -> r.dim == Level.OVERWORLD && r.pos.distSqr(at) < 128 * 128)) continue;
+            if (rifts.values().stream().anyMatch(r -> r.dim == ow.dimension() && r.pos.distSqr(at) < 128 * 128)) continue;
             if (Claims.near(server, ow, at, CLAIM_GAP)) {
                 Nxile.LOG.info("[nxile-rift] skipped a spot at {}: within {} blocks of a claim", at.toShortString(), CLAIM_GAP);
                 continue;
             }
-            String rank = RiftRanks.byDistance(Math.sqrt(ow.getSharedSpawnPos().distSqr(at)));
+            String rank = RiftRanks.byDistance(Math.sqrt(dev.nxile.domain.Domains.centre(ow).distSqr(at)));
             if (low && RiftRanks.index(rank) > 2) rank = "C";
-            Nxile.LOG.info("[nxile-rift] natural spot near {} ({}) at {}", p.getGameProfile().getName(), p.getClass().getSimpleName(), p.blockPosition().toShortString());
-            return open(server, at, rank);
+            Nxile.LOG.info("[nxile-rift] natural spot near {} ({}) at {} in {}", p.getGameProfile().getName(), p.getClass().getSimpleName(),
+                    p.blockPosition().toShortString(), ow.dimension().location());
+            return open(server, ow, at, rank, false);
         }
         return null;
     }

@@ -195,6 +195,50 @@ public final class Domains {
         return l.dimension().location().getNamespace().equals(Nxile.MODID) && l.dimension().location().getPath().startsWith("domain/");
     }
 
+    // ---- P3: "the overworld" for systems that used to assume one shared overworld ------------------------------
+
+    /** The overworld or any Domain: where overworld things happen (natural rifts, ambushes, the wild). */
+    public static boolean isWorld(Level l) {
+        return l.dimension() == Level.OVERWORLD || isDomain(l);
+    }
+
+    /** Where distances and directions in this world are measured from: the Domain's spawn point, else the level's spawn. */
+    public static BlockPos centre(ServerLevel l) {
+        Entry e = entry(l.getServer(), l.dimension());
+        return e != null ? new BlockPos(e.spawnX, l.getSharedSpawnPos().getY(), e.spawnZ) : l.getSharedSpawnPos();
+    }
+
+    /** The player's own world: their Domain when Domains are on and it exists, else the overworld. */
+    public static ServerLevel home(ServerPlayer p) {
+        MinecraftServer s = p.getServer();
+        Data d = Data.get(s);
+        Entry e = d.enabled ? d.forOwner(p.getUUID()) : null;
+        return e != null ? open(s, e) : s.overworld();
+    }
+
+    /**
+     * Whether news about this world (rift openings, collapses) is for this player: everyone for the overworld and other
+     * levels; for a Domain, its owner, its trusted and invited guests, and anyone standing in it. Ops are not included
+     * for every Domain (that would flood an op with every player's rifts).
+     */
+    public static boolean hears(ServerPlayer p, ServerLevel l) {
+        Entry e = entry(l.getServer(), l.dimension());
+        if (e == null || e.owner == null || p.level() == l || e.owner.equals(p.getUUID())) return true;
+        long now = System.currentTimeMillis();
+        Guest t = e.guests.get(p.getUUID()), i = e.invites.get(p.getUUID());
+        return t != null && t.valid(now) || i != null && i.valid(now);
+    }
+
+    /** A short place name for chat and the HUD: "your Domain", "Name's Domain", or null when the level is not a Domain. */
+    public static String placeName(MinecraftServer s, ResourceKey<Level> dim, java.util.UUID viewer) {
+        Entry e = entry(s, dim);
+        if (e == null) return null;
+        if (e.owner == null) return "Domain " + e.name;
+        if (e.owner.equals(viewer)) return "your Domain";
+        var prof = s.getProfileCache() != null ? s.getProfileCache().get(e.owner) : java.util.Optional.<com.mojang.authlib.GameProfile>empty();
+        return prof.map(g -> g.getName() + "'s Domain").orElse("a Domain");
+    }
+
     /**
      * PlayerList.sendLevelInfo always sends the overworld's border (on login, respawn and every dimension change), so a
      * player in a Domain would see no wall and be pulled back at an edge they cannot see: send the Domain's own border.
