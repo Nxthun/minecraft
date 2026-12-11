@@ -52,7 +52,7 @@
 			icon: { id: "minecraft:stone_pickaxe", count: 1 }
 			x: 4.0d
 			y: 0.0d
-			dependencies: ["952418CC0313A23C"]
+			dependencies: ["5A10B2C3D4E5F601"]
 			tasks: [{ id: "FEB46262F0602BA9", type: "item", item: { id: "minecraft:stone_pickaxe", count: 1 }, count: 1L }]
 			rewards: [{ id: "A0F45E73D0031C14", type: "command", command: "/nxile pay {p} 32", elevate_perms: true, silent: true, player_command: false } { id: "D69DE6363D1FA535", type: "command", command: "/nxile xp {p} 40", elevate_perms: true, silent: true, player_command: false }]
 		}
@@ -131,14 +131,26 @@
 		{
 			id: "5A10B2C3D4E5F601"
 			title: "Into the Wilds"
-			subtitle: "Walk through the Wilds arch"
-			description: ["The Nexus is safe: no damage, no building. The world outside is not." "Walk into the &aTo the Wilds&r arch on the plaza (or type &e/rtp&r in the Nexus) to land somewhere wild. Danger grows the further you go from spawn."]
+			subtitle: "Reach your own Domain"
+			description: ["The Nexus is safe: no damage, no building. Your &aDomain&r is not: it is your own world, made from the four questions you answered in chat." "Walk into the &aTo the Wilds&r arch on the plaza (or type &e/domain home&r) to go there. Danger grows the further you go from your spawn."]
 			icon: { id: "minecraft:grass_block", count: 1 }
 			x: -2.0d
 			y: 2.0d
 			dependencies: ["952418CC0313A23C"]
-			tasks: [{ id: "5A10B2C3D4E5F611", type: "dimension", dimension: "minecraft:overworld" }]
+			tasks: [{ id: "5A10B2C3D4E5F611", type: "advancement", advancement: "nxile:domain/arrived", criterion: "" }]
 			rewards: [{ id: "5A10B2C3D4E5F621", type: "command", command: "/nxile xp {p} 20", elevate_perms: true, silent: true, player_command: false }]
+		}
+		{
+			id: "7C31D4E5F6071801"
+			title: "First Shelter"
+			subtitle: "Claim the land under your base"
+			description: ["Pick a spot in your Domain and claim it: press &eG&r for the claims map and claim the chunks around your base. Claimed land is yours: nobody else can build or break there." "Your rank's claim size is free; bigger claims cost a little upkeep each week. No Breach can open in your first two hours of play, so build a shelter first."]
+			icon: { id: "minecraft:red_bed", count: 1 }
+			x: -2.0d
+			y: 4.0d
+			dependencies: ["5A10B2C3D4E5F601"]
+			tasks: [{ id: "7C31D4E5F6071811", type: "advancement", advancement: "nxile:domain/claimed", criterion: "" }]
+			rewards: [{ id: "7C31D4E5F6071821", type: "command", command: "/nxile xp {p} 20", elevate_perms: true, silent: true, player_command: false } { id: "7C31D4E5F6071831", type: "command", command: "/nxile pay {p} 32", elevate_perms: true, silent: true, player_command: false }]
 		}
 		{
 			id: "5A10B2C3D4E5F602"
@@ -146,8 +158,8 @@
 			subtitle: "Walk through the Farm Realm arch"
 			description: ["The &aFarm Realm&r arch takes you to your own valley plot." "Build your house there. Visitors can look around and open gates, but only you (and players you trust) can build. &e/nxile farm&r shows the options."]
 			icon: { id: "minecraft:wheat", count: 1 }
-			x: -2.0d
-			y: 4.0d
+			x: -4.0d
+			y: 5.0d
 			dependencies: ["952418CC0313A23C"]
 			tasks: [{ id: "5A10B2C3D4E5F612", type: "dimension", dimension: "nxile:farm_realm" }]
 			rewards: [{ id: "5A10B2C3D4E5F622", type: "command", command: "/nxile xp {p} 20", elevate_perms: true, silent: true, player_command: false } { id: "5A10B2C3D4E5F632", type: "command", command: "/nxile pay {p} 32", elevate_perms: true, silent: true, player_command: false }]
@@ -172,7 +184,7 @@
 			icon: { id: "minecraft:ender_eye", count: 1 }
 			x: 0.0d
 			y: 4.0d
-			dependencies: ["952418CC0313A23C"]
+			dependencies: ["7C31D4E5F6071801"]
 			tasks: [{ id: "5A10B2C3D4E5F613", type: "advancement", advancement: "nxile:rift/clear_e", criterion: "" }]
 			rewards: [{ id: "5A10B2C3D4E5F623", type: "command", command: "/nxile xp {p} 50", elevate_perms: true, silent: true, player_command: false } { id: "5A10B2C3D4E5F633", type: "command", command: "/nxile pay {p} 64", elevate_perms: true, silent: true, player_command: false }]
 		}

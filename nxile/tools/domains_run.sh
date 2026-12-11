@@ -957,6 +957,40 @@ q1) # Q1 first-join questionnaire (design L372-382, Foolproof Day 1 item 1)
     CL stop >/dev/null 2>&1
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   down; log "=== q1 finished";;
+f1) # F1 first-hour guided path (design L338, L517-521)
+  V=A; N=6; export NOFIX=1 OUTPFX=f1-
+  STAMP=$(date +%H%M%S); NEW=QnF$STAMP
+  up A 6 || exit $?
+  F=$OUT/f1.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  W(){ for i in $(seq 1 ${3:-30}); do sleep 2; tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -aq "$2" && return 0; done; return 1; }
+  adv(){ R "execute if entity @a[name=$NEW,advancements={nxile:$1=true}]" | tr -d '\n' | cut -c1-40; }
+  R "nxile domain enable" "nxile rift auto off" >/dev/null
+  echo "  quest load errors: $(grep -aic "ftbquests.*\(error\|exception\|failed\)" $SRV/logs/latest.log)" | tee -a $F
+  if CL launch --name $NEW --server 127.0.0.1:25941 --xmx 6G > $OUT/client-f1.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-f1.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-f1.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    t "1 $NEW answers (owner command), the Domain is made, they go home → expect nxile:domain/arrived (quest 'Into the Wilds') (before: none)"
+    L=$(M); R "nxile domain answers $NEW 3 2 3 1" >/dev/null; W $L "made the Domain of $NEW" 30; sleep 3
+    R "execute as $NEW run domain home" >/dev/null; sleep 8; g $L "made the Domain of $NEW\|earned nxile:domain\|overworld quests completed for $NEW" 4
+    echo "  (fix check: no 'overworld quests completed' line, which force-completed Into the Wilds in any Domain, a friend's too)" | tee -a $F
+    echo "  arrived: $(adv domain/arrived)   claimed: $(adv domain/claimed)" | tee -a $F
+    t "2 $NEW claims 3 chunks → expect nxile:domain/claimed within 2 min (quest 'First Shelter') (before: none)"
+    L=$(M); R "nxile upkeep testclaims $NEW 3" >/dev/null; W $L "earned nxile:domain/claimed" 70; g $L "earned nxile:domain" 2
+    echo "  claimed: $(adv domain/claimed)" | tee -a $F
+    R "nxile upkeep testclear $NEW" >/dev/null 2>&1
+    CL stop >/dev/null 2>&1; sleep 8
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  t "3 Domains off (singleplayer, or before /nxile domain enable): a new player goes to the overworld → expect nxile:domain/arrived (before the fix: never, the whole chain stayed locked)"
+  NEW=QnG$STAMP; R "nxile domain disable" >/dev/null
+  if CL launch --name $NEW --server 127.0.0.1:25941 --xmx 6G >> $OUT/client-f1.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-f1.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-f1.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    L=$(M); R "execute in minecraft:overworld run tp $NEW 0 120 0" >/dev/null; sleep 4; g $L "earned nxile:domain" 1
+    echo "  arrived: $(adv domain/arrived)" | tee -a $F
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  R "nxile domain enable" >/dev/null
+  down; log "=== f1 finished";;
 h1) # Nexus Hall H1: a statue per player, plaque, rank pedestal, trophy shelf
   V=A; N=6; export NOFIX=1 OUTPFX=h1-; OWN=Zq9xNoAcct7; HV=nxile:haven
   ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
