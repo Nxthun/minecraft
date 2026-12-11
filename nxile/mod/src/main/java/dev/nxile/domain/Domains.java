@@ -73,7 +73,7 @@ public final class Domains {
 
     public static final class Entry {
         public final String name;
-        public final int spawnX, spawnZ;
+        public int spawnX, spawnZ;   // P4: DomainAdmin move changes them
         /** The player whose Domain this is; null for op-made test Domains (P0). */
         public final java.util.UUID owner;
         /** The trusted list (permanent). */
@@ -295,7 +295,14 @@ public final class Domains {
                                 .then(Commands.argument("chunks", IntegerArgumentType.integer(1, 8)).executes(Domains::compare)))))))
                 .then(Commands.literal("scout").then(Commands.argument("name", StringArgumentType.word())
                         .then(Commands.argument("biome", net.minecraft.commands.arguments.ResourceOrTagKeyArgument.resourceOrTagKey(Registries.BIOME))
-                                .then(Commands.argument("radius", IntegerArgumentType.integer(64, 30_000)).executes(DomainScout::scout)))))));
+                                .then(Commands.argument("radius", IntegerArgumentType.integer(64, 30_000)).executes(DomainScout::scout)))))
+                // P4: score spawn areas against a questionnaire archetype; maps to <server>/nxile-scout/
+                .then(Commands.literal("scoutarea").then(Commands.argument("archetype", StringArgumentType.word())
+                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                java.util.Arrays.stream(DomainArea.Arch.values()).map(a -> a.name().toLowerCase(java.util.Locale.ROOT)), b))
+                        .then(Commands.argument("label", StringArgumentType.word())
+                                .then(Commands.argument("x", IntegerArgumentType.integer()).then(Commands.argument("z", IntegerArgumentType.integer())
+                                        .then(Commands.argument("range", IntegerArgumentType.integer(256, 9000)).executes(DomainArea::command)))))))));
     }
 
     private static int create(CommandContext<CommandSourceStack> c) {

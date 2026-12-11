@@ -104,6 +104,7 @@ public final class DomainAccess {
     public static Domains.Entry ensure(ServerPlayer p) {
         MinecraftServer s = p.getServer();
         Domains.Data d = Domains.Data.get(s);
+        if (DomainAdmin.sealed(s, p.getUUID().toString())) return null;   // being deleted by an admin: a new one after the restart
         Domains.Entry e = d.forOwner(p.getUUID());
         if (e != null) {
             Domains.open(s, e);
@@ -252,6 +253,12 @@ public final class DomainAccess {
     public static void onTravel(EntityTravelToDimensionEvent ev) {
         if (!(ev.getEntity() instanceof ServerPlayer p) || p.getServer() == null) return;
         Domains.Entry e = Domains.entry(p.getServer(), ev.getDimension());
+        net.minecraft.resources.ResourceLocation to = ev.getDimension().location();
+        if (to.getNamespace().equals(Nxile.MODID) && to.getPath().startsWith("domain/")
+                && DomainAdmin.sealed(p.getServer(), to.getPath().substring("domain/".length())) && !p.hasPermissions(2)) {
+            ev.setCanceled(true);   // a deleted Domain stays loaded until the restart: nobody goes in
+            return;
+        }
         if (e == null || mayEnter(p, e)) return;
         ev.setCanceled(true);
         Chat.warn(p, "That is ", Chat.hi(Chat.Ch.SYSTEM, ownerName(p.getServer(), e)), "'s Domain. ", Chat.dim("You need an invite."));
@@ -695,7 +702,7 @@ public final class DomainAccess {
             return 0;
         }
         if (Domains.Data.get(s).forOwner(g.get().getId()) != null) {
-            c.getSource().sendFailure(Component.literal(name + " already has a Domain (moving one is a P4 admin tool)"));
+            c.getSource().sendFailure(Component.literal(name + " already has a Domain (to move it: /nxile domain move " + name + " <x> <z>)"));
             return 0;
         }
         Domains.Entry e = create(s, g.get().getId(), IntegerArgumentType.getInteger(c, "x"), IntegerArgumentType.getInteger(c, "z"));

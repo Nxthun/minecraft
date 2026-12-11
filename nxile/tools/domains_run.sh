@@ -487,6 +487,99 @@ p2red) # P2c: red Rifts in the Abyss (opt-in, hoard on death, grave reclaim, tak
     CL stop >/dev/null 2>&1
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   down; log "=== p2red finished";;
+scout) # P4: area scout for the 4 questionnaire answers on the launch grid slots; server only. Maps + txt in $OUT/scout/
+  V=A; N=6; export NOFIX=1 OUTPFX=p4-
+  up A 6 || exit $?
+  F=$OUT/scout.txt; : > $F; RG=${SCOUT_RANGE:-4000}
+  rm -rf $SRV/nxile-scout
+  L=$(wc -l < $SRV/logs/latest.log)
+  R "nxile domain scoutarea valley kylie -50000 -50000 $RG" "nxile domain scoutarea seacliff og3 -50000 0 $RG" \
+    "nxile domain scoutarea coastmount papajohns401 -50000 50000 $RG" "nxile domain scoutarea rivervalley nxthun 0 -50000 $RG" | tee -a $F
+  for i in $(seq 1 180); do sleep 5; [ "$(tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -ac "\[domain\] took \|\[domain\] failed")" -ge 4 ] && break; done
+  tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -a "\[domain\] \(scout\|#\|took\|failed\)" | cut -c60-400 | tee -a $F
+  tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -a "Can't keep up" | wc -l | sed 's/^/  server "can'"'"'t keep up" lines during the scout: /' | tee -a $F
+  rm -rf $OUT/scout; cp -r $SRV/nxile-scout $OUT/scout 2>/dev/null; ls $OUT/scout | tr '\n' ' ' | tee -a $F; echo | tee -a $F
+  down; log "=== scout finished";;
+scoutshots) # P4: an in-game look at each top scout pick (overworld = same terrain as a Domain there); PICKS="label:x:z ..."
+  V=A; N=6; export NOFIX=1 OUTPFX=p4-
+  up A 6 || exit $?
+  F=$OUT/scoutshots.txt; : > $F; mkdir -p $OUT/shots
+  R "nxile domain disable" "op $P" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-shots.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-shots.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-shots.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1; R "gamemode spectator $P" "time set 6000" "weather clear" "gamerule doDaylightCycle false" >/dev/null
+    for pk in $PICKS; do IFS=: read lb x z <<< "$pk"
+      R "execute in minecraft:overworld run tp $P $((x - 60)) 150 $((z + 60)) -135 25" >/dev/null; sleep 50   # from the south-west, looking at the pick
+      CL screenshot $OUT/shots/$lb.png >/dev/null; echo "  $lb at $x $z: $(ls $OUT/shots/$lb.png 2>/dev/null)" | tee -a $F
+    done
+    R "gamerule doDaylightCycle true" "gamemode survival $P" "deop $P" >/dev/null
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  R "nxile domain enable" >/dev/null; down; log "=== scoutshots finished";;
+admin) # P4 admin tools on fresh offline owners far from the others: pregen (Chunky), backup, stats, move, delete; restart
+  V=A; N=6; export NOFIX=1 OUTPFX=p4-; A1=P4Ada; A2=P4Bee
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  up A 6 || exit $?
+  F=$OUT/admin.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  U1=$(ou $A1); U2=$(ou $A2); DIR1=$SRV/$W/dimensions/nxile/domain/$U1; DIR2=$SRV/$W/dimensions/nxile/domain/$U2
+  wl(){ local L=$1 pat=$2 n=${3:-60}; for i in $(seq 1 $n); do sleep 5; tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -aq "$pat" && break; done
+        tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -a "$pat\|\[domain\] \(pregen\|backup\|stats\|deleted\|moved\)" | cut -c60-300 | head -12 | sed 's/^/  log: /' | tee -a $F; }
+  R "nxile domain enable" "nxile domain pregen cancel" >/dev/null
+  t "1 two fresh Domains far out"; R "nxile domain assign $A1 400000 400000" "nxile domain assign $A2 400000 -400000" | sed 's/^/  /' | tee -a $F
+  t "2 pregen $A1 radius 160 → expect 'started' then 'finished', and the chunk count up in stats"
+  L=$(wc -l < $SRV/logs/latest.log); R "nxile domain pregen $A1 160" "nxile domain pregen status" | sed 's/^/  /' | tee -a $F
+  wl $L "pregen finished" 120
+  t "3 stats"; L=$(wc -l < $SRV/logs/latest.log); R "nxile domain stats" >/dev/null; wl $L "stats total on disk" 12
+  t "4 backup $A1 → a zip in backups/domains with the region files"
+  L=$(wc -l < $SRV/logs/latest.log); R "nxile domain backup $A1" >/dev/null; wl $L "backup of" 24
+  Z=$(ls -t $SRV/backups/domains/$A1-*.zip 2>/dev/null | head -1); echo "  zip: $Z $(python3 -c 'import zipfile,sys;z=zipfile.ZipFile(sys.argv[1]);n=z.namelist();print(len(n),"entries,",sum(1 for x in n if x.endswith(".mca")),"region files,","domain-entry.snbt" in n)' $Z 2>&1)" | tee -a $F
+  t "5 move $A1 without confirm (summary only), then a clash with $A2, then with confirm"
+  R "nxile domain move $A1 400000 440000" "nxile domain move $A1 400000 -390000 confirm" | cut -c1-220 | sed 's/^/  /' | tee -a $F
+  L=$(wc -l < $SRV/logs/latest.log); R "nxile domain move $A1 400000 440000 confirm" >/dev/null; wl $L "moved " 24
+  R "nxile domain list" | cut -c1-300 | sed 's/^/  /' | tee -a $F
+  t "6 delete $A2 without confirm (summary), with confirm; folder still there until the restart"
+  R "execute in nxile:domain/$U2 run forceload add 400000 -400000" >/dev/null; sleep 5; R "execute in nxile:domain/$U2 run forceload remove 400000 -400000" "save-all flush" >/dev/null; sleep 3
+  R "nxile domain delete $A2" | cut -c1-260 | sed 's/^/  /' | tee -a $F
+  L=$(wc -l < $SRV/logs/latest.log); R "nxile domain delete $A2 confirm" >/dev/null; wl $L "deleted " 24
+  echo "  folder of $A2 before restart: $([ -d $DIR2 ] && echo present || echo gone)" | tee -a $F
+  t "7 pregen $A1 radius 640 (new spawn), restart while it runs → expect it to go on after the restart and finish"
+  L=$(wc -l < $SRV/logs/latest.log); R "nxile domain pregen $A1 640" >/dev/null; wl $L "pregen of .* started" 12; sleep 40
+  R "nxile domain pregen status" | sed 's/^/  /' | tee -a $F
+  down; up A 6 || exit $?
+  L=$(grep -an "Done (" $SRV/logs/latest.log | head -1 | cut -d: -f1)
+  grep -a "removed the folder\|rebuilt" $SRV/logs/latest.log | cut -c60-240 | sed 's/^/  log: /' | tee -a $F
+  echo "  folder of $A2 after restart: $([ -d $DIR2 ] && echo present || echo gone)" | tee -a $F
+  L=$(wc -l < $SRV/logs/latest.log); wl $L "pregen finished" 180
+  L=$(wc -l < $SRV/logs/latest.log); R "nxile domain stats" >/dev/null; wl $L "stats total on disk" 12
+  R "nxile domain pregen cancel" >/dev/null
+  down; log "=== admin finished";;
+admin2) # P4 review blockers, once per jar: (8) a player joining pauses the pregen, which must go on after they leave
+  # (before: the pause counted as "finished"); (9) a stop during a delete's backup keeps the Domain (before: folder wiped)
+  V=A; N=6; export NOFIX=1 OUTPFX=p4-; A3=P4Cal${TAG:-x}
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  up A 6 || exit $?
+  F=$OUT/admin2-${TAG:-x}.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  U3=$(ou $A3); DIR3=$SRV/$W/dimensions/nxile/domain/$U3
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-260 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  R "nxile domain enable" "nxile domain pregen cancel" >/dev/null
+  R "nxile domain assign $A3 ${A3X:-420000} 420000" | sed 's/^/  /' | tee -a $F
+  t "8 pregen r1200 starts; a player joins → expect 'paused' and no 'finished'; they leave → expect 'continued'"
+  L=$(wc -l < $SRV/logs/latest.log); R "nxile domain pregen $A3 1200" >/dev/null
+  for i in $(seq 1 12); do sleep 5; tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -aq "pregen of .* started" && break; done; sleep 20
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-admin2.txt 2>&1 && CL wait-joined --timeout 900 >> $OUT/client-admin2.txt 2>&1; then
+    sleep 45; R "nxile domain pregen status" | sed 's/^/  /' | tee -a $F
+    CL stop >/dev/null 2>&1; sleep 30
+    R "nxile domain pregen status" | sed 's/^/  /' | tee -a $F
+  else echo "  client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  g $L "pregen\|Task \(paused\|stopped\)" 10
+  t "9 delete $A3 confirm and stop at once → after the restart expect the entry AND the folder (before: folder removed, entry kept)"
+  R "nxile domain pregen cancel" >/dev/null; sleep 3
+  echo "  folder before: $(du -sm $DIR3 2>/dev/null | cut -f1) MB" | tee -a $F
+  R "nxile domain delete $A3 confirm" "stop" >/dev/null; sleep 20
+  down; up A 6 || exit $?
+  grep -a "removed the folder\|marked deleted\|rebuilt" $SRV/logs/latest.log | cut -c60-240 | sed 's/^/  log: /' | tee -a $F
+  R "nxile domain list" | grep -o "$U3[^ ]*" | sed 's/^/  entry: /' | tee -a $F
+  echo "  folder after restart: $(du -sm $DIR3 2>/dev/null | cut -f1) MB (empty = gone)" | tee -a $F
+  down; log "=== admin2 finished";;
 p2ore) # P2b: ancient debris only below. Counts debris in the same fresh 4x4 chunks of each layer (replaced by barrier to count)
   V=A; N=6; export NOFIX=1 OUTPFX=p2-
   up A 6 || exit $?
