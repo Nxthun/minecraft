@@ -1065,6 +1065,38 @@ o1) # O1 op-command log + whitelist reminder (design L497, L555)
   t "3 /nxile oplog 2 → shows the last entries (before: unknown command)"
   R "nxile oplog 2" | tr -d '\n' | cut -c1-260 | sed 's/^/  rcon: /' | tee -a $F; echo | tee -a $F
   down; log "=== o1 finished";;
+k1) # K1 repair kits (design L336)
+  V=A; N=6; export NOFIX=1 OUTPFX=k1-
+  up A 6 || exit $?
+  F=$OUT/k1.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  P=DomTest
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-k1.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-k1.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-k1.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    R "clear $P" "effect give $P minecraft:resistance 600 4 true" >/dev/null
+    t "1 buy with no Shards → refused (before: unknown command)"
+    echo "  wallet: $(R "execute as $P run nxile wallet" | tr -d '\n' | cut -c1-80)" | tee -a $F
+    for i in $(seq 1 150); do L=$(M); R "execute as $P run nxile repairkit buy 16" >/dev/null; sleep 0.3; tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -aq "could not pay\|Unknown or incomplete\|Incorrect argument" && break; R "clear $P nxile:repair_kit" >/dev/null; done
+    echo "  drained after $i buys" | tee -a $F; R "execute as $P run nxile repairkit buy 1" | tr -d '\n' | cut -c1-100 | sed 's/^/  rcon: /' | tee -a $F; echo | tee -a $F
+    L=$(M); R "execute as $P run nxile repairkit buy 16" >/dev/null; sleep 1; g $L "\[repair\]" 2
+    t "2 pay 100 Shards, buy 2 → 2 kits, 80 Shards taken"
+    R "nxile pay $P 100" >/dev/null; TB=$(R "nxile treasury" | grep -o "Treasury: [0-9]*" | grep -o "[0-9]*")
+    L=$(M); R "execute as $P run nxile repairkit buy 2" >/dev/null; sleep 1; g $L "\[repair\]" 2
+    TA=$(R "nxile treasury" | grep -o "Treasury: [0-9]*" | grep -o "[0-9]*"); echo "  fix check: Treasury $TB -> $TA (expect +80; before the fix: +0)" | tee -a $F
+    echo "  kits: $(R "clear $P nxile:repair_kit 0" | tr -d '\n' | cut -c1-60)" | tee -a $F
+    t "3 damaged diamond sword in the offhand, kit in hand → mended by half"
+    R "item replace entity $P weapon.offhand with minecraft:diamond_sword[damage=1500]" "item replace entity $P weapon.mainhand with nxile:repair_kit 2" >/dev/null
+    L=$(M); R "nxile repairkit testuse $P" >/dev/null; sleep 1; g $L "\[repair\]" 2
+    t "4 at once again → cooldown (no mend); after 3 s, worn damaged boots (offhand cleared) → mended"
+    L=$(M); R "nxile repairkit testuse $P" | tr -d '\n' | cut -c1-60 | sed 's/^/  rcon: /' | tee -a $F; echo | tee -a $F; g $L "\[repair\]" 1
+    sleep 3; R "item replace entity $P weapon.offhand with minecraft:air" "item replace entity $P armor.feet with minecraft:iron_boots[damage=150]" >/dev/null
+    L=$(M); R "nxile repairkit testuse $P" >/dev/null; sleep 1; g $L "\[repair\]" 2
+    echo "  kits left: $(R "clear $P nxile:repair_kit 0" | tr -d '\n' | cut -c1-60)" | tee -a $F
+    R "clear $P" >/dev/null
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  down; log "=== k1 finished";;
 h1) # Nexus Hall H1: a statue per player, plaque, rank pedestal, trophy shelf
   V=A; N=6; export NOFIX=1 OUTPFX=h1-; OWN=Zq9xNoAcct7; HV=nxile:haven
   ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }

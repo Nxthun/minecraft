@@ -37,5 +37,6 @@
   "key.categories.nxile": "Nxile",
   "entity.nxile.divergent": "Divergent",
   "block.nxile.layer_seal": "Layer Seal",
-  "block.nxile.farmstead": "Farmstead"
+  "block.nxile.farmstead": "Farmstead",
+  "item.nxile.repair_kit": "Repair Kit"
 }
