@@ -99,7 +99,7 @@ public final class Hunts {
     }
 
     /** Why a hunt or the ambush can't start now, or null. */
-    static String notQuiet(ServerPlayer p, DivergentData.Entry e) {
+    public static String notQuiet(ServerPlayer p, DivergentData.Entry e) {
         long now = System.currentTimeMillis();
         if (!p.isAlive() || p.isSpectator() || p.isSleeping()) return "busy";
         if (RhythmDuels.shielded(p) || HUNTS.containsKey(p.getUUID()) || AMBUSHES.containsKey(p.getUUID())) return "duel";
