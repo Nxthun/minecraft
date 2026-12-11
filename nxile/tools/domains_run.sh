@@ -991,6 +991,64 @@ f1) # F1 first-hour guided path (design L338, L517-521)
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   R "nxile domain enable" >/dev/null
   down; log "=== f1 finished";;
+f2) # F2 /farm in the Domain (design L91-104, L443, L484)
+  V=A; N=6; export NOFIX=1 OUTPFX=f2-
+  STAMP=$(date +%H%M%S); NEW=QnJ$STAMP
+  up A 6 || exit $?
+  F=$OUT/f2.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  W(){ for i in $(seq 1 ${3:-30}); do sleep 2; tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -aq "$2" && return 0; done; return 1; }
+  FARM(){ L=$(M); R "execute as $NEW run $1" | tr -d '\n' | cut -c1-120 | sed 's/^/  rcon: /' | tee -a $F; sleep 3; g $L "\[farm\]\|Unknown or incomplete\|farm_realm" 3; }
+  pos(){ R "data get entity $NEW Pos" | grep -o "\[.*\]" | tr -d 'd' | sed 's/^/  pos: /' | tee -a $F; }
+  R "nxile domain enable" "nxile rift auto off" >/dev/null
+  if CL launch --name $NEW --server 127.0.0.1:25941 --xmx 6G > $OUT/client-f2.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-f2.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-f2.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    L=$(M); R "nxile domain answers $NEW 3 2 3 1" >/dev/null; W $L "made the Domain of $NEW" 30; sleep 3
+    R "execute as $NEW run domain home" >/dev/null; sleep 8
+    t "1 /nxile farm in the Domain with no Farmstead → after: 'no Farmstead yet' (before: sent to the Farm Realm)"
+    FARM "nxile farm"; sleep 5
+    echo "  in the Farm Realm: $(R "execute in nxile:farm_realm if entity @a[name=$NEW,distance=0..]" | tr -d '\n' | cut -c1-30)" | tee -a $F
+    R "execute as $NEW run domain home" >/dev/null; sleep 8
+    t "2 Farmstead before any claim → refused; after testclaims 3 → set + nxile:farm/set"
+    FARM "nxile farmstead testset $NEW"; R "nxile farmstead testset $NEW" | tr -d '\n' | cut -c1-80 | sed 's/^/  rcon: /' | tee -a $F
+    R "nxile upkeep testclaims $NEW 3" >/dev/null; sleep 2
+    L=$(M); R "nxile farmstead testset $NEW" >/dev/null; sleep 2; g $L "\[farm\]" 2
+    echo "  farm/set: $(R "execute if entity @a[name=$NEW,advancements={nxile:farm/set=true}]" | tr -d '\n' | cut -c1-30)" | tee -a $F
+    XYZ=$(tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -ao "set a Farmstead at -\?[0-9]* -\?[0-9]* -\?[0-9]*" | tail -1 | awk '{print $5, $6, $7}')
+    read FX FY FZ <<< "$XYZ"; echo "  Farmstead at $FX $FY $FZ" | tee -a $F
+    AWAY(){ R "execute at $NEW run setblock $((FX+40)) $((FY+20)) $FZ minecraft:glass" "execute at $NEW run tp $NEW $((FX+40)).5 $((FY+21)) $FZ.5" >/dev/null; sleep 3; }
+    AWAY
+    t "3 /farm with no crops → refused (needs 24 crops or 8 animals)"
+    FARM "farm"
+    if [ -n "$FX" ]; then   # sealed glass room (any terrain, water too): grass floor, 35 berry bushes (no light needed), 8 still cows
+      R "execute at $NEW run fill $((FX-5)) $((FY-2)) $((FZ-7)) $((FX+5)) $((FY+4)) $((FZ+9)) minecraft:glass hollow" \
+        "execute at $NEW run fill $((FX-4)) $((FY-1)) $((FZ-6)) $((FX+4)) $((FY-1)) $((FZ+8)) minecraft:grass_block" \
+        "execute at $NEW run setblock $FX $FY $FZ nxile:farmstead" \
+        "execute at $NEW run fill $((FX-3)) $FY $((FZ+2)) $((FX+3)) $FY $((FZ+6)) minecraft:sweet_berry_bush[age=1]" | tr -d '\n' | cut -c1-240 | sed 's/^/  fill: /' | tee -a $F
+    fi
+    t "4 35 berry bushes; carrying a diamond sword → refused (combat item)"
+    R "give $NEW minecraft:diamond_sword" >/dev/null; FARM "farm"
+    R "clear $NEW minecraft:diamond_sword" >/dev/null
+    t "5 a stone block on top of the Farmstead → fix check: refused 'clear the two blocks above' (before the fix: warps into the stone)"
+    R "execute at $NEW run setblock $FX $((FY+1)) $FZ minecraft:stone" >/dev/null; FARM "farm"; pos
+    R "execute at $NEW run setblock $FX $((FY+1)) $FZ minecraft:air" >/dev/null; AWAY
+    t "5b clear above → /farm warps to the Farmstead"
+    pos; FARM "farm"; pos
+    t "6 /farm again at once → cooldown"
+    FARM "farm"
+    t "6b animals only: bushes gone, 8 cows → after cooldown, warps (cows counted)"
+    R "execute at $NEW run fill $((FX-3)) $FY $((FZ+2)) $((FX+3)) $FY $((FZ+6)) minecraft:air" >/dev/null
+    for k in 1 2 3 4 5 6 7 8; do R "execute at $NEW run summon minecraft:cow $((FX-3+k%7)).5 $FY $((FZ+3+k%3)).5 {NoAI:1b,PersistenceRequired:1b}" >/dev/null; done
+    AWAY; sleep 55; FARM "farm"; pos
+    R "execute at $NEW run kill @e[type=minecraft:cow,x=$((FX-6)),y=$((FY-2)),z=$((FZ-2)),dx=12,dy=6,dz=12]" >/dev/null
+    t "7 combat-tagged → refused; fix check: the wait shows ~15 s (before the fix: 1 s)"
+    R "nxile combatlog tag $NEW" >/dev/null; FARM "farm"
+    t "8 from the Nexus → only from inside your own Domain"
+    R "execute as $NEW run hub" >/dev/null; sleep 6; FARM "farm"
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  down; log "=== f2 finished";;
 h1) # Nexus Hall H1: a statue per player, plaque, rank pedestal, trophy shelf
   V=A; N=6; export NOFIX=1 OUTPFX=h1-; OWN=Zq9xNoAcct7; HV=nxile:haven
   ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }

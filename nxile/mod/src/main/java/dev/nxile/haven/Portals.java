@@ -40,7 +40,7 @@ import java.util.UUID;
  */
 public final class Portals extends SavedData {
     public enum Type {
-        FARM("Farm Realm", "Walk through: your farm", "farm", new Vector3f(0.45f, 0.95f, 0.55f),
+        FARM("Farmstead", "Walk through: your Domain, then /farm", "farm", new Vector3f(0.45f, 0.95f, 0.55f),
                 new String[]{"minecraft:mossy_cobblestone", "minecraft:moss_block", "minecraft:mossy_stone_bricks"}),
         WILDS("To the Wilds", "Walk through: back to the overworld", "wilds", new Vector3f(0.45f, 0.75f, 1.0f),
                 new String[]{"minecraft:cobbled_deepslate", "minecraft:amethyst_block", "minecraft:deepslate_tiles"});
@@ -557,7 +557,7 @@ public final class Portals extends SavedData {
                 lvl.playSound(null, p.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.6f, 1.3f);
                 Nxile.LOG.info("[nxile-portal] {} walked into {}", p.getGameProfile().getName(), t.id());
                 switch (t) {
-                    case FARM -> FarmRealm.visit(p);
+                    case FARM -> { if (dev.nxile.domain.DomainAccess.goHome(p)) Stations.farmHint(p); }
                     case WILDS -> Stations.wilds(p, false);
                 }
             }
