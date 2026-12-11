@@ -229,14 +229,16 @@ public final class DomainAdmin {
         listen();
         Job j = st.jobs.get(0);
         String f = finished;
-        if (f != null && f.equals(j.world())) {
+        boolean breach = Breaches.zoneOpen(s, j.name);
+        if (f != null && (breach || !f.equals(j.world()))) { finished = null; f = null; }   // a Breach zone or another world: not this job
+        if (f != null) {
             finished = null;
             st.jobs.remove(0);
             st.setDirty();
             Nxile.LOG.info("[domain] pregen finished for {} (radius {}); {} left in the queue", j.name, j.radius, st.jobs.size());
             return;
         }
-        if (api() == null) return;
+        if (api() == null || breach) return;   // a Breach zone task owns this world until the Breach closes
         boolean busy = s.getPlayerCount() > 0;
         boolean run = running(j.world());
         if (busy) {
@@ -263,6 +265,12 @@ public final class DomainAdmin {
         Nxile.LOG.info("[domain] pregen of {} started: radius {} around {} {} ({})", j.name, j.radius, e.spawnX, e.spawnZ,
                 Boolean.TRUE.equals(ok) ? "ok" : "Chunky refused: " + ok);
         if (Boolean.TRUE.equals(ok)) { j.started = true; st.setDirty(); }
+    }
+
+    /** A Breach starts its zone task in this world: a queued job there must start over (not continue) afterwards. */
+    static void breachTakesOver(MinecraftServer s, String name) {
+        State st = State.get(s);
+        for (Job j : st.jobs) if (j.name.equals(name) && j.started) { j.started = false; st.setDirty(); }
     }
 
     // ---- backup ---------------------------------------------------------------------------------------------------
@@ -414,6 +422,7 @@ public final class DomainAdmin {
             d.setDirty();
             st.deleted.add(e.name);   // saved with the entry gone: the folder goes at the next start
             st.setDirty();
+            Breaches.forget(s, e.name);
             SEALING.remove(e.name);
             String done = "deleted " + who + "'s Domain; folder removed at the next restart. " + m;
             Nxile.LOG.info("[domain] {}", done);

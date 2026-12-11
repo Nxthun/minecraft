@@ -1000,7 +1000,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "2ee3c13af29e319d939a22a4a78972c3cd8a6f24c2b6fcd9f84c35bf0fc42afa"
+hash = "fcbbf5f114097b3aebdae3d2c08b7a5c0c76825091e68655a8b837795601a624"
 
 [[files]]
 file = "mods/nxile_looks-0.2.0.jar"

@@ -500,6 +500,75 @@ scout) # P4: area scout for the 4 questionnaire answers on the launch grid slots
   tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -a "Can't keep up" | wc -l | sed 's/^/  server "can'"'"'t keep up" lines during the scout: /' | tee -a $F
   rm -rf $OUT/scout; cp -r $SRV/nxile-scout $OUT/scout 2>/dev/null; ls $OUT/scout | tr '\n' ' ' | tee -a $F; echo | tee -a $F
   down; log "=== scout finished";;
+b1) # Breaches B1 on the offline owner's Domain with the client as a non-owner guest inside it
+  V=A; N=6; export NOFIX=1 OUTPFX=b1-; OWN=Zq9xNoAcct7
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  BOB=nxile:domain/$(ou $OWN)
+  up A 6 || exit $?
+  F=$OUT/b1.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  st(){ R "nxile breach status $OWN" | cut -c1-260 | sed 's/^/  /' | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  R "deop $P" "nxile domain enable" "nxile rift closeall" "nxile rift auto off" "difficulty normal" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-b1.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-b1.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-b1.txt 2>&1; then
+    sleep 15; CL wait-ready --settle 5 >/dev/null 2>&1
+    R "nxile breach instability $OWN 0" "nxile breach test $OWN fresh" "nxile breach close $OWN" >/dev/null
+    t "1 fresh owner → expect 'owner has played 0 of 120 min'"; st
+    t "2 a Rift in the Domain expires uncleared → expect Instability 1.0"
+    R "nxile domain guest $OWN $P 0 visit" "execute as $P run domain visit $OWN" >/dev/null; sleep 10
+    R "execute in $BOB run forceload add 99984 -16 100015 15" >/dev/null; sleep 6
+    R "execute in $BOB run fill 99996 199 -4 100004 199 4 minecraft:barrier" "execute in $BOB run tp $P 100000 200 0" "gamemode creative $P" >/dev/null; sleep 3
+    L=$(wc -l < $SRV/logs/latest.log); R "execute as $P at $P run nxile rift open E" "nxile rift expireall" >/dev/null; sleep 8
+    g $L "opened #\|expired uncleared"; st
+    t "3 owner has played, Instability 50 (2% x 50 = 100%), roll now → expect BREACHED, the guest warned, anchor 1000-5000 from spawn, Instability 25"
+    L=$(wc -l < $SRV/logs/latest.log); R "nxile breach test $OWN played" "nxile breach test $OWN nocooldown" "nxile breach instability $OWN 50" "nxile breach test $OWN rollnow" >/dev/null
+    for i in $(seq 1 30); do sleep 5; tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -aq "BREACHED\|warned" && break; done; sleep 5
+    g $L "hourly roll\|BREACHED\|warned"; CL screenshot $OUT/b1-warning.png >/dev/null; st
+    t "4 close; then the 20 h cooldown blocks the next roll → expect 'last Breach 0 h ago'"
+    R "nxile breach close $OWN" "nxile breach instability $OWN 50" "nxile breach test $OWN rollnow" >/dev/null; st
+    t "5 odds by forced values: Instability 10 with one player online → expect 20%"
+    R "nxile breach test $OWN nocooldown" "nxile breach instability $OWN 10" >/dev/null; st
+    t "6 owner in the first 2 play hours → expect 'owner has played'"; R "nxile breach test $OWN fresh" >/dev/null; st
+    t "7 no non-owner online (client gone) → expect 'no non-owner online'"
+    R "nxile breach test $OWN played" "nxile domain unguest $OWN $P" "gamemode survival $P" >/dev/null; CL stop >/dev/null 2>&1; sleep 8; st
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  t "8 Domains off → expect 'Domains are off'"; R "nxile domain disable" >/dev/null; st
+  R "chunky cancel" "nxile rift closeall" "nxile domain enable" "nxile breach instability $OWN 0" "nxile breach close $OWN" >/dev/null 2>&1
+  R "execute in $BOB run forceload remove 99984 -16 100015 15" >/dev/null
+  down; log "=== b1 finished";;
+b1fix) # B1 review fixes, once per jar (TAG, BX): (1) a Breach during a queued pregen must not end that pregen;
+  # (2) a Breach can't open on a Domain being deleted; (3) a re-created Domain starts with Instability 0
+  V=A; N=6; export NOFIX=1 OUTPFX=b1-; B=B1Fix${TAG:-x}; C=B1Del${TAG:-x}
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  up A 6 || exit $?
+  F=$OUT/b1fix-${TAG:-x}.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-280 | head -${3:-8} | sed 's/^/  log: /' | tee -a $F; }
+  R "nxile domain enable" "nxile domain pregen cancel" >/dev/null
+  R "nxile domain assign $B ${BX:-620000} 420000" "nxile domain assign $C $(( ${BX:-620000} + 100000 )) 420000" | sed 's/^/  /' | tee -a $F
+  t "1 pregen r1200 of $B starts, then a Breach opens there → expect no 'pregen finished' for $B while/after the zone is done (before: the zone's completion ends the r1200 job)"
+  L=$(wc -l < $SRV/logs/latest.log); R "nxile domain pregen $B 1200" >/dev/null
+  for i in $(seq 1 12); do sleep 5; tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -aq "pregen of .* started" && break; done; sleep 15
+  R "nxile breach open $B" | sed 's/^/  /' | tee -a $F
+  for i in $(seq 1 100); do sleep 6; tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -aq "Task finished for nxile:domain/$(ou $B)\|pregen finished for $(ou $B)" && break; done; sleep 20
+  R "nxile domain pregen status" | sed 's/^/  /' | tee -a $F
+  t "1b close the Breach → expect the r1200 pregen to start over"
+  R "nxile breach close $B" >/dev/null; sleep 20
+  g $L "pregen\|BREACHED\|Breach closed\|Task \(finished\|stopped\|cancelled\)" 16; R "nxile domain pregen cancel" >/dev/null
+  t "2+3 Instability 7 on $C; delete confirm and breach open at once → expect 'not opened' (before: BREACHED); after a restart and re-assign expect Instability 0.0"
+  R "nxile breach instability $C 7" >/dev/null; L=$(wc -l < $SRV/logs/latest.log)
+  R "nxile domain delete $C confirm" "nxile breach open $C" | sed 's/^/  /' | tee -a $F; sleep 30
+  g $L "BREACHED\|deleted\|no Breach" 6
+  down; up A 6 || exit $?
+  R "nxile domain assign $C $(( ${BX:-620000} + 100000 )) 420000" >/dev/null; R "nxile breach status $C" | cut -c1-200 | sed 's/^/  /' | tee -a $F
+  R "nxile domain delete $B confirm" "nxile domain delete $C confirm" >/dev/null; sleep 30
+  down; log "=== b1fix finished";;
+b1orphan) # B1: Breach state of a Domain that no longer exists must be forgotten (before: zone retried every 5 s forever)
+  V=A; N=6; export NOFIX=1 OUTPFX=b1-
+  up A 6 || exit $?
+  L=$(wc -l < $SRV/logs/latest.log); sleep 60
+  F=$OUT/b1orphan-${TAG:-x}.txt
+  { echo "  zone retry lines in 60 s: $(tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -ac 'zone pregen .* not started')";
+    grep -a "forgot the Breach state" $SRV/logs/latest.log | cut -c60-200 | sed 's/^/  log: /'; } | tee $F
+  down; log "=== b1orphan finished";;
 scoutshots) # P4: an in-game look at each top scout pick (overworld = same terrain as a Domain there); PICKS="label:x:z ..."
   V=A; N=6; export NOFIX=1 OUTPFX=p4-
   up A 6 || exit $?
