@@ -35,7 +35,9 @@ def main():
     # the middle of the part of the window that is on the virtual screen: a drag past the screen's edge goes nowhere
     sw, sh = (int(v) for v in c.SCREEN.split("x"))
     vx0, vy0, vx1, vy1 = max(x, 0), max(y, 0), min(x + w, sw), min(y + h, sh)
-    cx, cy = (vx0 + vx1) // 2, (vy0 + vy1) // 2
+    # off the exact centre: the game puts the cursor there itself when a screen opens, and GLFW then drops every move to that
+    # very spot, so the next drag would start where the last one ended and come out with no length (Dec 12)
+    cx, cy = (vx0 + vx1) // 2 + 7, (vy0 + vy1) // 2 + 5
     print(f"[bot] window {x},{y} {w}x{h} on {sw}x{sh}: drags from {cx},{cy}", flush=True)
     c.xdo("mousemove", cx, cy)
 

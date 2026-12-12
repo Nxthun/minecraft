@@ -17,9 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -56,7 +54,7 @@ public final class SwipeDuels {
 
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, Nxile.MODID);
     public static final DeferredHolder<EntityType<?>, EntityType<DivergentEntity>> DIVERGENT = ENTITIES.register("divergent",
-            () -> EntityType.Builder.<DivergentEntity>of(DivergentEntity::new, MobCategory.MONSTER).sized(0.7f, 2.5f)
+            () -> EntityType.Builder.<DivergentEntity>of(DivergentEntity::new, MobCategory.MONSTER).sized(0.8f, 2.9f)
                     .clientTrackingRange(10).noSummon().build("divergent"));
 
     public static void init(IEventBus modBus) {
@@ -137,10 +135,7 @@ public final class SwipeDuels {
         ent.moveTo(pos.x, p.getY(), pos.z, yaw, 0);
         ent.setYHeadRot(yaw);
         ent.setYBodyRot(yaw);
-        ent.setCustomName(Component.literal(DivergentData.fullName(e)));
-        ent.setCustomNameVisible(true);
-        if (!e.trophies.isEmpty()) ent.setItemSlot(EquipmentSlot.MAINHAND, e.trophies.get(e.trophies.size() - 1).copy());
-        ent.setDropChance(EquipmentSlot.MAINHAND, 0);
+        ent.dress(e);
         lvl.addFreshEntity(ent);
         p.stopUsingItem();
         p.connection.teleport(p.getX(), p.getY(), p.getZ(), p.getYRot() + (ambush ? 180 : 0), -10);   // look up at its face
@@ -195,7 +190,7 @@ public final class SwipeDuels {
         s.evaded[i] = true;
         s.parried = parry;
         s.counterUntil = a.at() + SwipeRules.counterMs(parry);
-        if (parry) s.parries++; else s.dodges++;
+        if (parry) { s.parries++; s.entity.act(DivergentEntity.STAGGER, 0); } else s.dodges++;
         event(p, s, parry ? SwipeNet.Event.PARRY : SwipeNet.Event.DODGE, (int) Math.max(0, s.counterUntil - t));
     }
 
@@ -219,6 +214,7 @@ public final class SwipeDuels {
         s.bhp = Math.max(s.kind == Kind.AMBUSH ? 1 : 0, s.bhp - SwipeRules.slashDamage(s.parried));
         s.slashes++;
         if (s.entity.level() instanceof ServerLevel l) l.getChunkSource().broadcast(s.entity, new ClientboundHurtAnimationPacket(s.entity));
+        s.entity.struck();
         event(p, s, SwipeNet.Event.SLASH, 0);
     }
 
@@ -240,6 +236,7 @@ public final class SwipeDuels {
             }
             s.counterUntil = Math.min(s.counterUntil, now);   // a new wind-up ends the opening
             SwipeNet.send(p, new SwipeNet.Attack(s.id, s.next, a.kind(), (int) Math.max(0, a.at() - now)));
+            s.entity.act(a.kind(), (int) Math.max(0, a.at() - now - 50));   // (its body hears of it a tick later than the screen)
             s.next++;
         }
         if (s.testAttack >= 0 && s.testAttack < s.attacks.size() && now >= s.attacks.get(s.testAttack).at() + s.testOffset) {
@@ -252,13 +249,13 @@ public final class SwipeDuels {
             SwipeRules.Attack a = s.attacks.get(s.resolved);
             if (a.feint()) {
                 if (now < a.at() - SwipeRules.FEINT_CANCEL_MS) break;
+                s.entity.act(DivergentEntity.CALLED_OFF, 0);
                 event(p, s, SwipeNet.Event.FEINT, 0);
             } else {
                 if (now < a.at() + SwipeRules.LATE_GRACE_MS + allowance(p, s)) break;
                 if (!s.evaded[s.resolved]) {
                     s.php = Math.max(s.kind == Kind.AMBUSH ? 1 : 0, s.php - SwipeRules.hitDamage(bl, a.kind()));
                     s.hits++;
-                    s.entity.swing(InteractionHand.MAIN_HAND, true);
                     event(p, s, SwipeNet.Event.HIT, 0);
                 }
             }
@@ -357,15 +354,15 @@ public final class SwipeDuels {
         return s.length() <= 48 ? s : s.substring(0, 47) + "…";
     }
 
-    /** The player's most valuable carried stack (inventory, armour, offhand), never the Blade or a loaned item. */
+    /** The player's most valuable carried stack (inventory, armour, offhand), never the Blade, a bound or a loaned item. */
     static ItemStack takeTrophy(ServerPlayer p) {
         var inv = p.getInventory();
         int best = -1;
         long bestValue = 0;
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack s = inv.getItem(i);
-            if (s.isEmpty() || Evolving.isBlade(s) || Ledger.isLoaned(s) || Coins.isCoin(s)) continue;
-            long v = RhythmDuels.stakeValue(List.of(s));
+            if (s.isEmpty() || Evolving.isBlade(s) || Ledger.isLoaned(s) || Coins.isCoin(s) || dev.nxile.haven.Banners.boundTo(s) != null) continue;
+            long v = RhythmDuels.stakeValue(List.of(s)) + (s.isDamageableItem() ? s.getMaxDamage() / 30 : 0);   // plain gear has no price, but it wants your best sword
             if (v > bestValue) { bestValue = v; best = i; }
         }
         if (best < 0) return ItemStack.EMPTY;
@@ -485,6 +482,21 @@ public final class SwipeDuels {
                 DivergentData.Entry e = d.of(p.getUUID());
                 while (e.trophies.size() < n) e.trophies.add(new ItemStack(net.minecraft.world.item.Items.STONE));
                 d.changed();
+                return true;
+            }
+            case "traits" -> {   // the adaptations of these bits (DivergentEntity.TRAITS), and no others; in a running duel it changes before your eyes
+                DivergentData d = DivergentData.get(p.server);
+                DivergentData.Entry e = d.of(p.getUUID());
+                e.traits.clear();
+                for (int i = 0; i < DivergentEntity.TRAITS.length; i++) if ((n >> i & 1) == 1) e.traits.add(DivergentEntity.TRAITS[i]);
+                d.changed();
+                if (SESSIONS.containsKey(p.getUUID())) SESSIONS.get(p.getUUID()).entity.dress(e);
+                return true;
+            }
+            case "move" -> {   // pictures: move n / 100 over n % 100 tenths of a second
+                if (!SESSIONS.containsKey(p.getUUID())) return false;
+                SESSIONS.get(p.getUUID()).entity.act(n / 100, n % 100 * 100);
+                if (n / 100 == 0) SESSIONS.get(p.getUUID()).entity.struck();   // slashed in the same tick: the wind-up must still show
                 return true;
             }
             case "huntstall" -> {  // a hunt duel whose client never says READY

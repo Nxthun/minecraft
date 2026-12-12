@@ -6,36 +6,44 @@ import dev.nxile.divergent.SwipeDuels;
 import dev.nxile.divergent.SwipeNet;
 import dev.nxile.divergent.SwipeRules;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.EyesLayer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.ResourceLocation;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-/** Client end of the Divergent duel: its renderer (placeholder look), the duel screen, the server's events. */
+/** Client end of the Divergent duel: its renderer, the duel screen, the server's events. */
 @EventBusSubscriber(modid = Nxile.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class SwipeClient {
     private SwipeClient() {}
 
     static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Nxile.MODID, "textures/entity/divergent.png");
 
-    /** A tall, dark humanoid holding the newest trophy it took (placeholder until the real model and its adaptation parts). */
-    static final class Renderer extends HumanoidMobRenderer<DivergentEntity, HumanoidModel<DivergentEntity>> {
+    private static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath(Nxile.MODID, "textures/entity/divergent_glow.png");
+    private static final ModelLayerLocation SHAPE = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Nxile.MODID, "divergent"), "main");
+
+    /** Its body (DivergentModel), the newest trophy it took in its fist, and what glows on it. */
+    static final class Renderer extends MobRenderer<DivergentEntity, DivergentModel> {
         Renderer(EntityRendererProvider.Context ctx) {
-            super(ctx, new HumanoidModel<>(ctx.bakeLayer(ModelLayers.ZOMBIE)), 0.6f);
+            super(ctx, new DivergentModel(ctx.bakeLayer(SHAPE)), 0.6f);
+            addLayer(new ItemInHandLayer<>(this, ctx.getItemInHandRenderer()));
+            addLayer(new EyesLayer<>(this) {
+                @Override public RenderType renderType() { return RenderType.eyes(GLOW); }
+            });
         }
 
         @Override public ResourceLocation getTextureLocation(DivergentEntity e) { return TEXTURE; }
+    }
 
-        @Override
-        protected void scale(DivergentEntity e, PoseStack pose, float partial) {
-            pose.scale(1.3f, 1.3f, 1.3f);
-        }
+    @SubscribeEvent
+    public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
+        e.registerLayerDefinition(SHAPE, DivergentShape::create);
     }
 
     @SubscribeEvent

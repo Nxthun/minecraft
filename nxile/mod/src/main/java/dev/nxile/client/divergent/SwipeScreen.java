@@ -204,7 +204,7 @@ public final class SwipeScreen extends Screen {
         // the Divergent's bar
         int bw = Math.min(260, width - 40), x0 = (width - bw) / 2;
         g.drawCenteredString(font, title, width / 2, 6, PhoneDraw.TEXT);
-        PhoneDraw.small(g, font, "Bloodline " + bloodline, x0 + bw - font.width("Bloodline " + bloodline) * 3 / 4, 6, PhoneDraw.BAD);
+        PhoneDraw.small(g, font, "Bloodline " + bloodline, x0 + bw - font.width("Bloodline " + bloodline) * 3 / 4, 25, PhoneDraw.BAD);   // under the bar: its name grows long
         bar(g, x0, 17, bw, 5, bhp / maxB, PhoneDraw.BAD);
         // yours
         bar(g, 8, height - 12, Math.min(160, width / 4), 4, php / maxP, PhoneDraw.GOOD);
@@ -212,11 +212,10 @@ public final class SwipeScreen extends Screen {
 
         if (state == State.INTRO) {
             float a = Math.min(1, (System.nanoTime() - opened) / 6e8f);
-            text(g, title, height / 2f - 20, PhoneDraw.BAD, a);
-            text(g, "Bloodline " + bloodline, height / 2f - 6, PhoneDraw.DIM, a);
-            if (!stake.isEmpty()) text(g, "It wants your " + stake, height / 2f + 8, PhoneDraw.BAD, a);
-            text(g, "Hold right mouse and drag: left or right to dodge, up to parry.", height / 2f + 24, PhoneDraw.DIM, a);
-            text(g, "After a dodge or parry, drag and release to slash.", height / 2f + 36, PhoneDraw.DIM, a);
+            float y = height * 0.78f;   // below its face: the name is already at the top
+            if (!stake.isEmpty()) text(g, "It wants your " + stake, y - 16, PhoneDraw.BAD, a);
+            text(g, "Hold right mouse and drag: left or right to dodge, up to parry.", y, PhoneDraw.TEXT, a);
+            text(g, "After a dodge or parry, drag and release to slash.", y + 12, PhoneDraw.TEXT, a);
         }
         if (state == State.FIGHT || state == State.WAITING) drawFight(g, now);
         if (state == State.RESULT) {

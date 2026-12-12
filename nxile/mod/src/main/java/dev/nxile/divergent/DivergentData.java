@@ -75,7 +75,7 @@ public final class DivergentData extends SavedData {
     }
 
     public static String traitWord(String trait) {
-        return switch (trait) { case "miner" -> "Burrowing"; case "archer" -> "Far-Sighted"; case "sailor" -> "Drowned"; default -> "Changed"; };
+        return switch (trait) { case "miner" -> "Burrowing"; case "archer" -> "Far-Sighted"; case "sailor" -> "Drowned"; case "fighter" -> "Many-Handed"; case "farmer" -> "Reaping"; default -> "Changed"; };
     }
 
     /** Op switch (test servers): no ambushes or hunts start while set. */
