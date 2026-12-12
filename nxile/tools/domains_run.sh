@@ -1152,11 +1152,12 @@ j2) # J2 house card v2: custom colour, Crest Workshop (32x32), crest in chat / D
     t "7 entering the Domain → client-drawn arrival card with the crest; Traveler's Titles hidden while it shows"
     R "execute in $HV run tp $P 0 80 0" >/dev/null; sleep 10
     N0=$(grep -ac "arrival card shown" $CLOG); R "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; WC "arrival card shown" 10 $((N0 + 1))
-    sleep 1; CL screenshot $OUT/j2-domaincard.png >/dev/null; sleep 1; CL screenshot $OUT/j2-domaincard2.png >/dev/null; gc "arrival card" 2
-    t "8 the Hall: the crest as a map in a frame on the pedestal"
+    sleep 0.4; CL screenshot $OUT/j2-domaincard.png >/dev/null; sleep 0.6; CL screenshot $OUT/j2-domaincard2.png >/dev/null; sleep 1.2; CL screenshot $OUT/j2-domaincard3.png >/dev/null; gc "arrival card" 2
+    t "8 the Hall: rank rock pile, banner wall with the crest (3x3 maps), braziers, one-line plaque"
     L=$(M); R "nxile hall set 44 60 30 north" >/dev/null; sleep 2; R "nxile hall rebuild" >/dev/null; sleep 4; g $L "\[hall\]" 3
-    R "execute in $HV run tp $P 40.5 60 22.5 0 5" "time set noon" >/dev/null; sleep 6; CL screenshot $OUT/j2-hall.png >/dev/null
-    R "execute in $HV run tp $P 45.5 61 28.5 90 15" >/dev/null; sleep 4; CL screenshot $OUT/j2-hall-close.png >/dev/null
+    grep -a "\[hall\] statue of" $SRV/logs/latest.log | tail -3 | sed 's/^.*\[hall\]/  hall:/' | tee -a $F
+    R "execute in $HV run tp $P 41.5 64 17.5 0 12" "time set noon" >/dev/null; sleep 6; CL screenshot $OUT/j2-hall.png >/dev/null
+    R "execute in $HV run tp $P 44.5 63 23.5 0 -8" >/dev/null; sleep 4; CL screenshot $OUT/j2-hall-close.png >/dev/null
     R "nxile look testreset $P" "nxile look testreset $OWN" >/dev/null
     CL stop >/dev/null 2>&1
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi

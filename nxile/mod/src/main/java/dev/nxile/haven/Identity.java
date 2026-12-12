@@ -62,7 +62,7 @@ public final class Identity {
     static final String TEAM = "nxh_";
 
     /** rgb: any colour (owner Dec 11: custom colours). crest: 16x16 ARGB pixels drawn by the player, or empty. */
-    record House(String name, String tag, int rgb, int[] crest, int spawn, int map) {}
+    record House(String name, String tag, int rgb, int[] crest, int spawn, int[] maps) {}   // maps: the Hall banner, 3x3 map ids (J2b)
 
     public static final int CREST = 32;   // owner Dec 11: 32x32 (was 16)
 
@@ -105,7 +105,7 @@ public final class Identity {
                 CompoundTag c = t.getCompound(k);
                 int rgb = c.contains("rgb") ? c.getInt("rgb") : paletteRgb(c.getInt("colour"));   // J1 saves had a palette index
                 d.houses.put(UUID.fromString(k), new House(c.getString("name"), c.getString("tag"), rgb & 0xFFFFFF, c.getIntArray("crestpx"),
-                        c.getInt("spawn"), c.contains("map") ? c.getInt("map") : -1));
+                        c.getInt("spawn"), c.getIntArray("maps")));
             }
             return d;
         }
@@ -113,7 +113,7 @@ public final class Identity {
             houses.forEach((u, h) -> {
                 CompoundTag c = new CompoundTag();
                 c.putString("name", h.name); c.putString("tag", h.tag); c.putInt("rgb", h.rgb); c.putIntArray("crestpx", h.crest); c.putInt("spawn", h.spawn);
-                c.putInt("map", h.map);
+                c.putIntArray("maps", h.maps);
                 t.put(u.toString(), c);
             });
             return t;
@@ -183,28 +183,84 @@ public final class Identity {
         return (byte) best;
     }
 
-    /** The map showing u's crest (made or redrawn as needed), or null without a crest. */
-    public static net.minecraft.world.level.saveddata.maps.MapId crestMap(MinecraftServer s, UUID u) {
+    // ---- the Hall banner: 3x3 locked maps (384x384 map pixels) behind the statue, owner Dec 11 ----------------------
+
+    static final int BAN = 384;
+
+    /** Colour of the banner canvas at x,y (0xRRGGBB), or -1 for transparent (the wall shows through). */
+    static int bannerPixel(House h, int x, int y) {
+        int rgb = h.rgb;
+        if (y < 8) return x >= 56 && x < 328 ? (y < 2 ? 0xF6DC9A : y > 5 ? 0x7A5520 : 0xC9973F) : -1;   // the brass rod
+        if (x < 72 || x >= 312) return -1;
+        int notch = BAN - 72;
+        double half = (x + 0.5) - 192;
+        if (y >= notch && Math.abs(half) < (y - notch) * (120.0 / 72)) return -1;   // the swallowtail
+        boolean edge = x < 78 || x >= 306 || y >= BAN - 6 || (y >= notch - 6 && Math.abs(half) < (y - notch + 6) * (120.0 / 72));
+        if (edge) return x < 192 ? 0xF2C14E : 0xC9973F;
+        int shade = y < 32 ? 150 : x < 84 ? 255 : x >= 300 ? 175 : 232;   // sleeve, lit left edge, shaded right edge
+        int cx = x - 96, cy = y - 56;
+        if (cx >= 0 && cx < 192 && cy >= 0 && cy < 192 && h.crest.length == CREST * CREST) {
+            int px = h.crest[(cy / 6) * CREST + cx / 6];
+            if (px != 0) return px & 0xFFFFFF;
+        }
+        return (rgb >> 16 & 255) * shade / 255 << 16 | (rgb >> 8 & 255) * shade / 255 << 8 | (rgb & 255) * shade / 255;
+    }
+
+    /** The banner's maps as they are (drawn when the house was saved); drawn now only when missing. */
+    public static net.minecraft.world.level.saveddata.maps.MapId[] bannerMapIds(MinecraftServer s, UUID u) {
         House h = house(s, u);
-        if (h == null || h.crest.length != CREST * CREST) return null;
+        if (h == null) return null;
+        if (h.maps.length == 9) {
+            var out = new net.minecraft.world.level.saveddata.maps.MapId[9];
+            boolean all = true;
+            for (int m = 0; m < 9 && all; m++) {
+                out[m] = new net.minecraft.world.level.saveddata.maps.MapId(h.maps[m]);
+                all = s.overworld().getMapData(out[m]) != null;
+            }
+            if (all) return out;
+        }
+        return bannerMaps(s, u);
+    }
+
+    /** Changes when the crest or colour does (the Hall snapshot rebuilds the statue then). */
+    public static int crestHash(MinecraftServer s, UUID u) {
+        House h = house(s, u);
+        return h == null ? 0 : java.util.Arrays.hashCode(h.crest) * 31 + h.rgb;
+    }
+
+    /** The nine maps of u's Hall banner, top-left first (made or redrawn as needed), or null without a house. */
+    public static net.minecraft.world.level.saveddata.maps.MapId[] bannerMaps(MinecraftServer s, UUID u) {
+        House h = house(s, u);
+        if (h == null) return null;
         ServerLevel ow = s.overworld();
-        net.minecraft.world.level.saveddata.maps.MapId id = h.map >= 0 ? new net.minecraft.world.level.saveddata.maps.MapId(h.map) : null;
-        var data = id == null ? null : ow.getMapData(id);
-        if (data == null) {
-            id = ow.getFreeMapId();
-            data = net.minecraft.world.level.saveddata.maps.MapItemSavedData.createFresh(0, 0, (byte) 0, false, false, Haven.DIM).locked();
-            ow.setMapData(id, data);
+        int[] ids = h.maps.length == 9 ? h.maps.clone() : new int[]{-1, -1, -1, -1, -1, -1, -1, -1, -1};
+        var out = new net.minecraft.world.level.saveddata.maps.MapId[9];
+        boolean changed = false;
+        Map<Integer, Byte> near = new HashMap<>();
+        for (int m = 0; m < 9; m++) {
+            var id = ids[m] >= 0 ? new net.minecraft.world.level.saveddata.maps.MapId(ids[m]) : null;
+            var data = id == null ? null : ow.getMapData(id);
+            if (data == null) {
+                id = ow.getFreeMapId();
+                data = net.minecraft.world.level.saveddata.maps.MapItemSavedData.createFresh(0, 0, (byte) 0, false, false, Haven.DIM).locked();
+                ow.setMapData(id, data);
+                ids[m] = id.id();
+                changed = true;
+            }
+            int ox = (m % 3) * 128, oy = (m / 3) * 128;
+            for (int y = 0; y < 128; y++)
+                for (int x = 0; x < 128; x++) {
+                    int c = bannerPixel(h, ox + x, oy + y);
+                    data.setColor(x, y, c < 0 ? 0 : near.computeIfAbsent(c, Identity::mapColour));
+                }
+            out[m] = id;
+        }
+        if (changed) {
             Data d = Data.get(s);
-            d.houses.put(u, new House(h.name, h.tag, h.rgb, h.crest, h.spawn, id.id()));
+            d.houses.put(u, new House(h.name, h.tag, h.rgb, h.crest, h.spawn, ids));
             d.setDirty();
         }
-        Map<Integer, Byte> near = new HashMap<>();
-        for (int y = 0; y < 128; y++)
-            for (int x = 0; x < 128; x++) {
-                int px = h.crest[(y / (128 / CREST)) * CREST + x / (128 / CREST)];
-                data.setColor(x, y, px == 0 ? 0 : near.computeIfAbsent(px & 0xFFFFFF, Identity::mapColour));
-            }
-        return id;
+        return out;
     }
 
     // ---- the card ----------------------------------------------------------------------------------------------
@@ -264,7 +320,7 @@ public final class Identity {
         }
         LAST_SET.put(p.getUUID(), srv.getTickCount());
         Data d = Data.get(srv);
-        d.houses.put(p.getUUID(), new House(name, tag, s.rgb(), s.crest().clone(), s.spawn(), old == null ? -1 : old.map));
+        d.houses.put(p.getUUID(), new House(name, tag, s.rgb(), s.crest().clone(), s.spawn(), old == null ? new int[0] : old.maps));
         d.setDirty();
         apply(p);
         int drawn = 0;
@@ -311,7 +367,7 @@ public final class Identity {
         claims(s, p.getUUID(), h);
         p.refreshDisplayName();
         p.refreshTabListName();
-        crestMap(s, p.getUUID());
+        bannerMaps(s, p.getUUID());
         Hall.snapshot(p);
         IdentityNet.syncAll(s);
     }
@@ -453,7 +509,8 @@ public final class Identity {
                                                 return 0;
                                             }
                                             Data d = Data.get(s);
-                                            d.houses.put(prof.get().getId(), new House(hn, tg, paletteRgb(IntegerArgumentType.getInteger(c, "colour")), new int[0], DOMAIN, -1));
+                                            House was = d.houses.get(prof.get().getId());   // keep its banner maps (review: ids leaked on every set)
+                                            d.houses.put(prof.get().getId(), new House(hn, tg, paletteRgb(IntegerArgumentType.getInteger(c, "colour")), new int[0], DOMAIN, was == null ? new int[0] : was.maps));
                                             d.setDirty();
                                             ServerPlayer on = s.getPlayerList().getPlayer(prof.get().getId());
                                             if (on != null) apply(on);
