@@ -60,6 +60,7 @@ public final class HunterEvents {
         if (ev.getServer().getTickCount() % 100 != 71) return;
         for (ServerPlayer p : ev.getServer().getPlayerList().getPlayers()) {
             if (p instanceof FakePlayer || p.isCreative() || p.isSpectator()) continue;
+            if (p.level().dimension().location().getNamespace().equals("nxile_looks")) continue;   // a dressing-room stage is not a place found
             var key = p.serverLevel().getBiome(p.blockPosition()).unwrapKey();
             if (key.isEmpty()) continue;
             String id = key.get().location().toString();
