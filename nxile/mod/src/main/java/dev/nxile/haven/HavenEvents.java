@@ -34,6 +34,15 @@ import java.util.Locale;
 public final class HavenEvents {
     private HavenEvents() {}
 
+    /**
+     * A player keeps the block they stood on when they change worlds, and their first tick in the new one looks that
+     * position up there: usually land nobody has generated, so the whole server waited for it (14 s on a first Domain visit).
+     */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
+    public static void forgetOldFloor(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent ev) {
+        ev.getEntity().mainSupportingBlockPos = java.util.Optional.empty();
+    }
+
     @SubscribeEvent
     public static void onStarted(ServerStartedEvent e) {
         dev.nxile.domain.Domains.startNew(e.getServer());

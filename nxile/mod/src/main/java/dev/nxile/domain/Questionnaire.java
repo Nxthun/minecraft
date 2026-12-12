@@ -109,8 +109,8 @@ public final class Questionnaire {
         MutableComponent opts = Component.empty();
         Q qq = QS[q];
         for (int i = 0; i < qq.options().length; i++)
-            opts.append(Chat.button("[" + qq.options()[i] + "]", "/nxile ask " + (q + 1) + " " + (i + 1), "Answer: " + qq.options()[i])).append(" ");
-        opts.append(Chat.button("[surprise me]", "/nxile ask " + (q + 1) + " 0", "No preference"));
+            opts.append(Chat.button(qq.options()[i], "/nxile ask " + (q + 1) + " " + (i + 1), "Answer: " + qq.options()[i])).append(" ");
+        opts.append(Chat.button("surprise me", "/nxile ask " + (q + 1) + " 0", "No preference"));
         Chat.info(p, Chat.hi(Chat.Ch.SYSTEM, (q + 1) + "/" + QS.length + "  " + qq.title() + ": "));
         p.sendSystemMessage(opts);
         Nxile.LOG.info("[questionnaire] asked {} question {}", p.getGameProfile().getName(), q + 1);
@@ -128,7 +128,7 @@ public final class Questionnaire {
         Nxile.LOG.info("[questionnaire] {} answered {}: {}", p.getGameProfile().getName(), q, opt == 0 ? "surprise me" : QS[q - 1].options()[opt - 1]);
         if (next(a) >= 0) { ask(p); return 1; }
         Chat.info(p, Chat.hi(Chat.Ch.SYSTEM, "Thank you. "), "Your Domain is being shaped around your answers; it takes a moment. ",
-                Chat.suggest("[name your kingdom]", "/nxile kingdom ", "Optional: one word for your kingdom", false));
+                Chat.suggest("name your kingdom", "/nxile kingdom ", "Optional: one word for your kingdom", false));
         DomainAccess.ensure(p);
         return 1;
     }
