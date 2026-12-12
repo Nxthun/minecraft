@@ -1097,6 +1097,89 @@ k1) # K1 repair kits (design L336)
     CL stop >/dev/null 2>&1
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   down; log "=== k1 finished";;
+j1) # J1 first join + house card (owner pick Dec 11)
+  V=A; N=6; export NOFIX=1 OUTPFX=j1-; OWN=Zq9xNoAcct7
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  MINE=nxile:domain/$(ou $P); UP=$(ou $P); CLOG=$D/lclient/game/logs/latest.log
+  up A 6 || exit $?
+  F=$OUT/j1.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  gc(){ grep -a "$1" $CLOG | cut -c50-300 | tail -${2:-3} | sed 's/^/  client: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  WC(){ for i in $(seq 1 ${2:-15}); do sleep 2; [ $(grep -ac "$1" $CLOG) -ge ${3:-1} ] && return 0; done; return 1; }
+  fx(){ grep -a "layout house" $CLOG | tail -1 | sed 's/.*layout //' | tr ' ' '\n' | awk -v k="$1" 'f==1{print; c++; if(c==2) exit} $0==k{f=1}' | paste -sd' '; }
+  R "deop $P" "gamerule doImmediateRespawn true" "nxile look testreset $P" "nxile look testset $OWN ASX 5 Testers" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-j1.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-j1.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-j1.txt 2>&1; then
+    t "1 a player without a house joins → the arrival (black fade, one line), then the card (before: nothing)"
+    WC "card open" 20; CL screenshot $OUT/j1-arrival.png >/dev/null; sleep 1; CL screenshot $OUT/j1-arrival2.png >/dev/null
+    WC "arrival done" 10; WC "layout house" 15; sleep 1; R "gamemode survival $P" >/dev/null; gc "card open\|arrival done" 2; CL screenshot $OUT/j1-card.png >/dev/null
+    t "2 fill the card by clicks and typing: Ashford [ASX] (taken by $OWN) → refused, card back with the error"
+    read HX HY <<< "$(fx house)"; read TX TY <<< "$(fx tag)"; read C0X C0Y <<< "$(fx colour0)"; CS=$(fx colourstep | cut -d' ' -f1)
+    read K0X K0Y <<< "$(fx crest0)"; KS=$(fx creststep | cut -d' ' -f1); read NX NY <<< "$(fx nexus)"; read OKX OKY <<< "$(fx confirm)"
+    echo "  layout: house $HX $HY confirm $OKX $OKY" | tee -a $F
+    CL click $HX $HY >/dev/null; CL key text:Ashford >/dev/null; CL click $TX $TY >/dev/null; CL key text:ASX >/dev/null
+    CL click $(python3 -c "print($C0X+3*$CS)") $C0Y >/dev/null; CL click $(python3 -c "print($K0X+2*$KS)") $K0Y >/dev/null; CL click $NX $NY >/dev/null
+    sleep 1; CL screenshot $OUT/j1-filled.png >/dev/null
+    L=$(M); CL click $OKX $OKY >/dev/null; sleep 3; g $L "\[identity\]" 3; gc "card open" 1; CL screenshot $OUT/j1-refused.png >/dev/null
+    t "3 change the tag to ASH and confirm → house set, team prefix, OPAC claim colour"
+    CL click $TX $TY >/dev/null; CL key ctrl+a >/dev/null; CL key text:ASH >/dev/null
+    L=$(M); CL click $OKX $OKY >/dev/null; sleep 3; g $L "\[identity\]" 4
+    echo "  team: $(R "team list nxh_$(echo $UP | cut -c1-12)" | tr -d '\n' | cut -c1-120)" | tee -a $F
+    t "4 chat shows [ASH]"
+    L=$(M); CL key t >/dev/null; sleep 1; CL key "text:hello from the house" Enter >/dev/null; sleep 2; g $L "hello from the house" 1; CL screenshot $OUT/j1-chat.png >/dev/null
+    t "5 respawn without a bed → the chosen start, the Nexus (before: the Domain)"
+    R "kill $P" >/dev/null; sleep 6; echo "  respawned in: $(R "data get entity $P Dimension" | grep -o '"[^"]*"' | tail -1)" | tee -a $F
+    t "6 entering the Domain → title card with crest + house (before: none)"
+    L=$(M); R "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 3; g $L "arrival card" 1; CL screenshot $OUT/j1-domaincard.png >/dev/null
+    t "7 /nxile look reopens the card (no arrival); Esc shuts it"
+    N0=$(grep -ac "card open" $CLOG); CL key t >/dev/null; sleep 1; CL key "text:/nxile look" Enter >/dev/null; WC "card open" 8 $((N0 + 1)); gc "card open" 1
+    CL key Esc >/dev/null; sleep 1; gc "card closed" 1
+    R "nxile look testreset $P" "nxile look testreset $OWN" >/dev/null
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  down; log "=== j1 finished";;
+j1f) # J1 review fixes: fail before (j1a), pass after
+  V=A; N=6; export NOFIX=1 OUTPFX=j1f-; OWN=Zq9xNoAcct7
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  MINE=nxile:domain/$(ou $P); CLOG=$D/lclient/game/logs/latest.log
+  up A 6 || exit $?
+  F=$OUT/j1f.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  W(){ for i in $(seq 1 ${3:-30}); do sleep 2; tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -aq "$2" && return 0; done; return 1; }
+  WC(){ for i in $(seq 1 ${2:-15}); do sleep 2; [ $(grep -ac "$1" $CLOG) -ge ${3:-1} ] && return 0; done; return 1; }
+  fx(){ grep -a "layout house" $CLOG | tail -1 | sed 's/.*layout //' | tr ' ' '\n' | awk -v k="$1" 'f==1{print; c++; if(c==2) exit} $0==k{f=1}' | paste -sd' '; }
+  pos(){ R "data get entity $P Pos" | grep -o "data: \[.*\]" | sed 's/data: //' | tr -d '[]d' | tr ',' ' ' | awk '{printf "%d %d %d", $1, $2, $3}'; }
+  look(){ N0=$(grep -ac "layout house" $CLOG); CL key t >/dev/null; sleep 1; CL key "text:/nxile look" Enter >/dev/null; WC "layout house" 15 $((N0 + 1)); sleep 1; }
+  R "deop $P" "gamerule doImmediateRespawn true" "nxile look testreset $P" "nxile look testreset $OWN" >/dev/null
+  t "5 testset with a 70-character house name → refused (before: stored, and the card packet would kick)"
+  echo "  rcon: $(R "nxile look testset $OWN ZZ 1 $(printf 'x%.0s' $(seq 1 70))" | tr -d '\n' | cut -c1-80)" | tee -a $F
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-j1f.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-j1f.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-j1f.txt 2>&1; then
+    WC "arrival done" 30; sleep 2; R "gamemode survival $P" >/dev/null
+    t "3 the card is replaced by the loading screen of a dimension change → counts as closed (before: nothing sent)"
+    L=$(M); R "execute in nxile:haven run tp $P 0 140 0" >/dev/null; sleep 5
+    R "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; W $L "closed the card" 12; g $L "closed the card" 1
+    t "1 standing in their own Domain, a player makes their first house with 'My Domain' → stays put (before: sent to the Domain spawn)"
+    P0=$(pos); echo "  before: $P0" | tee -a $F; look
+    read HX HY <<< "$(fx house)"; read TX TY <<< "$(fx tag)"; read OKX OKY <<< "$(fx confirm)"; read NX NY <<< "$(fx nexus)"
+    CL click $HX $HY >/dev/null; CL key text:Stayhere >/dev/null; CL click $TX $TY >/dev/null; CL key text:STY >/dev/null
+    L=$(M); CL click $OKX $OKY >/dev/null; sleep 5; g $L "set house" 1; P1=$(pos); echo "  after: $P1" | tee -a $F
+    python3 -c "import sys;a=list(map(int,sys.argv[1].split()));b=list(map(int,sys.argv[2].split()));print('  moved', int(((a[0]-b[0])**2+(a[2]-b[2])**2)**.5), 'blocks')" "$P0" "$P1" | tee -a $F
+    t "2 start = Nexus, then the owner dies in their own Domain during an open Breach → respawns in the Domain (before: the Nexus)"
+    look; CL click $NX $NY >/dev/null; L=$(M); CL click $OKX $OKY >/dev/null; sleep 3; g $L "set house" 1
+    L=$(M); R "nxile breach close $P" "nxile breach test $P played" "nxile breach test $P nocooldown" "nxile breach open $P" >/dev/null; W $L "portal for\|OPEN" 20; g $L "OPEN\|portal for" 1
+    R "kill $P" >/dev/null; sleep 6; echo "  respawned in: $(R "data get entity $P Dimension" | grep -o '"[^"]*"' | tail -1)" | tee -a $F
+    R "nxile breach close $P" >/dev/null
+    t "2b same start, no Breach, death in the Domain → the Nexus"
+    R "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 3; R "kill $P" >/dev/null; sleep 6
+    echo "  respawned in: $(R "data get entity $P Dimension" | grep -o '"[^"]*"' | tail -1)" | tee -a $F
+    t "4 in a vanilla team, a house applies → the player stays in that team (before: moved to the house team)"
+    R "team add vt" "team join vt $P" >/dev/null; L=$(M); R "nxile look testset $P QQ 2 Teamtest" >/dev/null; sleep 1; g $L "house prefix not applied" 1
+    echo "  team vt: $(R "team list vt" | tr -d '\n' | cut -c1-100)" | tee -a $F
+    R "team leave $P" "team remove vt" "nxile look testreset $P" "nxile look testreset $OWN" >/dev/null
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  down; log "=== j1f finished";;
 g1) # G1 gear mastery (design L115)
   V=A; N=6; export NOFIX=1 OUTPFX=g1-
   up A 6 || exit $?

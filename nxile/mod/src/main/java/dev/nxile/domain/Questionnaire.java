@@ -83,6 +83,9 @@ public final class Questionnaire {
 
     public static int[] answers(MinecraftServer s, UUID u) { return Data.get(s).answers.get(u); }
 
+    /** The kingdom word (J1 arrival card), or null. */
+    public static String word(MinecraftServer s, UUID u) { return Data.get(s).word.get(u); }
+
     static int next(int[] a) {
         for (int i = 0; i < a.length; i++) if (a[i] < 0) return i;
         return -1;
