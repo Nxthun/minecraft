@@ -67,6 +67,8 @@ public final class RhythmDuels {
         modBus.addListener(RhythmNet::register);
         modBus.addListener(ChessNet::register);
         modBus.addListener(RotNet::register);
+        modBus.addListener(TwentyNet::register);
+        modBus.addListener(DebtNet::register);
     }
 
     static final class Session {
@@ -111,13 +113,20 @@ public final class RhythmDuels {
     /** In a skill fight (a minigame boss's or the Divergent's): can't be hurt, targeted, or act in the world. */
     public static boolean shielded(ServerPlayer p) { return inMinigame(p) || dev.nxile.divergent.SwipeDuels.inDuel(p); }
     /** In a duel with any of the minigame bosses. */
-    public static boolean inMinigame(ServerPlayer p) { return inDuel(p) || ChessDuels.inDuel(p) || RotDuels.inDuel(p); }
+    public static boolean inMinigame(ServerPlayer p) { return inDuel(p) || ChessDuels.inDuel(p) || RotDuels.inDuel(p) || TwentyDuels.inDuel(p) || DebtDuels.inDuel(p); }
     /** The stake window of this minigame's boss. */
     public static void openAnteFor(ServerPlayer p, String game) {
-        switch (game) { case ChessDuels.GAME -> ChessDuels.openAnte(p); case RotDuels.GAME -> RotDuels.openAnte(p); default -> openAnte(p); }
+        switch (game) { case ChessDuels.GAME -> ChessDuels.openAnte(p); case RotDuels.GAME -> RotDuels.openAnte(p); case TwentyDuels.GAME -> TwentyDuels.openAnte(p); case DebtDuels.GAME -> DebtDuels.openAnte(p); default -> openAnte(p); }
     }
 
     // ------------------------------------------------------------------ value and reward
+
+    /** The shop has no price for storage blocks: a stake counts them as nine of what they are made of. */
+    private static final Map<net.minecraft.world.item.Item, net.minecraft.world.item.Item> BLOCKS = Map.of(
+            net.minecraft.world.item.Items.NETHERITE_BLOCK, net.minecraft.world.item.Items.NETHERITE_INGOT, net.minecraft.world.item.Items.DIAMOND_BLOCK, net.minecraft.world.item.Items.DIAMOND,
+            net.minecraft.world.item.Items.EMERALD_BLOCK, net.minecraft.world.item.Items.EMERALD, net.minecraft.world.item.Items.GOLD_BLOCK, net.minecraft.world.item.Items.GOLD_INGOT,
+            net.minecraft.world.item.Items.IRON_BLOCK, net.minecraft.world.item.Items.IRON_INGOT, net.minecraft.world.item.Items.LAPIS_BLOCK, net.minecraft.world.item.Items.LAPIS_LAZULI,
+            net.minecraft.world.item.Items.REDSTONE_BLOCK, net.minecraft.world.item.Items.REDSTONE, net.minecraft.world.item.Items.COAL_BLOCK, net.minecraft.world.item.Items.COAL);
 
     /** What a stake is worth (Shards): the shop's base price, else a small value by rarity. Placeholder numbers. */
     public static long stakeValue(List<ItemStack> stake) {
@@ -125,6 +134,7 @@ public final class RhythmDuels {
         for (ItemStack s : stake) {
             if (s.isEmpty()) continue;
             long unit = Shop.basePrice(s);
+            if (unit <= 0 && BLOCKS.containsKey(s.getItem())) unit = 9L * Shop.basePrice(new ItemStack(BLOCKS.get(s.getItem())));
             if (unit <= 0) {
                 Rarity r = s.getRarity();
                 unit = r == Rarity.EPIC ? 60 : r == Rarity.RARE ? 20 : r == Rarity.UNCOMMON ? 5 : 0;
@@ -138,6 +148,9 @@ public final class RhythmDuels {
     public static long reward(long value, int level) {
         return 3 + 2L * Math.max(0, level) + Math.round(value * (0.5 + 0.1 * Math.max(0, level)));
     }
+
+    /** How much of a stake counts for the reward: Twenty and Debt are the luckiest games, so there it counts only up to a cap. */
+    static long counted(String game, long value) { return game.equals(TwentyDuels.GAME) || game.equals(DebtDuels.GAME) ? Math.min(value, TwentyDuels.CAP) : value; }
 
     // ------------------------------------------------------------------ starting
 
@@ -298,7 +311,7 @@ public final class RhythmDuels {
             case WIN -> {
                 for (ItemStack st : stake) Ledger.stow(p, st);
                 Treasury t = Treasury.get(p.server);
-                long paid = t.withdraw(Math.round(reward(value, level) * t.payoutFactor()));
+                long paid = t.withdraw(Math.round(reward(counted(game, value), level) * t.payoutFactor()));
                 Coins.give(p, paid);
                 data.setLevel(who, level + 1);
                 lines.add(0, boss + " is beaten!");
@@ -451,7 +464,7 @@ public final class RhythmDuels {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || shielded(p)) return;
-        for (String game : new String[]{"rhythm", ChessDuels.GAME, RotDuels.GAME}) {
+        for (String game : new String[]{"rhythm", ChessDuels.GAME, RotDuels.GAME, TwentyDuels.GAME, DebtDuels.GAME}) {
             List<ItemStack> l = RhythmData.get(p.server, game).takeEscrow(p.getUUID());
             if (l.isEmpty()) continue;
             for (ItemStack s : l) Ledger.stow(p, s);

@@ -31,7 +31,7 @@ public final class Twenty {
     }
 
     public final Side[] side = new Side[2];
-    public final int level;
+    public final int level, bossHearts;
     public Phase phase = Phase.ROUND_OVER;
     public int round, winner = -1, hit;                 // winner of the last round (-1 a tie) and the hearts it took
     private final Random rnd;
@@ -41,7 +41,8 @@ public final class Twenty {
     public Twenty(Random rnd, int level, int[] yourHand) {
         this.rnd = rnd; this.level = level;
         side[YOU] = new Side(yourHand, HEARTS);
-        side[BOSS] = new Side(bossHand(rnd, level), level > 10 ? 4 : HEARTS);
+        bossHearts = level > 10 ? 4 : HEARTS;
+        side[BOSS] = new Side(bossHand(rnd, level), bossHearts);
         next();
     }
 
@@ -50,6 +51,22 @@ public final class Twenty {
     public static int size(int card) { return card & 7; }
     /** A card without a stake behind it. */
     public static int plain(Random r) { return card(r.nextBoolean() ? PLUS : MINUS, 1 + r.nextInt(6)); }
+
+    /** PLACEHOLDER numbers: what a staked stack must be worth (Shards) for a two-way card and for the wild one. */
+    static final long GOOD = 50, BEST = 500;
+
+    /** The four cards a stake gives: its two most valuable stacks may become strong cards, the rest are plain. More than two
+     *  would help by over 15 points of win rate (tools/TwentyTest.java). */
+    public static int[] deal(Random r, long... stacks) {
+        long[] v = stacks.clone();
+        java.util.Arrays.sort(v);
+        int[] h = new int[HAND];
+        for (int i = 0; i < HAND; i++) {
+            long w = i < 2 && i < v.length ? v[v.length - 1 - i] : 0;
+            h[i] = i == 0 && w >= BEST ? card(WILD, 4) : w >= GOOD ? card(BOTH, 1 + r.nextInt(6)) : plain(r);
+        }
+        return h;
+    }
 
     private static int[] bossHand(Random r, int level) {
         int[] h = new int[HAND];
@@ -77,6 +94,12 @@ public final class Twenty {
             at = k;
         }
         return deck[at++];
+    }
+
+    /** Puts these cards on top of the deck (for tests). */
+    void stack(int... cards) {
+        at = deck.length - cards.length;
+        System.arraycopy(cards, 0, deck, at, cards.length);
     }
 
     // ---- the round
@@ -144,7 +167,7 @@ public final class Twenty {
 
     private void settle() {
         Side y = side[YOU], b = side[BOSS];
-        int a = y.bust ? -1 : y.total(), c = b.bust ? -1 : b.total();
+        int a = y.bust ? -99 : y.total(), c = b.bust ? -99 : b.total();   // (minus cards can bring a row below 0)
         winner = a > c ? YOU : c > a ? BOSS : -1;
         if (winner >= 0) { hit = side[winner].clean() ? 2 : 1; Side l = side[1 - winner]; l.hearts = Math.max(0, l.hearts - hit); }
         phase = y.hearts == 0 || b.hearts == 0 ? Phase.OVER : Phase.ROUND_OVER;

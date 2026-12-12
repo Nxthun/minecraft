@@ -38,6 +38,7 @@ public final class Debt {
     public boolean grudge, picked, spun;                   // picked: the free charm of this debt is taken; spun: there is something to hold
     public Line[] lines = {};
     public Phase phase = Phase.SPIN;
+    public int lastHeld;           // the columns held on the last spin, a bit each
     private final Random rnd;
 
     /** start: charms from the stake. */
@@ -53,11 +54,32 @@ public final class Debt {
     static int[] BASE = {22, 48, 88};
     public static int owed(int debt, int level) { return Math.round(BASE[debt] * (1 + 0.045f * Math.min(level, 30))); }
 
+    /** PLACEHOLDER numbers: what a staked stack must be worth (Shards) for a charm, and for a strong one. */
+    static final long GOOD = 50, BEST = 500;
+    private static final Charm[] STRONG = {Charm.ECHO, Charm.TWO_FACED, Charm.GRAVE_DUST, Charm.BLUE_SHARD, Charm.SLANT};
+
+    /** The charms a stake gives: at most two, from its two most valuable stacks. */
+    public static Charm[] deal(Random r, long... stacks) {
+        long[] v = stacks.clone();
+        Arrays.sort(v);
+        Charm[] out = new Charm[2];
+        for (int i = 0; i < 2 && i < v.length; i++) {
+            long w = v[v.length - 1 - i];
+            if (w < GOOD) break;
+            boolean strong = i == 0 && w >= BEST;
+            Charm c;
+            do c = strong ? STRONG[r.nextInt(STRONG.length)] : Charm.values()[r.nextInt(Charm.values().length)];
+            while (!strong && Arrays.asList(STRONG).contains(c) || c == out[0]);   // (a charm works once: never the same twice)
+            out[i] = c;
+        }
+        return out;
+    }
+
     private void begin(int n) {
         debt = n;
         owed = owed(n, level);
         spinsLeft = SPINS;
-        grudge = picked = false;
+        picked = false;   // (a grudge lasts into the next debt)
         jamSpin = level >= 5 ? 2 + rnd.nextInt(SPINS - 1) : 0;   // how many spins are left when it jams (never the last one)
         jamColumn = rnd.nextInt(COLS);
         phase = Phase.SPIN;
@@ -75,8 +97,10 @@ public final class Debt {
         if (held < 0 || held >= 1 << COLS || n > MAX_HOLD || n > 0 && !spun) return -1;
         for (int c = 0; c < COLS; c++) if ((held >> c & 1) == 1 && (c == jammed() || grid[c * ROWS] == NONE)) return -1;
         if (has(Charm.LOOSE_LATCH) && n > 0) n--;
-        return n * Math.max(1, Math.round(owed * 0.05f));
+        return n * holdCost();
     }
+    /** The price of one held column. */
+    public int holdCost() { return Math.max(1, Math.round(owed * 0.05f)); }
 
     /** Pays for the held columns and spins the others. */
     public boolean spin(int held) {
@@ -86,6 +110,7 @@ public final class Debt {
         int jam = jammed();
         for (int c = 0; c < COLS; c++) if ((held >> c & 1) == 0) for (int r = 0; r < ROWS; r++) grid[c * ROWS + r] = c == jam ? NONE : roll(rnd);
         spun = true;
+        lastHeld = held;
         lines = lines(grid);
         lastPay = pay(lines, held != 0);
         if (has(Charm.MOSS_GROWTH)) for (Line l : lines) if (l.symbol == MOSS) moss = Math.min(moss + 1, 20);
