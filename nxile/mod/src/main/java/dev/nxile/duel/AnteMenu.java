@@ -28,24 +28,25 @@ public final class AnteMenu extends AbstractContainerMenu {
     /** Synced to the client: ladder level, stake value and the reward for a win (Shards). */
     public final DataSlot level;
     private final DataSlot valueLo, valueHi, rewardLo, rewardHi;
-    public final String boss;
+    public final String boss, game;
 
-    /** Client side: the boss's name comes with the open-menu packet. */
+    /** Client side: the boss's name and game come with the open-menu packet. */
     public AnteMenu(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
-        this(id, inv, new SimpleContainer(STAKE), null, buf.readUtf(64));
+        this(id, inv, new SimpleContainer(STAKE), null, buf.readUtf(64), buf.readUtf(16));
     }
 
-    AnteMenu(int id, Inventory inv, Container stake, ServerPlayer owner, String boss) {
+    AnteMenu(int id, Inventory inv, Container stake, ServerPlayer owner, String boss, String game) {
         super(RhythmDuels.MENU.get(), id);
         this.stake = stake;
         this.owner = owner;
         this.boss = boss;
+        this.game = game;
         for (int i = 0; i < STAKE; i++) addSlot(new StakeSlot(stake, i, STAKE_X + i * 18, STAKE_Y));
         for (int r = 0; r < 3; r++)
             for (int c = 0; c < 9; c++) addSlot(new Slot(inv, 9 + r * 9 + c, INV_X + c * 18, INV_Y + r * 18));
         for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c, INV_X + c * 18, INV_Y + 58));
         if (owner != null) {
-            int lv = RhythmData.get(owner.server).level(owner.getUUID());
+            int lv = RhythmData.get(owner.server, game).level(owner.getUUID());
             level = addDataSlot(DataSlot.standalone()); level.set(lv);
             java.util.function.LongSupplier v = () -> RhythmDuels.stakeValue(stakeList());
             java.util.function.LongSupplier w = () -> RhythmDuels.reward(v.getAsLong(), lv);
@@ -87,7 +88,7 @@ public final class AnteMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player p) {
-        return owner == null || (p.isAlive() && !RhythmDuels.inDuel(owner));
+        return owner == null || (p.isAlive() && !RhythmDuels.shielded(owner));
     }
 
     @Override
@@ -112,7 +113,7 @@ public final class AnteMenu extends AbstractContainerMenu {
             java.util.List<ItemStack> l = new java.util.ArrayList<>();
             for (int i = 0; i < STAKE; i++) l.add(stake.removeItemNoUpdate(i));
             owner.closeContainer();
-            RhythmDuels.challenge(owner, l, null);
+            if (game.equals(ChessDuels.GAME)) ChessDuels.challenge(owner, l, null); else RhythmDuels.challenge(owner, l, null);
         } else if (id == LEAVE) {
             owner.closeContainer();
         }

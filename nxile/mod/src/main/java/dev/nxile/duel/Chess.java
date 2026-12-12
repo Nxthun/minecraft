@@ -48,10 +48,10 @@ public final class Chess {
     }
 
     /** The boss (Black) starts without some pieces, by ladder level. */
-    public static Chess start(int level) {
+    public static String startFen(int level) {
         String black = level <= 0 ? "1nb1kbnr" : level <= 2 ? "rnb1kbnr" : level == 3 ? "2bqkbnr" : level == 4 ? "1nbqkbnr" : level == 5 ? "r1bqkbnr" : "rnbqkbnr";
         boolean longSide = black.charAt(0) == 'r';
-        return fen(black + "/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQk" + (longSide ? "q" : "") + " - 0 1");
+        return black + "/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQk" + (longSide ? "q" : "") + " - 0 1";
     }
 
     public Chess copy() {
@@ -81,6 +81,40 @@ public final class Chess {
     public static int move(int from, int to, int promo) { return from | to << 6 | promo << 12; }
     public static String sq(int s) { return "" + (char) ('a' + (s & 7)) + (char) ('1' + (s >> 3)); }
     public static String text(int m) { return sq(from(m)) + sq(to(m)) + (promo(m) == 0 ? "" : "" + ".pnbrqk".charAt(promo(m))); }
+
+    /** "e2e4" or "e7e8q" as a move; -1 when it isn't one. */
+    public static int parse(String t) {
+        if (!t.matches("[a-h][1-8][a-h][1-8][nbrq]?")) return -1;
+        return move(t.charAt(0) - 'a' + 8 * (t.charAt(1) - '1'), t.charAt(2) - 'a' + 8 * (t.charAt(3) - '1'), t.length() == 5 ? ".pnbrq".indexOf(t.charAt(4)) : 0);
+    }
+
+    /** The move as players write it (Nf3, exd5, O-O, e8=Q#). Call before playing it. */
+    public String san(int m) {
+        int f = from(m), t = to(m), k = Math.abs(b[f]);
+        boolean takes = b[t] != 0 || k == 1 && t == ep;
+        StringBuilder s = new StringBuilder();
+        if (k == 6 && Math.abs(t - f) == 2) s.append(t > f ? "O-O" : "O-O-O");
+        else if (k == 1) {
+            if (takes) s.append((char) ('a' + (f & 7))).append('x');
+            s.append(sq(t));
+            if (promo(m) != 0) s.append('=').append(".PNBRQ".charAt(promo(m)));
+        } else {
+            s.append(".PNBRQK".charAt(k));
+            boolean other = false, file = false, rank = false;   // another piece like it can go there too: say which one
+            for (int o : legal()) if (to(o) == t && from(o) != f && b[from(o)] == b[f]) {
+                other = true;
+                file |= (from(o) & 7) == (f & 7);
+                rank |= from(o) >> 3 == f >> 3;
+            }
+            if (other && (!file || rank)) s.append((char) ('a' + (f & 7)));
+            if (file) s.append((char) ('1' + (f >> 3)));
+            if (takes) s.append('x');
+            s.append(sq(t));
+        }
+        Chess c = copy();
+        c.apply(m);
+        return s.append(!c.check() ? "" : c.legal().length == 0 ? "#" : "+").toString();
+    }
 
     public boolean attacked(int s, boolean byWhite) {
         int x = s & 7, y = s >> 3, w = byWhite ? 1 : -1;
@@ -218,6 +252,11 @@ public final class Chess {
     public State state() {
         if (legal().length == 0) return !check() ? State.DRAW : white ? State.BLACK_WINS : State.WHITE_WINS;
         return half >= 100 || repeats() >= 3 || bare() ? State.DRAW : State.PLAYING;
+    }
+
+    /** Why state() is a draw. */
+    public String drawReason() {
+        return legal().length == 0 ? "stalemate" : repeats() >= 3 ? "the same position three times" : half >= 100 ? "50 moves without a capture or a pawn move" : "neither side can win any more";
     }
 
     private int repeats() {

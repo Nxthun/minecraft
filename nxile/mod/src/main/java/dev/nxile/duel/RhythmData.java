@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Rhythm duel state that outlives a session: each player's ladder level, the trophies the boss won from them (shown on
+ * Minigame boss state that outlives a session (one file per game: "rhythm", "chess"): each player's ladder level, the trophies the boss won from them (shown on
  * it later), and stakes in escrow while a duel runs (a server crash mid-duel gives them back in full at the next login).
  */
 public final class RhythmData extends SavedData {
@@ -25,8 +25,11 @@ public final class RhythmData extends SavedData {
     final Map<UUID, List<ItemStack>> trophies = new HashMap<>();
     final Map<UUID, List<ItemStack>> escrow = new HashMap<>();
 
-    public static RhythmData get(MinecraftServer s) {
-        return s.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(RhythmData::new, RhythmData::load, null), "nxile_rhythm");
+    public static RhythmData get(MinecraftServer s) { return get(s, "rhythm"); }
+
+    /** Each minigame boss has its own ladder, trophies and escrow. */
+    public static RhythmData get(MinecraftServer s, String game) {
+        return s.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(RhythmData::new, RhythmData::load, null), "nxile_" + game);
     }
 
     public int level(UUID u) { return ladder.getOrDefault(u, 0); }

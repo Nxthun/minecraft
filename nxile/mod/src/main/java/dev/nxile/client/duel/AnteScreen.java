@@ -81,10 +81,10 @@ public final class AnteScreen extends AbstractContainerScreen<AnteMenu> {
     protected void renderLabels(GuiGraphics g, int mx, int my) {
         buttons.clear();
         var f = font;
-        PhoneDraw.text(g, f, menu.boss + "  ·  rhythm duel", 8, 4, PhoneDraw.TEXT);
+        PhoneDraw.text(g, f, menu.boss + "  ·  " + (menu.game.equals("chess") ? "chess duel" : "rhythm duel"), 8, 4, PhoneDraw.TEXT);
         String lv = "level " + menu.level.get();
         PhoneDraw.small(g, f, lv, imageWidth - 8 - PhoneDraw.smallWidth(f, lv), 5, PhoneDraw.DIM);
-        PhoneDraw.small(g, f, "Stake items (optional). A win: stake back, plus", 8, 18, PhoneDraw.DIM);
+        PhoneDraw.small(g, f, "Stake items (optional). Win: stake back, plus", 8, 18, PhoneDraw.DIM);
         String win = "+" + PhoneDraw.shards(menu.shownReward());
         PhoneDraw.small(g, f, "up to", 8, 26, PhoneDraw.DIM);
         PhoneDraw.text(g, f, win, 8 + PhoneDraw.smallWidth(f, "up to") + 3, 25, PhoneDraw.SHARD);

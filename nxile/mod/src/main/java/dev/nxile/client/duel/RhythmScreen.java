@@ -55,6 +55,7 @@ public final class RhythmScreen extends Screen {
     private final List<Integer> pending = new ArrayList<>();
     private long lastSend;
     private long escAt;
+    private boolean escDown;
     private int lastSection;
     private long sectionShown;
     private int songEnd;
@@ -228,6 +229,8 @@ public final class RhythmScreen extends Screen {
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (key == GLFW.GLFW_KEY_ESCAPE) {
+            if (escDown) return true;   // a held Esc repeats: only the first press counts
+            escDown = true;
             if (state == State.RESULT || state == State.FAILED) { onClose(); return true; }
             if (state == State.WAITING) return true;
             if (System.currentTimeMillis() - escAt < 3000) {
@@ -245,6 +248,7 @@ public final class RhythmScreen extends Screen {
 
     @Override
     public boolean keyReleased(int key, int scan, int mods) {
+        if (key == GLFW.GLFW_KEY_ESCAPE) escDown = false;
         if (key == GLFW.GLFW_KEY_Z || key == GLFW.GLFW_KEY_X) release();
         return true;
     }
