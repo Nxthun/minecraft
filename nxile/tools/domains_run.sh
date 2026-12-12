@@ -1097,6 +1097,70 @@ k1) # K1 repair kits (design L336)
     CL stop >/dev/null 2>&1
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   down; log "=== k1 finished";;
+j2) # J2 house card v2: custom colour, Crest Workshop (32x32), crest in chat / Domain card / Hall (owner Dec 11)
+  V=A; N=6; export NOFIX=1 OUTPFX=j2-; OWN=Zq9xNoAcct7
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  MINE=nxile:domain/$(ou $P); UP=$(ou $P); CLOG=$D/lclient/game/logs/latest.log; HV=nxile:haven
+  up A 6 || exit $?
+  F=$OUT/j2.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  gc(){ grep -a "$1" $CLOG | cut -c50-300 | tail -${2:-3} | sed 's/^/  client: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  WC(){ for i in $(seq 1 ${2:-15}); do sleep 2; [ $(grep -ac "$1" $CLOG) -ge ${3:-1} ] && return 0; done; return 1; }
+  # fx VIEW KEY: the control's centre as window fractions, from the newest "layout VIEW" line
+  fx(){ grep -a "layout $1 " $CLOG | tail -1 | sed "s/.*layout $1 //" | tr ' ' '\n' | awk -v k="$2" 'f==1{print; c++; if(c==2) exit} $0==k{f=1}' | paste -sd' '; }
+  add(){ python3 -c "print(round($1+$2*$3,5))"; }
+  R "deop $P" "gamerule doImmediateRespawn true" "nxile look testreset $P" "nxile look testset $OWN ASX 5 Testers" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-j2.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-j2.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-j2.txt 2>&1; then
+    t "1 first join: arrival, then card v2"
+    WC "card open" 20; WC "arrival done" 10; WC "layout main" 15; sleep 1; R "gamemode survival $P" >/dev/null
+    gc "card open\|arrival done\|starter crest" 4; CL screenshot $OUT/j2-card.png >/dev/null
+    read HX HY <<< "$(fx main house)"; read TX TY <<< "$(fx main tag)"; read CUX CUY <<< "$(fx main custom)"; read DRX DRY <<< "$(fx main draw)"
+    read S0X S0Y <<< "$(fx main starter0)"; SS=$(fx main starterstep | cut -d' ' -f1); read NX NY <<< "$(fx main nexus)"; read OKX OKY <<< "$(fx main confirm)"
+    echo "  layout: house $HX $HY custom $CUX $CUY confirm $OKX $OKY" | tee -a $F
+    CL click $HX $HY >/dev/null; CL key text:Ashford >/dev/null; CL click $TX $TY >/dev/null; CL key text:ASH >/dev/null; CL click $NX $NY >/dev/null
+    t "2 custom colour: picker, a hue and a shade by clicks"
+    N0=$(grep -ac "layout colour" $CLOG); CL click $CUX $CUY >/dev/null; WC "layout colour" 8 $((N0 + 1))
+    read H0X H0Y <<< "$(fx colour hue0)"; HS=$(fx colour huestepy | cut -d' ' -f1); read Q0X Q0Y <<< "$(fx colour shade00)"; QS=$(fx colour shadestep | cut -d' ' -f1); QSY=$(fx colour shadestepy | cut -d' ' -f1)
+    read UX UY <<< "$(fx colour use)"
+    CL click $H0X $(add $H0Y 30 $HS) >/dev/null   # hue band 30 of 44 (about 245 deg, blue-violet)
+    CL click $(add $Q0X 14 $QS) $(add $Q0Y 2 $QSY) >/dev/null              # saturation 14/21, value 19/21
+    sleep 1; CL screenshot $OUT/j2-colour.png >/dev/null
+    CL click $UX $UY >/dev/null; sleep 1
+    t "3 Crest Workshop: a starter, then paint (mirror on), fill, use"
+    N0=$(grep -ac "layout editor" $CLOG); CL click $DRX $DRY >/dev/null; WC "layout editor" 8 $((N0 + 1))
+    read C0X C0Y <<< "$(fx editor cell00)"; CS=$(fx editor cellstep | cut -d' ' -f1); CSY=$(fx editor cellstepy | cut -d' ' -f1); read P0X P0Y <<< "$(fx editor pal0)"; PS=$(fx editor palstep | cut -d' ' -f1); PSY=$(fx editor palstepy | cut -d' ' -f1)
+    read FLX FLY <<< "$(fx editor fill)"; read T0X T0Y <<< "$(fx editor tool0)"; read HCX HCY <<< "$(fx editor house)"; read EUX EUY <<< "$(fx editor use)"
+    read ES0X ES0Y <<< "$(fx editor starter0)"; ESS=$(fx editor starterstep | cut -d' ' -f1)
+    CL click $(add $ES0X 2 $ESS) $ES0Y >/dev/null; sleep 1                   # starter 2 (swords)
+    CL click $HCX $HCY >/dev/null                                            # brush = house colour
+    for c in 2 3 4 5 6; do CL click $(add $C0X $c $CS) $(add $C0Y 2 $CSY) >/dev/null; done   # a top bar, mirrored
+    CL click $(add $P0X 2 $PS) $(add $P0Y 1 $PSY) >/dev/null; CL click $FLX $FLY >/dev/null; CL click $(add $C0X 1 $CS) $(add $C0Y 30 $CSY) >/dev/null   # fill a corner
+    sleep 1; CL screenshot $OUT/j2-editor.png >/dev/null
+    CL click $EUX $EUY >/dev/null; sleep 1; CL screenshot $OUT/j2-filled.png >/dev/null
+    t "4 a too-dark colour is refused (hex #101010), card comes back with the error"
+    N0=$(grep -ac "layout colour" $CLOG); CL click $CUX $CUY >/dev/null; WC "layout colour" 8 $((N0 + 1)); read XX XY <<< "$(fx colour hex)"
+    CL click $XX $XY >/dev/null; CL key ctrl+a >/dev/null; CL key text:#101010 >/dev/null; CL click $UX $UY >/dev/null; sleep 1
+    L=$(M); N1=$(grep -ac "card open" $CLOG); CL click $OKX $OKY >/dev/null; WC "card open" 8 $((N1 + 1)); g $L "refused" 1; CL screenshot $OUT/j2-refused.png >/dev/null
+    t "5 back to the blue-violet colour, confirm → house set with the custom colour and the crest"
+    N0=$(grep -ac "layout colour" $CLOG); CL click $CUX $CUY >/dev/null; WC "layout colour" 8 $((N0 + 1))
+    CL click $H0X $(add $H0Y 30 $HS) >/dev/null; CL click $(add $Q0X 14 $QS) $(add $Q0Y 2 $QSY) >/dev/null; CL click $UX $UY >/dev/null; sleep 1
+    L=$(M); CL click $OKX $OKY >/dev/null; sleep 3; g $L "\[identity\]" 4; gc "confirm\|houses synced" 2
+    t "6 chat: crest icon before [ASH] DomTest"
+    L=$(M); CL key t >/dev/null; sleep 1; CL key "text:hello from the house" Enter >/dev/null; sleep 2; g $L "hello from the house" 1; CL screenshot $OUT/j2-chat.png >/dev/null
+    grep -ac "ChatCrestMixin\|Mixin.*nxile.*client" $CLOG | sed 's/^/  client mixin lines: /' | tee -a $F
+    t "7 entering the Domain → client-drawn arrival card with the crest; Traveler's Titles hidden while it shows"
+    R "execute in $HV run tp $P 0 80 0" >/dev/null; sleep 10
+    N0=$(grep -ac "arrival card shown" $CLOG); R "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; WC "arrival card shown" 10 $((N0 + 1))
+    sleep 1; CL screenshot $OUT/j2-domaincard.png >/dev/null; sleep 1; CL screenshot $OUT/j2-domaincard2.png >/dev/null; gc "arrival card" 2
+    t "8 the Hall: the crest as a map in a frame on the pedestal"
+    L=$(M); R "nxile hall set 44 60 30 north" >/dev/null; sleep 2; R "nxile hall rebuild" >/dev/null; sleep 4; g $L "\[hall\]" 3
+    R "execute in $HV run tp $P 40.5 60 22.5 0 5" "time set noon" >/dev/null; sleep 6; CL screenshot $OUT/j2-hall.png >/dev/null
+    R "execute in $HV run tp $P 45.5 61 28.5 90 15" >/dev/null; sleep 4; CL screenshot $OUT/j2-hall-close.png >/dev/null
+    R "nxile look testreset $P" "nxile look testreset $OWN" >/dev/null
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  down; log "=== j2 finished";;
 j1) # J1 first join + house card (owner pick Dec 11)
   V=A; N=6; export NOFIX=1 OUTPFX=j1-; OWN=Zq9xNoAcct7
   ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }

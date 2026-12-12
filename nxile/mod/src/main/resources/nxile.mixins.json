@@ -4,5 +4,6 @@
   "package": "dev.nxile.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["QioMixin", "ChunkGeneratorMixin", "DisplayAccessor", "FarmBiomeMixin", "FarmRainMixin", "FarmPrecipitationMixin", "CraftingLoanMixin", "NetherPortalMixin", "PortalLightMixin", "CpmSkinMixin", "CpmSkinImageMixin"],
+  "client": ["ChatCrestMixin"],
   "injectors": { "defaultRequire": 1 }
 }

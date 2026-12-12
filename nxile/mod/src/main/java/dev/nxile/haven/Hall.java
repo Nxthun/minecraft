@@ -283,7 +283,25 @@ public final class Hall extends SavedData {
             double off = (i - (tr.size() - 1) / 2.0) * 0.3;
             spawn(l, d, x + right.getStepX() * off + f.getStepX() * 0.32, b.getY() + 1.1, z + right.getStepZ() * off + f.getStepZ() * 0.32, yaw);
         }
-        Nxile.LOG.info("[hall] statue of {} (rank {}, {} trophies) at {} {} {}", name, rank, tr.size(), b.getX(), b.getY(), b.getZ());
+        // J2: the house crest, a locked map in an invisible frame on the pedestal's right side
+        var crest = Identity.crestMap(s, u);
+        if (crest != null) {
+            ItemStack map = new ItemStack(net.minecraft.world.item.Items.FILLED_MAP);
+            map.set(net.minecraft.core.component.DataComponents.MAP_ID, crest);
+            CompoundTag fr = new CompoundTag();
+            fr.putString("id", "minecraft:glow_item_frame");
+            fr.putByte("Facing", (byte) right.get3DDataValue());
+            fr.putBoolean("Fixed", true);
+            fr.putBoolean("Invisible", true);
+            fr.putBoolean("Invulnerable", true);
+            fr.put("Item", item(l, map));
+            tag(fr, own);
+            BlockPos fb = b.relative(right);
+            fr.putInt("TileX", fb.getX()); fr.putInt("TileY", fb.getY()); fr.putInt("TileZ", fb.getZ());
+            spawn(l, fr, fb.getX() + 0.5, fb.getY() + 0.5, fb.getZ() + 0.5, 0f);
+        }
+        Nxile.LOG.info("[hall] statue of {} (rank {}, {} trophies{}) at {} {} {}", name, rank, tr.size(), crest == null ? "" : ", crest map " + crest.id(),
+                b.getX(), b.getY(), b.getZ());
         return true;
     }
 
