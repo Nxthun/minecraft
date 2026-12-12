@@ -39,6 +39,7 @@ public final class Nxile {
         modBus.addListener(dev.nxile.haven.ShopNet::register);
         modBus.addListener(HudNet::register);
         modBus.addListener(dev.nxile.phone.PhoneNet::register);
+        modBus.addListener(dev.nxile.haven.IdentityNet::register);
         dev.nxile.trade.Trades.init(modBus);
         modBus.addListener(dev.nxile.pet.PetNet::register);
         dev.nxile.duel.RhythmDuels.init(modBus);

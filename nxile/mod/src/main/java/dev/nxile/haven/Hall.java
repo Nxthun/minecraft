@@ -120,6 +120,8 @@ public final class Hall extends SavedData {
         c.putInt("level", lvl);
         c.putString("rank", Hunter.rank(lvl));
         c.putIntArray("raid", dev.nxile.domain.RaidRules.record(s, p.getUUID()));
+        c.putString("house", Identity.houseLine(s, p.getUUID()));   // J1: crest + house under the name
+        c.putInt("houseColour", Identity.rgb(s, p.getUUID()));
         put(h, p.getUUID(), old, c);
     }
 
@@ -252,7 +254,9 @@ public final class Hall extends SavedData {
         // the plaque, in front of the pedestal
         int[] r = c.getIntArray("raid");
         int raids = r.length > 0 ? r[0] : 0, out = r.length > 1 ? r[1] : 0, kills = r.length > 2 ? r[2] : 0, defends = r.length > 4 ? r[4] : 0;
-        String json = Component.Serializer.toJson(Component.literal(name).withStyle(x2 -> x2.withBold(true).withColor(rankColor(rank)))
+        net.minecraft.network.chat.MutableComponent plaque = Component.literal(name).withStyle(x2 -> x2.withBold(true).withColor(rankColor(rank)));
+        if (!c.getString("house").isEmpty()) plaque.append(Component.literal("\n" + c.getString("house")).withStyle(x2 -> x2.withBold(false).withColor(c.getInt("houseColour"))));
+        String json = Component.Serializer.toJson(plaque
                 .append(Component.literal("\nRank " + rank + "  ·  Lv " + c.getInt("level")).withStyle(x2 -> x2.withBold(false).withColor(0xD7C6FF)))
                 .append(Component.literal("\nRaids " + raids + "  ·  Got out " + out).withStyle(x2 -> x2.withBold(false).withColor(0xB8BAC6)))
                 .append(Component.literal("\nKills " + kills + "  ·  Defends " + defends).withStyle(x2 -> x2.withBold(false).withColor(0xB8BAC6))), l.registryAccess());

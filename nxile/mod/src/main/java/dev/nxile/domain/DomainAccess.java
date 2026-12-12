@@ -115,7 +115,7 @@ public final class DomainAccess {
         }
         if (!d.enabled || p instanceof FakePlayer || PENDING.containsKey(p.getUUID())) return null;
         if (!Questionnaire.done(s, p.getUUID())) {   // Q1: the Domain is made after the questionnaire (Foolproof Day 1, item 1)
-            Questionnaire.ask(p);
+            if (!dev.nxile.haven.Identity.holdsQuestions(p)) Questionnaire.ask(p);   // J1: the house card comes first
             return null;
         }
         int[] ans = Questionnaire.answers(s, p.getUUID());
@@ -148,8 +148,9 @@ public final class DomainAccess {
                     java.util.Arrays.toString(ans), hit == null || hit.biome() == null ? "nothing" : matched[0]);
             ServerPlayer on = s.getPlayerList().getPlayer(id);
             if (on == null) return;
-            if (on.level().dimension() == Level.OVERWORLD && !exempt(on))
-                LATER.add(() -> { if (!on.hasDisconnected() && on.level().dimension() == Level.OVERWORLD) sendHome(on, Domains.open(s, made)); });
+            boolean chose = dev.nxile.haven.Identity.prefersDomain(on) && on.level().dimension() == dev.nxile.haven.Haven.DIM;   // J1: "start in my Domain"
+            if ((on.level().dimension() == Level.OVERWORLD || chose) && !exempt(on))
+                LATER.add(() -> { if (!on.hasDisconnected() && (on.level().dimension() == Level.OVERWORLD || chose && on.level().dimension() == dev.nxile.haven.Haven.DIM)) sendHome(on, Domains.open(s, made)); });
             else Chat.info(on, "Your ", Chat.hi(Chat.Ch.SYSTEM, "Domain"), " is ready. ",
                     Chat.dim("The wild portal in the Nexus leads there; "), Chat.suggest("/domain home", "/domain home", "Go to your Domain (from the Nexus)", false));
         }));
@@ -310,8 +311,18 @@ public final class DomainAccess {
         ServerLevel to = ev.getDimensionTransition().newLevel();
         Domains.Entry there = Domains.entry(p.getServer(), to.dimension());
         if (to.dimension() != Level.OVERWORLD && (there == null || mayEnter(p, there))) return;
-        Domains.Entry own = Domains.Data.get(p.getServer()).forOwner(p.getUUID());
         float yaw = ev.getDimensionTransition().yRot();
+        Domains.Entry diedIn = Domains.entry(p.getServer(), p.level().dimension());
+        boolean defending = diedIn != null && p.getUUID().equals(diedIn.owner) && Breaches.openBreach(p.getServer(), p.level().dimension()) != null;
+        if (dev.nxile.haven.Identity.prefersNexus(p) && !defending) {   // J1: the player chose the Nexus as where they start (no bed)
+            Haven h = Haven.get(p.getServer());
+            ServerLevel nexus = p.getServer().getLevel(Haven.DIM);
+            if (h.built() && nexus != null) {
+                ev.setDimensionTransition(new DimensionTransition(nexus, Vec3.atBottomCenterOf(h.spawn()), Vec3.ZERO, yaw, 0f, DimensionTransition.DO_NOTHING));
+                return;
+            }
+        }
+        Domains.Entry own = Domains.Data.get(p.getServer()).forOwner(p.getUUID());
         if (own == null) {   // still being made: the Nexus (or the overworld spawn, which redirects once the Domain exists), never a foreign Domain
             Haven h = Haven.get(p.getServer());
             ServerLevel nexus = p.getServer().getLevel(Haven.DIM);
@@ -480,7 +491,7 @@ public final class DomainAccess {
 
     // ---- names ------------------------------------------------------------------------------------------------
 
-    static String ownerName(MinecraftServer s, Domains.Entry e) {
+    public static String ownerName(MinecraftServer s, Domains.Entry e) {
         if (e.owner == null) return e.name;
         return s.getProfileCache() == null ? e.owner.toString()
                 : s.getProfileCache().get(e.owner).map(GameProfile::getName).orElse(e.owner.toString().substring(0, 8));
@@ -493,7 +504,7 @@ public final class DomainAccess {
     static Optional<GameProfile> profile(MinecraftServer s, String name) { return profile(s, name, false); }
 
     /** allowNew: also a name that has never joined (op tools, e.g. assigning a spawn before the first login). */
-    static Optional<GameProfile> profile(MinecraftServer s, String name, boolean allowNew) {
+    public static Optional<GameProfile> profile(MinecraftServer s, String name, boolean allowNew) {
         ServerPlayer on = s.getPlayerList().getPlayerByName(name);   // ignores case
         if (on != null) return Optional.of(on.getGameProfile());
         if (!s.usesAuthentication()) {

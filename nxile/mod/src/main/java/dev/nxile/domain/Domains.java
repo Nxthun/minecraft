@@ -208,6 +208,9 @@ public final class Domains {
         return e != null ? new BlockPos(e.spawnX, l.getSharedSpawnPos().getY(), e.spawnZ) : l.getSharedSpawnPos();
     }
 
+    /** The Domain owned by u, or null. */
+    public static Entry ownedBy(MinecraftServer s, java.util.UUID u) { return Data.get(s).forOwner(u); }
+
     /** The player's own world: their Domain when Domains are on and it exists, else the overworld. */
     public static ServerLevel home(ServerPlayer p) {
         MinecraftServer s = p.getServer();
