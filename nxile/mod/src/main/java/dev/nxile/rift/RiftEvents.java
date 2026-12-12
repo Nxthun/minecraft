@@ -69,7 +69,8 @@ public final class RiftEvents {
             t.discard();
             return;
         }
-        rifts.enter(p, r);
+        if (p.isSecondaryUseActive() && !r.red) Deep.offer(p, r);   // sneak + use: the Deep tiers
+        else rifts.enter(p, r);
     }
 
     @SubscribeEvent
@@ -170,6 +171,7 @@ public final class RiftEvents {
         p.getFoodData().setFoodLevel(Math.max(p.getFoodData().getFoodLevel(), 10));
         Rifts.leave(p, in != null && in.isPublic() ? "You fell in a public Rift. Your items dropped where you fell; what nobody takes comes out of the door when the Rift closes."
                 : "You were overwhelmed. The rift threw you out.");
+        if (in != null) Deep.fell(p, in);
         if (in != null && in.red) {
             String at = red != null ? red.pos.getX() + " " + red.pos.getY() + " " + red.pos.getZ() : null;
             dev.nxile.Chat.warn(p, "The Red Rift's boss took everything you carried. Go back in within 10 minutes to reach your grave.",
@@ -269,6 +271,34 @@ public final class RiftEvents {
                     Rifts.leave(p, "You left the rift.");
                     return 1;
                 }))
+                .then(Commands.literal("deep").then(Commands.argument("tier", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, Deep.MAX))
+                        .executes(c -> Deep.open(c.getSource().getPlayerOrException(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "tier")))))
+                .then(Commands.literal("testdeep").requires(s -> s.hasPermission(2))   // test: set the best tier at a rank; clear the wave
+                        .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
+                                .then(Commands.literal("best").then(Commands.argument("rank", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 5))
+                                        .then(Commands.argument("tier", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, Deep.MAX)).executes(c -> {
+                                            ServerPlayer p = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player");
+                                            var h = dev.nxile.Hunter.data(p);
+                                            List<Integer> d = new java.util.ArrayList<>(h.deep);
+                                            int rk = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "rank");
+                                            while (d.size() <= rk) d.add(0);
+                                            d.set(rk, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "tier"));
+                                            h.deep = d;
+                                            p.setData(dev.nxile.NxAttachments.HUNTER, h);
+                                            return 1;
+                                        }))))
+                                .then(Commands.literal("show").executes(c -> {
+                                    ServerPlayer p = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player");
+                                    c.getSource().sendSuccess(() -> Component.literal("deep " + dev.nxile.Hunter.data(p).deep + " shown '" + Deep.line(dev.nxile.Hunter.data(p)) + "'"), false);
+                                    return 1;
+                                }))
+                                .then(Commands.literal("next").executes(c -> {   // the wave's mobs die as if killed
+                                    Rifts.Instance in = Rifts.instanceOf(net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player"));
+                                    if (in == null) return 0;
+                                    ServerLevel l = c.getSource().getServer().getLevel(Rifts.DIM);
+                                    for (UUID u : List.copyOf(in.mobs)) if (l.getEntity(u) instanceof net.minecraft.world.entity.LivingEntity m) m.kill();
+                                    return 1;
+                                }))))
                 .then(Commands.literal("list").executes(c -> {
                     Rifts r = Rifts.get(c.getSource().getServer());
                     if (r.rifts().isEmpty()) c.getSource().sendSuccess(() -> Component.literal("No open rifts."), false);

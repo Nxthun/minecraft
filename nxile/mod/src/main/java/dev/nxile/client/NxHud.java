@@ -21,13 +21,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Nxile HUD: one System window at the left edge under the minimap (x 4, y 80 GUI px, 106 wide), hidden until
+ * The Nxile HUD: one System window at the left edge under the minimap (x 4, y 118 GUI px, 106 wide), hidden until
  * something happens (owner taste: hide healthy status). Shows, newest wins: level-up, rift alert, XP gains; inside a
  * rift the tracker stays pinned. Slides in from the left edge and out when its time is up.
  */
 @EventBusSubscriber(modid = Nxile.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class NxHud {
-    static final int X0 = 4, Y0 = 80, WW = 106, SLIDE_MS = 160;
+    static final int X0 = 4, Y0 = 118, WW = 106, SLIDE_MS = 160;
     static final Style FONT = Style.EMPTY.withFont(ResourceLocation.fromNamespaceAndPath(Nxile.MODID, "hud"));
     // palette (ui-layout/loading/src/mock.py)
     static final int VOID = 0xFF0B0A10, PANEL = 0xF0141220, STONE = 0xFF4F5B6E, ECLIPSE = 0xFF2A0F4F, PURPLE = 0xFF6A2BD9,
@@ -104,7 +104,7 @@ public final class NxHud {
                 l.add(Line.bar(HudState.wave == 0 ? 0 : frac(HudState.left, HudState.total), BAD, HudState.left + " LEFT"));
                 l.add(Line.text(HudState.boss.toUpperCase(), MIST, "BOSS", BAD));
             }
-            return new Card(HudState.riftRank + "-RIFT", HudState.riftRank, rankColor(HudState.riftRank), l, HudState.riftShown, Long.MAX_VALUE);
+            return new Card(HudState.riftRank.contains(" ") ? "DEEP " + HudState.riftRank.substring(2) : HudState.riftRank + "-RIFT", HudState.riftRank.substring(0, 1), rankColor(HudState.riftRank.substring(0, 1)), l, HudState.riftShown, Long.MAX_VALUE);
         }
         if (t < HudState.xpUntil) {
             List<Line> l = new ArrayList<>();

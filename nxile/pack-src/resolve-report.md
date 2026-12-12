@@ -1,4 +1,4 @@
-# Resolve report (2026-12-10 23:19), NeoForge 1.21.1
+# Resolve report (2026-12-12 01:03), NeoForge 1.21.1
 
 Listed: 195, added libraries: 58
 
@@ -113,7 +113,7 @@ Listed: 195, added libraries: 58
 - eternal-starlight | Eternal Starlight | 0.9.2-hotfix+1.21.1-neoforge 2026-11-30
 - explorers-compass | Explorer's Compass | 1.21.1-3.4.0-neoforge 2026-04-08
 - explorify | Explorify | v1.6.6 2026-11-08
-- falling-leaves | Falling Leaves | 1.0 2025-10-05
+- fallingleavesforge | Falling Leaves (leaves drift down under trees; "falling-leaves" is another mod that draws leaves over menus) | 1.21.1-2.6.0 2026-10-17
 - fancymenu | FancyMenu | 3.11.1-1.21.1-neoforge 2026-12-06
 - fancytabsections | Fancy Tab Sections | 6.2.1-NEOFORGE-1.21.1 2026-09-03 (library, needed by starcatcher)
 - farmers-delight | Farmer's Delight | 1.21.1-1.3.4 2026-08-29

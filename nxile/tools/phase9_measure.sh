@@ -6,7 +6,7 @@
 # stress area and a mountain, with DH on, DH off (F6) and DH + shaders (F9). Output: wg/p9-*-$TAG.txt, shots p9-*.png.
 # TAG=<name> labels the run (e.g. base, perfmods).
 set -u
-T=~/nxile-test; S=$T/server; G=$T/lclient/game; OUT=$T/wg; SP=ComplementaryReimagined_r5.8.1.zip
+T=~/nxile-test; S=$T/server; G=$T/lclient/game; OUT=$T/wg; SP=ComplementaryReimagined_r5.10.1.zip
 export NX_NEOFORGE=21.1.268
 CLA(){ NX_DISPLAY=79 python3 $T/lclient/client_linux.py "$@"; }
 R(){ python3 $T/rcon.py "$@" | tr -d '\r'; }

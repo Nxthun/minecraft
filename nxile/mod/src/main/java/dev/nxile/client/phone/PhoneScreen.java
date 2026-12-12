@@ -67,6 +67,7 @@ public final class PhoneScreen extends Screen {
     @Override
     public void removed() {
         PhoneState.viewingThread = false;
+        Photos.close();
     }
 
     @Override
@@ -99,6 +100,7 @@ public final class PhoneScreen extends Screen {
         if (compose.isFocused()) { compose.setFocused(false); setFocused(null); return; }
         if (inThread) { inThread = false; PhoneState.threadWith = ""; PhoneState.threadId = null; sel = 0; scroll = 0; PhoneClient.ask(PhoneNet.ASK_OPEN); click(); return; }
         if (picking) { picking = false; sel = 0; scroll = 0; click(); return; }
+        if (app == CAM && Photos.open != null) { Photos.close(); scroll = 0; firstSelectable(); click(); return; }
         if (app >= 0) { sel = app; app = -1; click(); return; }
         close();
     }
@@ -215,11 +217,12 @@ public final class PhoneScreen extends Screen {
                 switch (tab) {
                     case 0 -> {
                         r.add(new Row("Go to the Nexus", PhoneDraw.TEXT, "/hub", PhoneDraw.DIM, () -> { run("hub"); close(); }));
-                        r.add(new Row("Respawn point", PhoneDraw.DIM, "Nexus", PhoneDraw.TEXT, null));
-                        r.add(Row.info("Your Domain base arrives"));
-                        r.add(Row.info("with Domains."));
+                        r.add(new Row("Go to my Domain", PhoneDraw.TEXT, "", 0, () -> { run("domain home"); close(); }));
                     }
                     case 1 -> {
+                        String house = PhoneState.facts.getOrDefault("house", ""), deep = PhoneState.facts.getOrDefault("deep", "");
+                        r.add(new Row(house.isEmpty() ? "Make a house" : house, PhoneDraw.TEXT, "", 0, () -> { closingAt = 1; run("nxile look"); }));
+                        if (!deep.isEmpty()) r.add(new Row("Best Deep Rift", PhoneDraw.DIM, deep.replace("Deep ", ""), 0xFFC58CFF, null));
                         r.add(new Row("Wear no title", PhoneDraw.TEXT, PhoneState.equipped.isEmpty() ? "now" : "", PhoneDraw.SHARD, () -> run("nxile title off")));
                         for (PhoneState.TitleRow t : PhoneState.titles) {
                             boolean on = t.id().equals(PhoneState.equipped);
@@ -227,8 +230,17 @@ public final class PhoneScreen extends Screen {
                         }
                         if (PhoneState.titles.isEmpty()) r.add(Row.info("No titles yet. Quests award them."));
                     }
-                    case 2 -> { r.add(Row.info("Your Domain opens when")); r.add(Row.info("Domains arrive.")); }
-                    case 3 -> { r.add(Row.info("No Breach is open.")); r.add(Row.info("Breaches arrive with Domains.")); }
+                    case 2 -> {
+                        r.add(new Row("Go home", PhoneDraw.TEXT, "", 0, () -> { run("domain home"); close(); }));
+                        r.add(new Row("Go to my farm", PhoneDraw.TEXT, "", 0, () -> { run("farm"); close(); }));
+                        r.add(new Row("Guest list", PhoneDraw.TEXT, "in chat", PhoneDraw.DIM, () -> { run("domain guests"); close(); }));
+                        r.add(Row.info("Let a friend in: /domain invite <name>"));
+                    }
+                    case 3 -> {
+                        String[] rec = PhoneState.facts.getOrDefault("raid", "").split(" "), label = {"Raids", "Got out with loot", "Raid kills", "Raid deaths", "Kills at home"};
+                        for (int i = 0; i < label.length && i < rec.length; i++)
+                            if (!rec[i].isEmpty()) r.add(new Row(label[i], PhoneDraw.DIM, rec[i], PhoneDraw.TEXT, null));
+                    }
                     default -> {
                         r.add(new Row("Banners", PhoneDraw.TEXT, PhoneClient.banners ? "on" : "off", PhoneClient.banners ? PhoneDraw.GOOD : PhoneDraw.DIM,
                                 () -> { PhoneClient.banners = !PhoneClient.banners; PhoneClient.save(); }));
@@ -292,14 +304,37 @@ public final class PhoneScreen extends Screen {
                 r.add(Row.info("Sell finds at the Nexus bank. Trade with /trade <name>."));
             }
             case CAM -> {
+                if (Photos.open != null) {
+                    String id = Photos.open;
+                    String[] n = Photos.note(id);
+                    r.add(new Row(Photos.hanging ? "Sending..." : "Hang in the Nexus", PhoneDraw.TEXT, "", 0, () -> Photos.hang(id)));
+                    r.add(Row.info(Photos.when(id) + (n[0].isEmpty() ? "" : " · " + n[0])));
+                    if (!n[1].isEmpty()) r.add(Row.info("With " + n[1]));
+                    r.add(Row.info("One photo per hunter: a new one replaces yours."));
+                    return r;
+                }
                 r.add(new Row("Take photo", PhoneDraw.TEXT, "", 0, () -> { closingAt = 1; PhoneClient.takePhoto(); }));
                 r.add(new Row("Selfie view", PhoneDraw.TEXT, PhoneClient.selfie() ? "on" : "off", PhoneClient.selfie() ? PhoneDraw.GOOD : PhoneDraw.DIM, PhoneClient::toggleSelfie));
                 r.add(Row.info("Poses: use your emote key."));
-                r.add(Row.info("Gallery wall: in the Nexus, soon."));
+                for (String id : photos()) {
+                    String[] n = Photos.note(id);
+                    r.add(new Row(Photos.when(id), PhoneDraw.TEXT, "", 0, n[0].isEmpty() ? null : n[0] + (n[1].isEmpty() ? "" : " · with " + n[1]),
+                            () -> { Photos.show(id); sel = 0; scroll = 0; }));
+                }
             }
             default -> { }
         }
         return r;
+    }
+
+    private List<String> photoList;
+    private long photosAt;
+
+    /** The folder is read once a second at most: rows() runs every frame. */
+    private List<String> photos() {
+        long t = System.currentTimeMillis();
+        if (photoList == null || t - photosAt > 1000) { photoList = Photos.list(); photosAt = t; }
+        return photoList;
     }
 
     /** Time left on a loan, counted down since the server sent it. */
@@ -439,6 +474,7 @@ public final class PhoneScreen extends Screen {
             PhoneDraw.small(g, f, "Shards in your bank", sx + 9, y + 21, PhoneDraw.DIM);
             y += 32;
         }
+        if (app == CAM && Photos.open != null) y += Photos.draw(g, sx + 6, y + 2, sw - 12) + 6;
         return y;
     }
 

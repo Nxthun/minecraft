@@ -168,7 +168,15 @@ public final class Identity {
 
     static final int[] SHADE = {180, 220, 255, 135};   // MapColor.Brightness LOW, NORMAL, HIGH, LOWEST
 
-    static byte mapColour(int rgb) {
+    /** The colour a map shows for a packed map colour (0xRRGGBB). */
+    public static int mapRgb(byte id) {
+        int v = id & 255;
+        net.minecraft.world.level.material.MapColor mc = net.minecraft.world.level.material.MapColor.byId(v >> 2);
+        int sh = SHADE[v & 3];
+        return (mc.col >> 16 & 255) * sh / 255 << 16 | (mc.col >> 8 & 255) * sh / 255 << 8 | (mc.col & 255) * sh / 255;
+    }
+
+    public static byte mapColour(int rgb) {
         int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255, best = 0;
         long bestD = Long.MAX_VALUE;
         for (int id = 1; id < 64; id++) {

@@ -47,6 +47,8 @@ public final class Titles {
         for (int i = 0; i < 6; i++)
             ALL.put("rank_" + r[i], new Title(r[i].toUpperCase() + "-Rank Hunter", Hunter.rankColor(i * 10), i));
         ALL.put("thornbreaker", new Title("Thornbreaker", ChatFormatting.DARK_GREEN, -1));   // Twilight Forest chapter
+        ALL.put("deep_5", new Title("Deepwalker", ChatFormatting.LIGHT_PURPLE, -1));   // Deep Rift tier 5: two-tone name
+        ALL.put("deep_10", new Title("Abyssal", ChatFormatting.DARK_PURPLE, -1));   // tier 10: and the ember ring
     }
 
     /** The title's text as players read it ("D-Rank Hunter"); the id itself for an unknown id. */
@@ -157,6 +159,7 @@ public final class Titles {
     private static Component prefixed(ServerPlayer p, Component name) {
         String id = equipped(p);
         if (id.isEmpty()) return name;
+        name = dev.nxile.rift.Deep.name(p, name);
         // siblings of an empty root: the name keeps its own style (a dark-gray root would colour it too)
         return Component.empty().append(Component.literal("[").withStyle(ChatFormatting.DARK_GRAY)).append(text(id))
                 .append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY)).append(name);

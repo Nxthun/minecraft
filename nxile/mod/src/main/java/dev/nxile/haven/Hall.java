@@ -109,6 +109,9 @@ public final class Hall extends SavedData {
 
     // ---- snapshots ------------------------------------------------------------------------------------------------
 
+    /** Something on the plaque changed: take it over now instead of at the next five-minute pass. */
+    public static void refresh(ServerPlayer p) { snapshot(p); }
+
     /** Takes p's current stats; marks the statue for a rebuild when they changed. */
     static void snapshot(ServerPlayer p) {
         MinecraftServer s = p.getServer();
@@ -123,6 +126,8 @@ public final class Hall extends SavedData {
         c.putString("house", Identity.houseLine(s, p.getUUID()));   // J1: the house; J2b: plaque colour, banner
         c.putInt("houseColour", Identity.rgb(s, p.getUUID()));
         c.putInt("crest", Identity.crestHash(s, p.getUUID()));
+        c.putString("deep", dev.nxile.rift.Deep.line(Hunter.data(p)));
+        c.putBoolean("twoTone", dev.nxile.Titles.equipped(p).startsWith("deep_"));
         put(h, p.getUUID(), old, c);
     }
 
@@ -265,8 +270,9 @@ public final class Hall extends SavedData {
         // the plaque: one line on the pile's front face
         String houseName = c.getString("house");
         int hc = c.contains("houseColour") ? c.getInt("houseColour") : 0xFFFFFF;
-        net.minecraft.network.chat.MutableComponent plaque = Component.literal(name).withStyle(x2 -> x2.withBold(true).withColor(houseName.isEmpty() ? rankColor(rank) : hc))
+        net.minecraft.network.chat.MutableComponent plaque = (c.getBoolean("twoTone") ? dev.nxile.rift.Deep.twoTone(name, hc) : Component.literal(name)).withStyle(x2 -> x2.withBold(true).withColor(houseName.isEmpty() ? rankColor(rank) : hc))
                 .append(Component.literal("  ·  Rank " + rank + "  ·  Lv " + c.getInt("level")).withStyle(x2 -> x2.withBold(false).withColor(rankColor(rank))));
+        if (!c.getString("deep").isEmpty()) plaque.append(Component.literal("  ·  " + c.getString("deep")).withStyle(x2 -> x2.withBold(false).withColor(0xC58CFF)));
         CompoundTag tx = new CompoundTag();
         tx.putString("id", "minecraft:text_display");
         tx.putString("text", Component.Serializer.toJson(plaque, l.registryAccess()));

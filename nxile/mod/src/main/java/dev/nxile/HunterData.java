@@ -15,7 +15,8 @@ public final class HunterData {
             Codec.LONG.optionalFieldOf("claim_day", -1L).forGetter(d -> d.claimDay),
             Codec.INT.optionalFieldOf("streak", 0).forGetter(d -> d.streak),
             Codec.INT.optionalFieldOf("points_given", 0).forGetter(d -> d.pointsGiven),
-            Codec.INT.optionalFieldOf("rift_tokens", 0).forGetter(d -> d.tokens)
+            Codec.INT.optionalFieldOf("rift_tokens", 0).forGetter(d -> d.tokens),
+            Codec.INT.listOf().optionalFieldOf("deep", java.util.List.of()).forGetter(d -> d.deep)
     ).apply(i, HunterData::new));
 
     public int level = 1;
@@ -32,11 +33,13 @@ public final class HunterData {
     public int pointsGiven;
     /** Rift tokens: earned per rift clear, spent in the rift shop. Bound to the player (design/awakening-v1.md). */
     public int tokens;
+    /** Best Deep Rift tier cleared per rift rank, E first (rift/Deep). Replaced, never edited in place. */
+    public java.util.List<Integer> deep = java.util.List.of();
 
     public HunterData() {}
 
-    private HunterData(int level, int xp, long ncDay, int ncXp, int rested, long lastSeen, long claimDay, int streak, int pointsGiven, int tokens) {
+    private HunterData(int level, int xp, long ncDay, int ncXp, int rested, long lastSeen, long claimDay, int streak, int pointsGiven, int tokens, java.util.List<Integer> deep) {
         this.level = level; this.xp = xp; this.ncDay = ncDay; this.ncXp = ncXp; this.rested = rested;
-        this.lastSeen = lastSeen; this.claimDay = claimDay; this.streak = streak; this.pointsGiven = pointsGiven; this.tokens = tokens;
+        this.lastSeen = lastSeen; this.claimDay = claimDay; this.streak = streak; this.pointsGiven = pointsGiven; this.tokens = tokens; this.deep = deep;
     }
 }
