@@ -36,6 +36,7 @@ public final class HavenEvents {
 
     @SubscribeEvent
     public static void onStarted(ServerStartedEvent e) {
+        dev.nxile.domain.Domains.startNew(e.getServer());
         Haven.get(e.getServer()).startBuild(e.getServer());
     }
 

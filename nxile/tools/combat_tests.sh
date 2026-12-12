@@ -32,7 +32,7 @@ X=-420; Z=380; Y=120; O="execute in minecraft:overworld run"
 R "$O forceload add $X $Z" >/dev/null; sleep 2
 R "$O fill $((X-8)) $((Y-1)) $((Z-8)) $((X+8)) $((Y-1)) $((Z+8)) minecraft:stone_bricks" "$O fill $((X-8)) $Y $((Z-8)) $((X+8)) $((Y+5)) $((Z+8)) minecraft:air" >/dev/null
 here(){ R "$O tp $A $(h $X) $Y $(h $Z) ${1:-180} ${2:-0}" >/dev/null; sleep 2; }
-POS(){ R "data get entity $A Pos" | grep -o '\[.*\]'; }
+POS(){ R "data get entity $A Pos" | grep -o '\[[-0-9].*\]'; }
 hp(){ R "data get entity @e[type=minecraft:zombie,tag=$1,limit=1] Health" | grep -o 'data: [0-9.]*' | grep -o '[0-9.]*$'; }
 R "gamemode survival $A" "deop $A" "effect clear $A" "clear $A" "kill @e[type=minecraft:zombie,tag=ct]" \
   "effect give $A minecraft:saturation 5 10" "effect give $A minecraft:instant_health 1 10" "time set 18000" "gamerule doMobSpawning false" "kill @e[type=!minecraft:player,x=$((X-24)),y=$((Y-30)),z=$((Z-24)),dx=48,dy=60,dz=48]" >/dev/null

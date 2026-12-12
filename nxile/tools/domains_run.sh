@@ -1360,6 +1360,39 @@ hop) # Distant Horizons unloads a world from two threads when the player is back
     echo "  guard mixed in: $(grep -ac 'Mixing DhUnloadMixin' $GM/logs/debug.log); sign errors: $(grep -ac 'Display entityNot' $SRV/logs/latest.log)" | tee -a $F
   else echo "client could not join" | tee -a $F; fi
   CL stop >/dev/null 2>&1; down; log "=== hop finished";;
+fresh) # a brand-new world and a brand-new player with no admin command at all (Dec 12): before, Domains stayed off until an op enabled them
+  # KEEP=1: start the world of the last run again (an older world must keep its setting), no client
+  V=A; N=8; SEEDS[8]=20261212; export NOFIX=1 OUTPFX=fresh-; CLOG=$D/lclient/game/logs/latest.log
+  [ "${KEEP:-0}" = 1 ] || rm -rf "$D/srvA/w8"
+  up A 8 || exit $?
+  F=$OUT/fresh.txt; [ "${KEEP:-0}" = 1 ] || : > $F; echo "# $(date +%T) jar $(sha1sum $SRV/mods/nxile-0.1.0.jar | cut -c1-8) keep=${KEEP:-0}" >> $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  W(){ for i in $(seq 1 ${3:-30}); do sleep 2; tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -aq "$2" && return 0; done; return 1; }
+  WC(){ for i in $(seq 1 ${2:-15}); do sleep 2; [ $(grep -ac "$1" $CLOG) -ge ${3:-1} ] && return 0; done; return 1; }
+  fx(){ grep -a "layout main " $CLOG | tail -1 | sed "s/.*layout main //" | tr ' ' '\n' | awk -v k="$1" 'f==1{print; c++; if(c==2) exit} $0==k{f=1}' | paste -sd' '; }
+  chat(){ grep -a "\[System\] \[CHAT\]" $CLOG | tail -${1:-8} | cut -d']' -f4- | cut -c1-220 | sed 's/^/  chat: /' | tee -a $F; }
+  say(){ CL key t >/dev/null; sleep 1; CL key "text:$1" Enter >/dev/null; sleep 2; }
+  dim(){ echo "  $1: $(R "data get entity $P Dimension" | grep -o '"[^"]*"' | tail -1)" | tee -a $F; }
+  t "server start, first=$FIRST (new world: expect 'Domains enabled' and the Nexus ready; older world: neither)"
+  g 0 "new world: Domains\|nxile-haven\] ready" 4
+  if [ "${KEEP:-0}" = 1 ]; then down; log "=== fresh finished"; exit 0; fi
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client.txt 2>&1; then
+    t "1 join: the house card"
+    WC "layout main" 40; sleep 2; CL screenshot $OUT/1-card.png >/dev/null; dim "in"
+    read HX HY <<< "$(fx house)"; read TX TY <<< "$(fx tag)"; read OKX OKY <<< "$(fx confirm)"
+    CL click $HX $HY >/dev/null; CL key text:Fresh >/dev/null; CL click $TX $TY >/dev/null; CL key text:FRE >/dev/null; sleep 1
+    L=$(M); CL click $OKX $OKY >/dev/null; sleep 5; g $L "\[identity\]\|questionnaire" 4; CL screenshot $OUT/2-after-card.png >/dev/null; chat 8
+    t "2 the four questions, typed like a click does → expect the Domain made and the player sent there"
+    L=$(M); for a in "1 3" "2 3" "3 1" "4 3"; do say "/nxile ask $a"; done; CL screenshot $OUT/3-answered.png >/dev/null
+    W $L "made the Domain of $P" 60; g $L "questionnaire\|made the Domain" 8; chat 8
+    sleep 40; CL wait-ready --settle 5 >/dev/null 2>&1; dim "after the questions"; CL screenshot $OUT/4-after.png >/dev/null
+    t "3 /hub, then /domain home"
+    say "/hub"; sleep 8; dim "after /hub"; CL screenshot $OUT/5-hub.png >/dev/null; say "/domain home"; sleep 12; CL wait-ready --settle 5 >/dev/null 2>&1; dim "after /domain home"; CL screenshot $OUT/6-home.png >/dev/null; chat 4
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  t "errors of ours in the server log; sign errors: $(grep -ac "Not a string" $SRV/logs/latest.log) (before: one per sign)"; grep -a "ERROR" $SRV/logs/latest.log | grep -ai nxile | cut -c1-200 | sort | uniq -c | head -5 | tee -a $F
+  down; log "=== fresh finished";;
 tags) # KubeJS stages kick: worlds changed and tags added in the same tick, 40 times; before KubeStagesMixin the player is kicked
   V=A; N=6; export NOFIX=1 OUTPFX=tags-
   up A 6 || exit $?

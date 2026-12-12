@@ -86,7 +86,7 @@ public final class Domains {
 
     public static final class Data extends SavedData {
         final Map<String, Entry> domains = new LinkedHashMap<>();
-        /** Off until P3 has moved Rifts, hunts and the rest out of minecraft:overworld: while off, nobody gets a Domain or is redirected. */
+        /** On in every new world ({@link #startNew}); a world from before that keeps its setting. While off, nobody gets a Domain or is redirected. */
         boolean enabled;
 
         static Data get(MinecraftServer s) {
@@ -140,6 +140,15 @@ public final class Domains {
     }
 
     public static boolean enabled(MinecraftServer s) { return Data.get(s).enabled; }
+
+    /** First start of a new world (no time has passed in it yet): Domains are on without an op having to enable them. */
+    public static void startNew(MinecraftServer s) {
+        Data d = Data.get(s);
+        if (d.enabled || !d.domains.isEmpty() || s.overworld().getGameTime() != 0) return;
+        d.enabled = true;
+        d.setDirty();
+        dev.nxile.Nxile.LOG.info("[domain] new world: Domains enabled");
+    }
 
     /** The saved entry for a Domain level, or null if the level is not a Domain. */
     public static Entry entry(MinecraftServer s, ResourceKey<Level> dim) {

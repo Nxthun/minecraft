@@ -27,7 +27,7 @@ m=$(chatmark)
 shot 01-join "what a new player sees first"
 sleep 25; shot 02-after25s "25 s later: any guide, toast or quest pop-up?"
 note "chat since join:"; chatsince $m
-note "where: $(R "data get entity $P Dimension") pos $(R "data get entity $P Pos" | grep -o '\[.*\]')"
+note "where: $(R "data get entity $P Dimension") pos $(R "data get entity $P Pos" | grep -o '\[[-0-9].*\]')"
 note "inventory: $(R "data get entity $P Inventory" | cut -c1-400)"
 
 note "== opens the inventory (E)"
@@ -56,7 +56,7 @@ for y in 0 90 180 270; do R "execute as $P at $P run tp $P ~ ~ ~ $y 10" >/dev/nu
 
 note "== clicks every station"
 for st in bank rifts wardrobe stable farm wilds armory guild companions premium; do
-  POS=$(R "execute in nxile:haven run data get entity @e[tag=nxst_$st,type=minecraft:interaction,limit=1] Pos" | grep -o '\[.*\]' | tr -d '[]d ')
+  POS=$(R "execute in nxile:haven run data get entity @e[tag=nxst_$st,type=minecraft:interaction,limit=1] Pos" | grep -o '\[[-0-9].*\]' | tr -d '[]d ')
   [ -z "$POS" ] && { note "station $st: NOT FOUND"; continue; }
   IFS=, read SX SY SZ <<< "$POS"
   # stand 2.2 blocks from the station on the plaza side (stations face the centre, spawn 0.5 x 0.5)

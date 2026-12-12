@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Haven portal arches: placed on start, walking in travels (Farm Realm -> your farm, To the Wilds -> overworld),
+# Nexus gates: placed on start, walking in travels (Farmstead -> your Domain, To the Wilds -> overworld),
 # screenshots of both arches. Run on altair after `NAME=NxileTestA bash ingame_check.sh up`.
 set -u
 T=~/nxile-test; S=$T/server
@@ -45,8 +45,9 @@ read SX SZ YAW <<< "$(step ${PF[farm]})"
 R "gamemode survival $A" "execute in nxile:haven run tp $A $(h $((PX[farm]+SX*3))) $((PY[farm]+1)) $(h $((PZ[farm]+SZ*3))) $YAW 0" >/dev/null; sleep 1; CLA wait-ready >/dev/null
 CLA key w --hold 2.5 >/dev/null; sleep 3
 check "walked in: logged" "walked into farm" "$(grep "nxile-portal\] $A walked into farm" $LOG | tail -1)"
-for i in $(seq 1 20); do dimof $A | grep -q farm_realm && break; sleep 2; done
-check "farm arch took A to the farm realm" "nxile:farm_realm" "$(dimof $A)"
+# the gate leads to the player's Domain since F2; this world has Domains off, so it must say so and leave A in the Nexus
+check "farm gate, Domains off: says so" "Domains are not open yet" "$(grep -a "\[CHAT\]" $T/lclient/game/logs/latest.log | tail -4 | grep "Domain")"
+check "farm gate, Domains off: A stays in the Nexus" "nxile:haven" "$(dimof $A)"
 
 echo "=== walk into the To the Wilds arch"
 R "execute as $A run hub" >/dev/null; CLA wait-ready --expect-load 15 >/dev/null; sleep 8   # past the 10 s cooldown
@@ -56,11 +57,11 @@ CLA key w --hold 2.5 >/dev/null; sleep 4
 check "wilds arch took A to the overworld" "minecraft:overworld" "$(dimof $A)"
 R "execute as $A run hub" >/dev/null; CLA wait-ready --expect-load 15 >/dev/null; sleep 8
 echo "=== a fast pass (4 blocks in one tick) straight through the farm arch still counts"
+N0=$(wc -l < $LOG)
 read SX SZ YAW <<< "$(step ${PF[farm]})"
 R "execute in nxile:haven run tp $A $(h $((PX[farm]+SX*2))) $((PY[farm]+1)) $(h $((PZ[farm]+SZ*2))) $YAW 0" >/dev/null; sleep 1
 R "execute in nxile:haven run tp $A $(h $((PX[farm]-SX*2))) $((PY[farm]+1)) $(h $((PZ[farm]-SZ*2))) $YAW 0" >/dev/null; sleep 2
-for i in $(seq 1 20); do dimof $A | grep -q farm_realm && break; sleep 2; done
-check "fast pass took A to the farm realm" "nxile:farm_realm" "$(dimof $A)"
+check "fast pass counts as walking in" "walked into farm" "$(tail -n +$((N0 + 1)) $LOG | grep "nxile-portal\] $A walked into farm")"
 R "execute as $A run hub" >/dev/null; CLA wait-ready --expect-load 15 >/dev/null; sleep 8
 echo "=== a 10-block teleport across the farm arch is a teleport, not a walk"
 R "execute in nxile:haven run tp $A $(h $((PX[farm]-SX*5))) $((PY[farm]+1)) $(h $((PZ[farm]-SZ*5))) $YAW 0" >/dev/null; sleep 2
@@ -93,17 +94,17 @@ check "farm arch back at its old spot" "portal farm at ${PX[farm]}, ${PY[farm]},
 check "standing in the arch after the move did not send A off" "nxile:haven" "$(dimof $A)"
 R "execute as $A run hub" >/dev/null; sleep 3
 check "/hub to the Haven spawn does not trigger an arch" "nxile:haven" "$(dimof $A)"
-# the Farm Realm sign text has an apostrophe ("a friend's"): placing it again must still make the sign (it broke the SNBT before)
-fp=$(R "execute in nxile:haven run data get entity @e[tag=nxst_farm,type=interaction,limit=1] Pos" | grep "entity data" | grep -o '\[.*\]' | tr -d '[]d ' )
+# placing a station again must still make its sign (an apostrophe in a hint broke the SNBT once)
+fp=$(R "execute in nxile:haven run data get entity @e[tag=nxst_farm,type=interaction,limit=1] Pos" | grep "entity data" | grep -o '\[[-0-9].*\]' | tr -d '[]d ' )
 if [ -n "$fp" ]; then
   IFS=, read fx fy fz <<< "$fp"
   # the station goes where A stands: wait until A is really there, or the station would land elsewhere
   R "execute in nxile:haven run tp $A $fx $fy $fz" >/dev/null; at=""
-  for i in $(seq 1 15); do at=$(R "data get entity $A Pos" | grep "entity data" | grep -o '\[.*\]' | tr -d '[]d '); [ "$at" = "$fp" ] && break; sleep 1; done
+  for i in $(seq 1 15); do at=$(R "data get entity $A Pos" | grep "entity data" | grep -o '\[[-0-9].*\]' | tr -d '[]d '); [ "$at" = "$fp" ] && break; sleep 1; done
   if [ "$at" = "$fp" ]; then
     R "execute as $A at $A run nxile haven station farm" >/dev/null; sleep 1
-    check "re-placed Farm Realm sign shows its text" "visit a friend" "$(R "execute in nxile:haven run data get entity @e[tag=nxst_farm,type=text_display,limit=1] text")"
-    check "the Farm Realm station stayed where it was" "$fp" "$(R "execute in nxile:haven run data get entity @e[tag=nxst_farm,type=interaction,limit=1] Pos" | grep "entity data" | grep -o '\[.*\]' | tr -d '[]d ')"
+    check "re-placed Farm Realm sign shows its text" "your Domain: /farm" "$(R "execute in nxile:haven run data get entity @e[tag=nxst_farm,type=text_display,limit=1] text")"
+    check "the Farm Realm station stayed where it was" "$fp" "$(R "execute in nxile:haven run data get entity @e[tag=nxst_farm,type=interaction,limit=1] Pos" | grep "entity data" | grep -o '\[[-0-9].*\]' | tr -d '[]d ')"
   else echo "FAIL A never reached the Farm Realm station at $fp (at $at): sign not re-placed"; FAILS=$((FAILS+1)); fi
   R "execute as $A run hub" >/dev/null; sleep 2
 else echo "FAIL no Farm Realm station found to re-place"; FAILS=$((FAILS+1)); fi

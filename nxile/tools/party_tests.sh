@@ -19,7 +19,7 @@ echo "=== second client (B) starting in the background"
 mkdir -p $T/lclient2/run $T/lclient2/shots
 rsync -a --delete --exclude saves --exclude logs --exclude crash-reports --exclude screenshots $T/lclient/game/ $T/lclient2/game/
 ln -sfn $T/lclient/cache $T/lclient2/cache
-CLB launch --name $B --server 127.0.0.1:25941 --xmx 6G >/dev/null || echo "FAIL B launch"
+CLB launch --name $B --server 127.0.0.1:25941 --xmx 4G >/dev/null || echo "FAIL B launch"
 
 echo "=== wallet (A)"
 R "execute as $A run hub" "clear $A" "effect give $A resistance 600 4 true" >/dev/null; sleep 2
@@ -39,7 +39,7 @@ n=$(W $A); eq "coins inside a carried shulker -> +64" 64 $((n-w)); w=$n
 INV=$(R "data get entity $A Inventory"); check "shulker keeps its diamond" "minecraft:diamond" "$INV"; eq "shulker has no cogs left" 0 "$(printf '%s' "$INV" | grep -c nx_coin)"
 R "clear $A" >/dev/null
 R "execute as $A run nxile daily" >/dev/null; sleep 1
-n=$(W $A); [ -n "${SKIP_DAILY:-}" ] && n=$((w+1)); [ $((n-w)) -gt 0 ] && echo "PASS daily claim paid into the wallet (+$((n-w)))" || { echo "FAIL daily claim (+$((n-w)))"; FAILS=$((FAILS+1)); }; w=$n
+n=$(W $A); if [ -n "${SKIP_DAILY:-}" ]; then echo "SKIP daily claim"; else [ $((n-w)) -gt 0 ] && echo "PASS daily claim paid into the wallet (+$((n-w)))" || { echo "FAIL daily claim (+$((n-w)))"; FAILS=$((FAILS+1)); }; fi; w=$n
 eq "daily left no coin items" 3 "$(nocoin $A)"
 R "give $A nxile:nx_coin 128" >/dev/null; sleep 1; w=$(W $A)
 R "execute as $A run nxile armory" >/dev/null; sleep 1
@@ -140,8 +140,8 @@ check "empty instance cleaned up" "cleaned up" "$(grep "nxile-rift\] instance" $
 R "gamerule doImmediateRespawn false" "nxile rift closeall" >/dev/null
 
 echo "=== one key to first person (F4 toggles over-the-shoulder and first person)"
-CLA key F5 >/dev/null; sleep 1; CLA key F5 >/dev/null; sleep 1; CLA screenshot view-shoulder.png >/dev/null   # into the over-the-shoulder view
-CLA key F4 --hold 0.2 >/dev/null; sleep 1; CLA screenshot view-f4-first.png >/dev/null                        # F4: straight to first person
+CLA key F5 >/dev/null; sleep 1; CLA screenshot view-shoulder.png >/dev/null   # into the over-the-shoulder view
+CLA key F4 --hold 0.2 >/dev/null; sleep 1; CLA screenshot view-f4-first.png >/dev/null                        # F4: back to first person (F5 twice is the front view, and F4 from there left every later suite over the shoulder)
 
 echo "=== dimension titles (??? fix)"
 R "execute as $A run nxile farm" >/dev/null; sleep 2; CLA screenshot title-farm.png >/dev/null

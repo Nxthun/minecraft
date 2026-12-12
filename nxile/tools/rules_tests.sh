@@ -71,7 +71,7 @@ L0=$(lines); near=""; n=0
 for i in 1 2 3 4 5 6 7 8 9 10; do
   R "nxile rift closeall" >/dev/null; L1=$(lines)
   R "nxile rift natural" >/dev/null; sleep 1
-  pos=$(opened $L1 | tail -1 | sed -n 's/.* at \(-\?[0-9]*\), -\?[0-9]*, \(-\?[0-9]*\) (open.*/\1 \2/p')
+  pos=$(opened $L1 | tail -1 | sed -n 's/.* at \(-\?[0-9]*\), -\?[0-9]*, \(-\?[0-9]*\) .*(open.*/\1 \2/p')
   [ -z "$pos" ] && continue
   n=$((n+1)); set -- $pos; dx=$(( ($1 >> 4) - CX )); dz=$(( ($2 >> 4) - CZ ))
   [ ${dx#-} -le 4 ] && [ ${dz#-} -le 4 ] && near="$near ($1,$2)"
