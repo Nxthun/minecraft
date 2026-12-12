@@ -362,6 +362,7 @@ public final class Gallery extends SavedData {
         t.putString("id", "minecraft:text_display");
         t.putString("text", Component.Serializer.toJson(line, l.registryAccess()));
         t.putString("billboard", "fixed");
+        t.putString("alignment", "center");   // unset logs "Display entityNot a string" at every load
         t.putInt("background", 0xB0141220);
         t.putInt("line_width", 260);   // 3.6 blocks at the caption size: two lines at most, inside its own place
         t.put("transformation", Hall.transform(scale));
