@@ -1429,6 +1429,28 @@
   "version": "neoforge-1.21.1-3.1.7",
   "version_id": "Sduz0AWP"
  },
+ "cubes-without-borders": {
+  "client_side": "required",
+  "date": "2026-10-24",
+  "deps": [],
+  "file": "cwb-5.0.0+1.21.0.neoforge.jar",
+  "flags": {},
+  "listed": true,
+  "name": "Cubes Without Borders",
+  "project_id": "ETlrkaYF",
+  "required_by": [],
+  "server_side": "unsupported",
+  "sha1": "79ac03f9a6928cfb3e4b20b43d4ae1203e73dd2a",
+  "sha512": "909b3c8f4351260a3d4e260c5260bf8690a54e6d1b1ea21231b237d6fa5f31554f766aea754b07e97c573894adae5b074b85a1e070fbcc625b4cd15b5986afa5",
+  "size": 88984,
+  "slug": "cubes-without-borders",
+  "source": "modrinth",
+  "status": "ok",
+  "title": "Cubes Without Borders",
+  "url": "https://cdn.modrinth.com/data/ETlrkaYF/versions/fmf8ZA2N/cwb-5.0.0%2B1.21.0.neoforge.jar",
+  "version": "5.0.0+1.21.0.neoforge",
+  "version_id": "fmf8ZA2N"
+ },
  "cuisine-delight": {
   "client_side": "required",
   "date": "2026-06-08",

@@ -225,6 +225,8 @@ public final class Rifts extends SavedData {
         r.expires = ow.getGameTime() + lifetime(r.rank);
         rifts.put(r.id, r);
         setDirty();
+        // opened on top of someone: they are standing in it, they didn't walk in
+        for (ServerPlayer p : lvl.players()) if (inPane(r, p.getBoundingBox())) STANDING.put(p.getUUID(), r.id);
         spawnMarker(lvl, r);
         if (red) announceRed(server, r);
         else announce(server, r);
@@ -288,30 +290,33 @@ public final class Rifts extends SavedData {
         return d[(int) Math.round(a / 45) % 8];
     }
 
-    /** Portal look from vanilla display entities (no custom textures): a nether-portal pane, a label, a click box. */
+    /**
+     * Portal look from vanilla display entities (no custom textures): a nether-portal pane, a label, a click box. Nothing may lie
+     * exactly level with the ground (two faces in one place flicker): the base stands 0.06 out of it.
+     */
     private static void spawnMarker(ServerLevel ow, Rift r) {
         String tags = "Tags:[\"" + TAG + "\",\"nxrift_" + r.id + "\"]";
         double x = r.pos.getX() + 0.5, y = r.pos.getY(), z = r.pos.getZ() + 0.5;
         if (r.red) {   // same entity set, red: a glowing red glass pane on nether bricks, "RED RIFT" over the rank
             spawnNbt(ow, "{id:\"minecraft:block_display\"," + tags + ",block_state:{Name:\"minecraft:red_stained_glass\"},"
-                    + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-1f,0f,-0.1f],scale:[2f,3f,0.2f]},"
+                    + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-1f,0.07f,-0.1f],scale:[2f,3f,0.2f]},"
                     + "brightness:{sky:15,block:15}}", x, y, z);
             spawnNbt(ow, "{id:\"minecraft:block_display\"," + tags + ",block_state:{Name:\"minecraft:red_nether_bricks\"},"
-                    + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-1.25f,-0.25f,-0.6f],scale:[2.5f,0.25f,1.2f]}}", x, y, z);
+                    + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-1.25f,-0.19f,-0.6f],scale:[2.5f,0.25f,1.2f]}}", x, y, z);
             spawnNbt(ow, "{id:\"minecraft:text_display\"," + tags + ",billboard:\"center\",text:'[{\"text\":\"RED RIFT\",\"color\":\"red\",\"bold\":true},"
                     + "{\"text\":\"\\\\n" + r.rank + "-Rank\",\"color\":\"dark_red\",\"bold\":true},"
-                    + "{\"text\":\"\\\\nRight-click to enter\",\"color\":\"gray\",\"bold\":false}]',"
+                    + "{\"text\":\"\\\\nWalk in\",\"color\":\"gray\",\"bold\":false}]',"
                     + "background:1073741824}", x, y + 3.4, z);
             spawnNbt(ow, "{id:\"minecraft:interaction\"," + tags + ",width:2.2f,height:3.2f,response:1b}", x, y, z);
             return;
         }
         spawnNbt(ow, "{id:\"minecraft:block_display\"," + tags + ",block_state:{Name:\"minecraft:nether_portal\",Properties:{axis:\"x\"}},"
-                + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-1f,0f,-0.5f],scale:[2f,3f,1f]},"
+                + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-1f,0.07f,-0.5f],scale:[2f,3f,1f]},"
                 + "brightness:{sky:15,block:15}}", x, y, z);
         spawnNbt(ow, "{id:\"minecraft:block_display\"," + tags + ",block_state:{Name:\"minecraft:crying_obsidian\"},"
-                + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-1.25f,-0.25f,-0.6f],scale:[2.5f,0.25f,1.2f]}}", x, y, z);
+                + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-1.25f,-0.19f,-0.6f],scale:[2.5f,0.25f,1.2f]}}", x, y, z);
         spawnNbt(ow, "{id:\"minecraft:text_display\"," + tags + ",billboard:\"center\",text:'[{\"text\":\"" + r.rank
-                + "-Rank Rift\",\"color\":\"light_purple\",\"bold\":true},{\"text\":\"\\\\nRight-click to enter\",\"color\":\"gray\",\"bold\":false}]',"
+                + "-Rank Rift\",\"color\":\"light_purple\",\"bold\":true},{\"text\":\"\\\\nWalk in\",\"color\":\"gray\",\"bold\":false}]',"
                 + "background:1073741824}", x, y + 3.4, z);
         spawnNbt(ow, "{id:\"minecraft:interaction\"," + tags + ",width:2.2f,height:3.2f,response:1b}", x, y, z);
     }
@@ -375,6 +380,40 @@ public final class Rifts extends SavedData {
 
     public void enter(ServerPlayer p, Rift r) { enter(p, r, 0); }
 
+    /** Who stands in which portal: player, then rift id. A player is let in on stepping into it, not while standing there. */
+    private static final Map<java.util.UUID, Integer> STANDING = new java.util.HashMap<>();
+    private static final Map<java.util.UUID, net.minecraft.world.phys.Vec3> WALKED = new java.util.HashMap<>();
+
+    private static boolean inPane(Rift r, net.minecraft.world.phys.AABB body) {
+        double x = r.pos.getX() + 0.5, y = r.pos.getY(), z = r.pos.getZ() + 0.5;
+        return body.intersects(x - 0.95, y, z - 0.15, x + 0.95, y + 3, z + 0.15);
+    }
+
+    /** Every tick: anyone who walks into a portal enters (owner Dec 12). Sneaking players may stand in it (the Deep tiers are a sneak-click). */
+    private void walkIns(MinecraftServer server) {
+        Map<java.util.UUID, net.minecraft.world.phys.Vec3> at = new java.util.HashMap<>();
+        for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
+            if (rifts.isEmpty() || p.isSpectator() || !p.isAlive()) { STANDING.remove(p.getUUID()); continue; }
+            at.put(p.getUUID(), p.position());
+            net.minecraft.world.phys.Vec3 last = WALKED.get(p.getUUID());
+            boolean arrived = last == null || last.distanceToSqr(p.position()) > 36;   // joined or teleported here: standing in it is not walking in
+            Rift in = null;
+            for (Rift r : rifts.values()) {
+                if (!r.dim.equals(p.level().dimension()) || r.pos.distSqr(p.blockPosition()) > 64) continue;
+                // swept from the last tick, so a sprint or a fast mount can't skip the thin pane
+                net.minecraft.world.phys.AABB body = p.getBoundingBox();
+                if (!arrived) body = body.expandTowards(last.x - p.getX(), 0, last.z - p.getZ());
+                if (inPane(r, body)) { in = r; break; }
+            }
+            Integer was = in == null ? STANDING.remove(p.getUUID()) : STANDING.put(p.getUUID(), in.id);
+            if (in == null || arrived || p.isShiftKeyDown() || was != null && was == in.id) continue;
+            Nxile.LOG.info("[nxile-rift] {} walked into #{}", p.getGameProfile().getName(), in.id);
+            enter(p, in);
+        }
+        WALKED.clear();
+        WALKED.putAll(at);
+    }
+
     /** deep: the tier to open the Rift at (0 = normal); joining a running one ignores it. */
     void enter(ServerPlayer p, Rift r, int deep) {
         MinecraftServer server = p.getServer();
@@ -420,7 +459,7 @@ public final class Rifts extends SavedData {
             Long first = CONFIRMS.get(key);
             if (first == null || now - first > RED_CONFIRM || now < first) {
                 CONFIRMS.put(key, now);
-                dev.nxile.Chat.warn(p, "Red Rift: if you die inside, you lose everything you carry. Use it again within 10 s to enter.");
+                dev.nxile.Chat.warn(p, "Red Rift: if you die inside, you lose everything you carry. Step in again within 10 s to enter.");
                 return;
             }
             CONFIRMS.remove(key);
@@ -599,6 +638,7 @@ public final class Rifts extends SavedData {
     // ------------------------------------------------------------------ ticking
 
     public void tick(MinecraftServer server) {
+        walkIns(server);
         ServerLevel ow = server.overworld();
         long now = ow.getGameTime();
         if (now % 10 == 0) {

@@ -352,6 +352,9 @@ public final class Identity {
         if (first) afterCard(p, s.spawn() == DOMAIN);
     }
 
+    /** The house card again for someone who still has none (they walked into their Domain's portal). */
+    public static void reopen(ServerPlayer p) { openCard(p, false, "", null); }
+
     /** The card is done or shut: the questionnaire (or the trip home) goes ahead. */
     static void afterCard(ServerPlayer p, boolean home) {
         if (!Domains.enabled(p.getServer())) return;

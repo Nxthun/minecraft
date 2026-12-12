@@ -65,7 +65,26 @@ public final class Chat {
         return c.withStyle(s -> s.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(hover).withStyle(t -> t.withColor(TEXT)))));
     }
 
-    public static void send(ServerPlayer p, Ch c, Object... parts) { p.sendSystemMessage(line(c, parts)); }
+    public static void send(ServerPlayer p, Ch c, Object... parts) { tell(p, line(c, parts)); }
+
+    private static ServerPlayer heard;
+    private static java.util.function.Consumer<Component> ear;
+
+    /** While r runs, what it tells p goes to `to` instead of the chat (a menu shows it). Server thread only. */
+    public static void capture(ServerPlayer p, java.util.function.Consumer<Component> to, Runnable r) {
+        ServerPlayer was = heard;
+        var had = ear;
+        heard = p;
+        ear = to;
+        try { r.run(); } finally { heard = was; ear = had; }
+    }
+
+    /** A ready line to one player. */
+    public static void tell(ServerPlayer p, Component c) {
+        if (ear != null && heard == p && p.getServer().isSameThread()) ear.accept(c);
+        else p.sendSystemMessage(c);
+    }
+
     public static void broadcast(MinecraftServer s, Ch c, Object... parts) { s.getPlayerList().broadcastSystemMessage(line(c, parts), false); }
     /** A refusal or error: why it failed and, where possible, what to do. */
     public static void warn(ServerPlayer p, Object... parts) { send(p, Ch.WARN, parts); }

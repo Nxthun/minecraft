@@ -68,6 +68,14 @@ public final class ClientHouses {
 
     static void drawLive(GuiGraphics g, int[] px, int x, int y) {
         int n = dev.nxile.haven.Identity.CREST;
+        live(px);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        g.blit(LIVE, x, y, n, n, 0, 0, n, n, n, n);
+    }
+
+    /** The crest being edited as a texture, uploaded again only when it changed. */
+    static ResourceLocation live(int[] px) {
+        int n = dev.nxile.haven.Identity.CREST;
         if (live == null) {
             live = new DynamicTexture(n, n, true);
             Minecraft.getInstance().getTextureManager().register(LIVE, live);
@@ -77,8 +85,7 @@ public final class ClientHouses {
             live.upload();
             liveOf = px.clone();
         }
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        g.blit(LIVE, x, y, n, n, 0, 0, n, n, n, n);
+        return LIVE;
     }
     static final ResourceLocation TT_OVERLAY = ResourceLocation.fromNamespaceAndPath("travelerstitles", "overlay");
 

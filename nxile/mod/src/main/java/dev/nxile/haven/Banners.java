@@ -16,10 +16,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.TagParser;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -87,6 +84,8 @@ public final class Banners {
     }
 
     private Banners() {}
+
+    static Banner banner(String id) { return BANNERS.get(id); }
 
     // ---------------------------------------------------------------- config
 
@@ -203,19 +202,15 @@ public final class Banners {
                 .append("  ").append(Chat.button("Pull x10", "/nxile banner " + b.id + " pull10", Coins.format(b.cost * 10))));
     }
 
-    private static String pct(double v) {
+    static String pct(double v) {
         double x = v * 100;
         return (x == Math.rint(x) ? String.format(Locale.ROOT, "%.0f", x) : String.format(Locale.ROOT, "%.1f", x)) + "%";
     }
 
-    private static MutableComponent button(String text, String cmd, String hover) {
-        return Component.literal(text).withStyle(s -> s.withColor(ChatFormatting.GREEN).withBold(true)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, cmd))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(hover))));
-    }
+    static int pull(ServerPlayer p, String id, int n) { return pull(p, id, n, null); }
 
-    /** One or ten pulls. Returns the number of pulls made. */
-    static int pull(ServerPlayer p, String id, int n) {
+    /** One or ten pulls. Returns the number of pulls made. won: null (say it in chat) or where the prizes are listed for the menu. */
+    static int pull(ServerPlayer p, String id, int n, List<dev.nxile.menu.MenuNet.Line> won) {
         Banner b = BANNERS.get(id);
         if (b == null) {
             Chat.warn(p, "No banner called " + id + ".");
@@ -257,7 +252,10 @@ public final class Banners {
         p.setData(NxAttachments.FLAGS, f);
         for (int i = 0; i < n; i++)
             Nxile.LOG.info("[nxile-gacha] {} {} tier {} ({})", p.getGameProfile().getName(), b.id, tiers.get(i), BuiltInRegistries.ITEM.getKey(prizes.get(i).getItem()));
-        if (n == 1) {
+        if (won != null) {
+            for (int i = 0; i < n; i++)
+                won.add(new dev.nxile.menu.MenuNet.Line(prizes.get(i).copy(), dev.nxile.menu.Menus.text(Chat.col(TIER_COLORS[tiers.get(i)].getColor(), prizes.get(i).getHoverName().getString()))));
+        } else if (n == 1) {
             Chat.send(p, Chat.Ch.TITLE, b.title.replace(" Banner", "") + ": ",
                     Component.literal(TIER_NAMES[tiers.get(0)] + "! ").withStyle(TIER_COLORS[tiers.get(0)], ChatFormatting.BOLD),
                     prizes.get(0).getHoverName().copy());

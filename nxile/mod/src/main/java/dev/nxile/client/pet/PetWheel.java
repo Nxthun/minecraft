@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * The pet wheel: six orders around the centre (Follow, Stay, Wander on top; Defend, Passive, Aggressive below). Point
- * the mouse at one and click (or release Y), or press 1-6. Esc closes. Placeholder look: phone acrylic, text labels.
+ * the mouse at one and click (or release Y), or press 1-6. Under it: 7 calls the player's mount. Esc closes. Placeholder look: phone acrylic, text labels.
  */
 public final class PetWheel extends Screen {
     static final int R = 58, BW = 80, BH = 18;
@@ -36,6 +36,16 @@ public final class PetWheel extends Screen {
     int bx(int i) { return cx() + (int) Math.round(Math.cos(Math.toRadians(ANG[i])) * R * 1.25) - BW / 2; }
     int by(int i) { return cy() + (int) Math.round(Math.sin(Math.toRadians(ANG[i])) * R) - BH / 2; }
 
+    static final int MW = 104;
+    int mountX() { return cx() - MW / 2; }
+    int mountY() { return cy() + R + 24; }
+    boolean overMount(double mx, double my) { return mx >= mountX() && mx < mountX() + MW && my >= mountY() && my < mountY() + BH; }
+
+    void callMount() {
+        dev.nxile.menu.MenuNet.send("mountcall");
+        onClose();
+    }
+
     int sliceAt(double mx, double my) {
         double dx = mx - cx(), dy = my - cy();
         if (dx * dx + dy * dy < 16 * 16) return -1;
@@ -51,7 +61,7 @@ public final class PetWheel extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
-        hover = sliceAt(mx, my);
+        hover = overMount(mx, my) ? -1 : sliceAt(mx, my);
         float t = PhoneDraw.ease(Math.min(1f, (System.currentTimeMillis() - opened) / 140f));
         g.pose().pushPose();
         g.pose().translate(cx(), cy(), 0);
@@ -74,7 +84,16 @@ public final class PetWheel extends Screen {
             PhoneDraw.small(g, font, String.valueOf(i + 1), x + 4, y + 6, PhoneDraw.DIM);
             PhoneDraw.text(g, font, n, x + (BW - font.width(n)) / 2 + 3, y + 5, col);
         }
-        String hint = ids.isEmpty() ? "Tame or ride something first" : "Point and click, or 1-6 · Esc";
+        int mx0 = mountX(), my0 = mountY();
+        boolean mh = overMount(mx, my);
+        PhoneDraw.acrylic(g, mx0, my0, mx0 + MW, my0 + BH, mh ? 0xF0 : 0xC0);
+        if (mh) {
+            g.fill(mx0, my0, mx0 + MW, my0 + 1, PhoneDraw.BUTTON);
+            g.fill(mx0, my0 + BH - 1, mx0 + MW, my0 + BH, PhoneDraw.BUTTON);
+        }
+        PhoneDraw.small(g, font, "7", mx0 + 4, my0 + 6, PhoneDraw.DIM);
+        PhoneDraw.text(g, font, "Call my mount", mx0 + (MW - font.width("Call my mount")) / 2 + 3, my0 + 5, mh ? PhoneDraw.BUTTON : PhoneDraw.TEXT);
+        String hint = ids.isEmpty() ? "No pets here · Esc" : "Point and click, or 1-7 · Esc";
         PhoneDraw.small(g, font, hint, cx() - PhoneDraw.smallWidth(font, hint) / 2, cy() - R - 24, PhoneDraw.DIM);
         g.pose().popPose();
         super.render(g, mx, my, pt);
@@ -91,12 +110,14 @@ public final class PetWheel extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (button == 0 && overMount(mx, my)) { callMount(); return true; }
         if (button == 0 && !ids.isEmpty()) { choose(sliceAt(mx, my)); return true; }
         return super.mouseClicked(mx, my, button);
     }
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (key == GLFW.GLFW_KEY_7) { callMount(); return true; }
         if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_6) {
             if (!ids.isEmpty()) choose(key - GLFW.GLFW_KEY_1); else onClose();
             return true;

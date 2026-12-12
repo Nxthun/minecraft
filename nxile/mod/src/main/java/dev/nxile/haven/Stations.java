@@ -34,15 +34,15 @@ public final class Stations {
     public static final String TAG = "nxile_station";
 
     public enum Type {
-        BANK("Bank", "Daily claim and Shards", "minecraft:gold_block"),
-        RIFTS("Rift Board", "Open rifts and their distance", "minecraft:lectern"),
-        WARDROBE("Wardrobe Banner", "Cosmetics, 64 Shards a pull (sneak: odds)", "minecraft:amethyst_block"),
-        STABLE("Stable", "Choose your starter mount", "minecraft:hay_block"),
-        FARM("Farmstead", "Your farm is in your Domain: /farm", "minecraft:composter"),
+        BANK("Bank", "Daily claim, sell loot", "minecraft:gold_block"),
+        RIFTS("Rift Board", "Open rifts", "minecraft:lectern"),
+        WARDROBE("Wardrobe Banner", "Cosmetics", "minecraft:amethyst_block"),
+        STABLE("Stable", "Your mount", "minecraft:hay_block"),
+        FARM("Farmstead", "How to make one", "minecraft:composter"),
         WILDS("To the Wilds", "Back to where you left (sneak: random spot)", "minecraft:lodestone"),
-        ARMORY("Armory Banner", "Weapons and armor, 128 Shards a pull (sneak: odds)", "minecraft:smithing_table"),
-        COMPANIONS("Companion Banner", "Pets and mounts, 128 Shards a pull (sneak: odds)", "minecraft:moss_block"),
-        PREMIUM("Premium Banner", "Super weapons, Rank C+, 512 Shards (sneak: odds)", "minecraft:gilded_blackstone"),
+        ARMORY("Armory Banner", "Weapons and armor", "minecraft:smithing_table"),
+        COMPANIONS("Companion Banner", "Pets and mounts", "minecraft:moss_block"),
+        PREMIUM("Premium Banner", "Super weapons, Rank C+", "minecraft:gilded_blackstone"),
         GUILD("Guild Hall", "Guilds open soon", "minecraft:white_banner");
 
         final String title, hint, block;
@@ -100,9 +100,15 @@ public final class Stations {
         Rifts.spawnNbt(lvl, "{id:\"minecraft:block_display\"," + tags + ",block_state:{Name:\"" + t.block + "\"},"
                 + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-0.4f,0f,-0.4f],scale:[0.8f,0.8f,0.8f]}}", x, y, z);
         Rifts.spawnNbt(lvl, "{id:\"minecraft:text_display\"," + tags + ",billboard:\"center\",text:'" + labelJson(t).replace("\\", "\\\\").replace("'", "\\'") + "',"
-                + "line_width:100,background:1073741824}", x, y + 1.6, z);   // narrow: stations stand 3 blocks apart in the town
+                + "line_width:100,background:1073741824," + LABEL_LOOK + "}", x, y + 1.6, z);
         Rifts.spawnNbt(lvl, "{id:\"minecraft:interaction\"," + tags + ",width:1.2f,height:1.4f,response:1b}", x, y, z);
     }
+
+    /**
+     * Small and only seen from close by: the stations stand 3 blocks apart in the town and their labels lay over each
+     * other from across the square (owner Dec 12). view_range 0.16 is about 10 blocks.
+     */
+    private static final String LABEL_LOOK = "view_range:0.16f,transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.7f,0.7f,0.7f]}";
 
     /** The floating label of a station: title, then the hint line (JSON text component). */
     static String labelJson(Type t) {
@@ -116,8 +122,13 @@ public final class Stations {
             if (!e.getTags().contains("nxst_" + t.id())) continue;
             CompoundTag nbt = new CompoundTag();
             e.saveWithoutId(nbt);
-            if (nbt.getString("text").contains(t.hint)) return;
+            if (nbt.getString("text").contains(t.hint + "\"") && Math.abs(nbt.getFloat("view_range") - 0.16f) < 0.001f) return;   // with its closing quote: a shortened hint is still inside the old one
             nbt.putString("text", labelJson(t));
+            try {
+                nbt.merge(net.minecraft.nbt.TagParser.parseTag("{" + LABEL_LOOK + "}"));
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ex) {
+                throw new IllegalStateException(ex);
+            }
             e.load(nbt);
             dev.nxile.Nxile.LOG.info("[nxile-haven] refreshed station label {}", t.id());
             return;
@@ -139,6 +150,7 @@ public final class Stations {
     static void use(ServerPlayer p, Type t) {
         switch (t) {
             case BANK -> {
+                if (dev.nxile.menu.MenuNet.has(p)) { HubMenus.bank(p, List.of()); return; }
                 NxCommands.claimDaily(p);
                 Chat.send(p, Chat.Ch.SHARD, "Wallet: ", Chat.coins(Coins.balance(p)), "  ",
                         Chat.button("Treasury Shop", "/nxile shop", "Sell rare finds, boss parts and rare fish to the treasury"));
@@ -148,21 +160,23 @@ public final class Stations {
             case COMPANIONS -> banner(p, "companions");
             case PREMIUM -> banner(p, "premium");
             case STABLE -> Mounts.offer(p);
-            case FARM -> farmHint(p);
+            case FARM -> { if (dev.nxile.menu.MenuNet.has(p)) HubMenus.farm(p); else farmHint(p); }
             case WILDS -> wilds(p, p.isShiftKeyDown());
             case ARMORY -> banner(p, "armory");
-            case GUILD -> Chat.info(p, "The Guild Hall opens in a later phase. ", Chat.hover(Chat.dim("(details)"),
-                    "Guilds (found, join, leave; weekly guild goals) come in a later phase. For now, party up with /ftbteams."));
+            case GUILD -> { if (dev.nxile.menu.MenuNet.has(p)) HubMenus.guild(p); else Chat.info(p, "The Guild Hall opens in a later phase. ", Chat.hover(Chat.dim("(details)"),
+                    "Guilds (found, join, leave; weekly guild goals) come in a later phase. For now, party up with /ftbteams.")); }
         }
     }
 
     /** Banner stations: click pulls once, sneak-click shows the odds with [Pull x1] [Pull x10]. */
     private static void banner(ServerPlayer p, String id) {
-        if (p.isShiftKeyDown()) Banners.showOdds(p, id);
+        if (dev.nxile.menu.MenuNet.has(p)) HubMenus.banner(p, id, List.of());
+        else if (p.isShiftKeyDown()) Banners.showOdds(p, id);
         else Banners.pull(p, id, 1);
     }
 
     static void riftBoard(ServerPlayer p) {
+        if (dev.nxile.menu.MenuNet.has(p)) { HubMenus.rifts(p); return; }
         MinecraftServer server = p.getServer();
         Rifts r = Rifts.get(server);
         CompoundTag f = p.getData(NxAttachments.FLAGS);
