@@ -65,6 +65,7 @@ public final class RhythmDuels {
     public static void init(IEventBus modBus) {
         MENUS.register(modBus);
         modBus.addListener(RhythmNet::register);
+        modBus.addListener(ChessNet::register);
     }
 
     static final class Session {
@@ -106,8 +107,8 @@ public final class RhythmDuels {
 
     public static boolean inDuel(ServerPlayer p) { return SESSIONS.containsKey(p.getUUID()); }
 
-    /** In a skill fight (this duel or the Divergent's): can't be hurt, targeted, or act in the world. */
-    public static boolean shielded(ServerPlayer p) { return inDuel(p) || dev.nxile.divergent.SwipeDuels.inDuel(p); }
+    /** In a skill fight (this duel, the chess duel or the Divergent's): can't be hurt, targeted, or act in the world. */
+    public static boolean shielded(ServerPlayer p) { return inDuel(p) || ChessDuels.inDuel(p) || dev.nxile.divergent.SwipeDuels.inDuel(p); }
 
     // ------------------------------------------------------------------ value and reward
 
@@ -133,16 +134,18 @@ public final class RhythmDuels {
 
     // ------------------------------------------------------------------ starting
 
-    /** Opens the Ante window (right-click on the boss). */
     /** This player's own name for the rhythm boss (round 36: random per player). */
     public static String name(ServerPlayer p) { return dev.nxile.domain.Minigames.bossName(p.getUUID(), "rhythm"); }
 
-    public static void openAnte(ServerPlayer p) {
+    /** Opens the Ante window (right-click on the boss). */
+    public static void openAnte(ServerPlayer p) { openAnte(p, "rhythm", name(p), RhythmNet.can(p)); }
+
+    static void openAnte(ServerPlayer p, String game, String boss, boolean can) {
         if (shielded(p)) return;
         if (dev.nxile.divergent.Hunts.hunting(p)) { Chat.warn(p, "Something is hunting you."); return; }
-        if (!RhythmNet.can(p)) { Chat.warn(p, "The rhythm duel needs the Nxile client."); return; }
-        p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new AnteMenu(id, inv, new SimpleContainer(AnteMenu.STAKE), p, name(p)),
-                Component.literal(name(p) + ": the Ante")), b -> b.writeUtf(name(p), 64));
+        if (!can) { Chat.warn(p, "This duel needs the Nxile client."); return; }
+        p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new AnteMenu(id, inv, new SimpleContainer(AnteMenu.STAKE), p, boss, game),
+                Component.literal(boss + ": the Ante")), b -> b.writeUtf(boss, 64).writeUtf(game, 16));
     }
 
     /** Starts a duel with this stake (already taken out of the player's hands). songId null = a song for their level. */
@@ -167,6 +170,7 @@ public final class RhythmDuels {
             return;
         }
         data.putEscrow(p.getUUID(), stake);
+        saveNow(p);
         Session s = new Session(nextId++, p, song, map, level);
         SESSIONS.put(p.getUUID(), s);
         p.stopUsingItem();
@@ -260,55 +264,72 @@ public final class RhythmDuels {
 
     // ------------------------------------------------------------------ settling the Ante
 
-    enum Outcome { WIN, LOSE, FORFEIT, CANCEL, REJECTED }
+    enum Outcome { WIN, LOSE, DRAW, FORFEIT, CANCEL, REJECTED }
 
     static void settle(ServerPlayer p, Session s, Outcome out, RhythmRules.Score sc) {
         if (s.done) return;
         s.done = true;
         SESSIONS.remove(s.player);
-        MinecraftServer srv = p.server;
-        RhythmData data = RhythmData.get(srv);
-        List<ItemStack> stake = data.takeEscrow(s.player);
-        long value = stakeValue(stake);
         List<String> lines = new ArrayList<>();
+        if (out == Outcome.REJECTED) lines.add("The duel's hit log was rejected: " + s.rejected + ".");
         if (sc != null) lines.add(String.format("Accuracy %.2f%%  ·  %dx  ·  %d misses", sc.accuracy() * 100, sc.maxCombo, sc.misses));
+        long value = payOut(p, "rhythm", name(p), s.level, out, lines);
+        Nxile.LOG.info("[nxile-rhythm] {}: {} (song {}, level {}, stake {}{}{})", s.name, out.name().toLowerCase(), s.song.id(), s.level, value,
+                sc == null ? "" : String.format(", acc %.2f, boss %.1f/%.1f, hp %.2f, judged %d", sc.accuracy() * 100, sc.boss, sc.bossMax, sc.hp, sc.judgedCount()),
+                s.rejected == null ? "" : ", rejected: " + s.rejected);
+        RhythmNet.send(p, new RhythmNet.Result(s.id, out == Outcome.WIN, lines));
+        for (String l : lines) Chat.info(p, l);
+    }
+
+    /** Settles the Ante of any minigame boss: moves the stake, pays a win, raises the ladder, and says so in {@code lines}. Returns the stake's value. */
+    static long payOut(ServerPlayer p, String game, String boss, int level, Outcome out, List<String> lines) {
+        UUID who = p.getUUID();
+        RhythmData data = RhythmData.get(p.server, game);
+        List<ItemStack> stake = data.takeEscrow(who);
+        long value = stakeValue(stake);
         switch (out) {
             case WIN -> {
                 for (ItemStack st : stake) Ledger.stow(p, st);
-                Treasury t = Treasury.get(srv);
-                long paid = t.withdraw(Math.round(reward(value, s.level) * t.payoutFactor()));
+                Treasury t = Treasury.get(p.server);
+                long paid = t.withdraw(Math.round(reward(value, level) * t.payoutFactor()));
                 Coins.give(p, paid);
-                data.setLevel(s.player, s.level + 1);
-                lines.add(0, name(p) + " is beaten!");
-                lines.add((stake.isEmpty() ? "" : "Your stake is back. ") + "+" + Coins.format(paid) + ". Next challenge: level " + (s.level + 1) + ".");
+                data.setLevel(who, level + 1);
+                lines.add(0, boss + " is beaten!");
+                lines.add((stake.isEmpty() ? "" : "Your stake is back. ") + "+" + Coins.format(paid) + ". Next challenge: level " + (level + 1) + ".");
             }
             case LOSE -> {
-                data.addTrophies(s.player, stake);
-                lines.add(0, name(p) + " wins.");
-                if (!stake.isEmpty()) lines.add(name(p) + " keeps your stake as a trophy.");
+                data.addTrophies(who, stake);
+                lines.add(0, boss + " wins.");
+                if (!stake.isEmpty()) lines.add(boss + " keeps your stake as a trophy.");
             }
             case FORFEIT -> {
                 List<ItemStack> back = forfeitHalf(stake);
                 for (ItemStack st : back) Ledger.stow(p, st);
-                data.addTrophies(s.player, stake);   // what forfeitHalf left in stake
+                data.addTrophies(who, stake);   // what forfeitHalf left in stake
                 lines.add(0, "You forfeit.");
-                if (value > 0) lines.add("Half your stake is back; " + name(p) + " keeps the rest.");
+                if (value > 0) lines.add("Half your stake is back; " + boss + " keeps the rest.");
             }
             case REJECTED -> {
-                data.addTrophies(s.player, stake);
-                lines.add(0, "The duel's hit log was rejected: " + s.rejected + ".");
-                if (!stake.isEmpty()) lines.add(name(p) + " keeps your stake.");
+                data.addTrophies(who, stake);
+                if (!stake.isEmpty()) lines.add(boss + " keeps your stake.");
+            }
+            case DRAW -> {
+                for (ItemStack st : stake) Ledger.stow(p, st);
+                if (!stake.isEmpty()) lines.add("Your stake is back.");
             }
             case CANCEL -> {
                 for (ItemStack st : stake) Ledger.stow(p, st);
                 lines.add(0, "The duel was called off; your stake is back.");
             }
         }
-        Nxile.LOG.info("[nxile-rhythm] {}: {} (song {}, level {}, stake {}{}{})", s.name, out.name().toLowerCase(), s.song.id(), s.level, value,
-                sc == null ? "" : String.format(", acc %.2f, boss %.1f/%.1f, hp %.2f, judged %d", sc.accuracy() * 100, sc.boss, sc.bossMax, sc.hp, sc.judgedCount()),
-                s.rejected == null ? "" : ", rejected: " + s.rejected);
-        RhythmNet.send(p, new RhythmNet.Result(s.id, out == Outcome.WIN, lines));
-        for (String l : lines) Chat.info(p, l);
+        saveNow(p);
+        return value;
+    }
+
+    /** The stake moves between the player's file and the escrow file: both are written at once, so a crash can't leave it in both or in neither. */
+    static void saveNow(ServerPlayer p) {
+        p.server.getPlayerList().saveAll();
+        p.server.overworld().getDataStorage().save();
     }
 
     /** Forfeit: you get back items worth up to half the stake (most valuable first that still fits); the rest stays in {@code stake}. */
@@ -422,11 +443,13 @@ public final class RhythmDuels {
     /** A stake still in escrow with no duel running: the server stopped mid-duel. Not the player's fault: all of it back. */
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer p) || inDuel(p)) return;
-        List<ItemStack> l = RhythmData.get(p.server).takeEscrow(p.getUUID());
-        if (l.isEmpty()) return;
-        for (ItemStack s : l) Ledger.stow(p, s);
-        Chat.info(p, "Your stake from an unfinished duel with " + name(p) + " is back.");
+        if (!(e.getEntity() instanceof ServerPlayer p) || shielded(p)) return;
+        for (String game : new String[]{"rhythm", ChessDuels.GAME}) {
+            List<ItemStack> l = RhythmData.get(p.server, game).takeEscrow(p.getUUID());
+            if (l.isEmpty()) continue;
+            for (ItemStack s : l) Ledger.stow(p, s);
+            Chat.info(p, "Your stake from an unfinished duel with " + dev.nxile.domain.Minigames.bossName(p.getUUID(), game) + " is back.");
+        }
     }
 
     @SubscribeEvent

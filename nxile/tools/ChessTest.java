@@ -9,6 +9,7 @@ public class ChessTest {
         for (String m : moves.split(" ")) { int p = m.length() > 4 ? ".pnbrqk".indexOf(m.charAt(4)) : 0;
             if (!c.play(Chess.move(m.charAt(0) - 'a' + 8 * (m.charAt(1) - '1'), m.charAt(2) - 'a' + 8 * (m.charAt(3) - '1'), p))) { bad++; System.out.println("FAIL refused " + m); } }
         return c; }
+    static String san(String fen, String m) { return Chess.fen(fen).san(Chess.parse(m)); }
     static final String S = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
     public static void main(String[] a) {
@@ -28,7 +29,11 @@ public class ChessTest {
         is("illegal move refused", false, Chess.fen(S).play(Chess.move(0, 16, 0)));
         is("pinned piece refused", false, Chess.fen("4r2k/8/8/8/8/8/4N3/4K3 w - - 0 1").play(Chess.move(12, 29, 0)));
         is("promotion must name a piece", false, Chess.fen("7k/P7/8/8/8/8/8/K7 w - - 0 1").play(Chess.move(48, 56, 0)));
-        for (int l = 0; l < 12; l++) is("level " + l + " start is playable", 20, Chess.start(l).legal().length);
+        for (int l = 0; l < 12; l++) is("level " + l + " start is playable", 20, Chess.fen(Chess.startFen(l)).legal().length);
+        is("moves as players write them", "Nbd2 Rae1 R1a3 exd6 O-O e8=Q+ Qxf7#", String.join(" ", san("4k3/8/8/8/8/5N2/8/RN2K3 w - - 0 1", "b1d2"),
+            san("4k3/8/8/8/8/8/8/R4R1K w - - 0 1", "a1e1").replace("+", ""), san("4k3/8/8/R7/8/8/8/R3K3 w - - 0 1", "a1a3"), san("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "e5d6"),
+            san("4k3/8/8/8/8/8/8/4K2R w K - 0 1", "e1g1"), san("k7/4P3/8/8/8/8/8/4K3 w - - 0 1", "e7e8q"), san("3qkbnr/3p1ppp/8/7Q/2B5/8/8/4K3 w k - 0 1", "h5f7")));
+        for (String t : new String[]{"e2e9", "e2", "e7e8k", "", "e2e4 "}) is("not a move: " + t, -1, Chess.parse(t));
         Random rnd = new Random(7);
         is("mate in 1", "a1a8", Chess.text(Chess.fen("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1").think(6, rnd, 3000)));
         Chess two = Chess.fen("7k/8/5K2/8/8/8/8/R5R1 w - - 0 1");   // mate in 2 at most
@@ -36,7 +41,7 @@ public class ChessTest {
         is("mate in 2", Chess.State.WHITE_WINS, two.state());
         long worst = 0; int moves = 0; int[] end = new int[4];
         for (int g = 0; g < 200; g++) {
-            Chess c = Chess.start(g % 8); int black = g % 8, white = g % 4;
+            Chess c = Chess.fen(Chess.startFen(g % 8)); int black = g % 8, white = g % 4;
             for (int i = 0; i < 400 && c.state() == Chess.State.PLAYING; i++) {
                 long t = System.nanoTime(); int m = c.think(c.white ? white : Math.min(black, 6), rnd, 300); worst = Math.max(worst, System.nanoTime() - t);
                 if (!c.play(m)) { bad++; System.out.println("FAIL illegal engine move " + Chess.text(m)); break; } moves++; }
@@ -45,7 +50,7 @@ public class ChessTest {
         is("engine kept its 300 ms (worst " + worst / 1_000_000 + ")", true, worst < 400_000_000L);
         double[] pts = new double[2];   // same pieces for both: the deeper thinker must win clearly, or the ladder means nothing
         for (int g = 0; g < 40; g++) {
-            Chess c = Chess.start(6); boolean deepWhite = g % 2 == 0;
+            Chess c = Chess.fen(Chess.startFen(6)); boolean deepWhite = g % 2 == 0;
             for (int i = 0; i < 300 && c.state() == Chess.State.PLAYING; i++) c.play(c.think(i < 4 ? 0 : c.white == deepWhite ? 7 : 1, rnd, 1000));
             double w = c.state() == Chess.State.WHITE_WINS ? 1 : c.state() == Chess.State.BLACK_WINS ? 0 : .5; pts[0] += deepWhite ? w : 1 - w; pts[1]++; }
         is("level 7 beats level 1 (" + pts[0] + " of 40)", true, pts[0] >= 32);
