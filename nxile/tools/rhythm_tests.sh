@@ -83,7 +83,6 @@ else
   check "a loss: the sword stays with Hibiki" "Found 0\|No items were found" "$(R "clear $A minecraft:diamond_sword 0")"
   check "as a trophy ($TR0 before)" "^$((TR0 + 1))$" "$(trophies)"
 fi
-check "the cached song isn't sent again" "^0$" "$(since $LOG $L | grep -c "sending test-metronome")"
 CLA screenshot rhythm-result.png >/dev/null
 K ESC; sleep 1
 
@@ -93,6 +92,7 @@ R "nxile duel rhythm $A test-metronome" >/dev/null
 waitfor $LOG $L "song started" 60 >/dev/null; sleep 1
 R "nxile duel forge $A" >/dev/null; sleep 2
 check "a perfect log sent at once is rejected" "rejected: hit log from the future" "$(since $LOG $L)"
+check "the cached song isn't sent again" "^0$" "$(since $LOG $L | grep -c "sending test-metronome")"
 K ESC; sleep 1
 
 echo "=== review fixes (each check fails on the build before them)"

@@ -12,6 +12,8 @@ public class DebtTest {
     static int[] grid(String rows) { String[] r = rows.split(" "); int[] g = new int[15]; for (int c = 0; c < 5; c++) for (int i = 0; i < 3; i++) g[c * 3 + i] = "bemlgys".indexOf(r[i].charAt(c)); return g; }
     static String pays(String rows, Charm... c) { Debt d = new Debt(new Random(1), 0, c); StringBuilder b = new StringBuilder(); for (var l : d.lines(grid(rows))) b.append(l.symbol()).append(':').append(l.coins()).append(' '); return b.toString().trim(); }
 
+    static int n(Charm[] c) { int n = 0; for (Charm x : c) if (x != null) n++; return n; }
+    static boolean strong(Charm c) { return Arrays.asList(GOOD).indexOf(c) < 5; }
     static final Charm[] GOOD = {Charm.ECHO, Charm.TWO_FACED, Charm.GRAVE_DUST, Charm.BLUE_SHARD, Charm.SLANT, Charm.TIGHT_GRIP, Charm.SHARD_TOOTH, Charm.GRUDGE, Charm.PILLAR, Charm.LOOSE_LATCH, Charm.MOSS_GROWTH, Charm.LONG_ROAD, Charm.LAST_BREATH, Charm.FIRST_LIGHT};
     static int rank(Charm c) { return Arrays.asList(GOOD).indexOf(c); }
 
@@ -75,6 +77,18 @@ public class DebtTest {
         is("no spin now", false, d.spin(0)); is("a free charm", true, d.pick(1)); is("not the same again", false, d.pick(1)); is("a second for two tokens", true, d.pick(0)); is("two left", 2, d.tokens); is("no fourth place", false, d.pick(3)); is("on", true, d.next()); is("debt two", "1 6", d.debt + " " + d.spinsLeft); is("once", false, d.next());
         int lost = 0; for (int s = 0; s < 200; s++) { d = new Debt(new Random(s), 0); while (d.phase == Debt.Phase.SPIN) { d.coins = 0; d.spin(0); } if (d.phase == Debt.Phase.LOST) { lost++; if (d.lastPay >= d.owed || d.spin(0)) bad++; } else if (d.lastPay < Debt.owed(0, 0)) bad++; } is("a missed debt loses", true, lost > 150);
         d = new Debt(new Random(5), 0, Charm.LOOSE_LATCH, Charm.LOOSE_LATCH, null); d.spin(0); is("a charm counts once", 1, d.charmCount); is("Loose Latch", 0, d.cost(2)); is("the second costs", one, d.cost(3));
+        for (int i = 0; i < 300; i++) { Random r = new Random(i); is("what a stake gives", "0 0 1 2 2", n(Debt.deal(r)) + " " + n(Debt.deal(r, 49)) + " " + n(Debt.deal(r, 60)) + " " + n(Debt.deal(r, 60, 499)) + " " + n(Debt.deal(r, 60, 9000, 700))); is("strong only from 500", "false true", strong(Debt.deal(r, 499)[0]) + " " + strong(Debt.deal(r, 500)[0])); is("one strong at most", false, strong(Debt.deal(r, 9000, 9000)[1])); }
+        for (int i = 0; i < 2000; i++) { Random r = new Random(i); is("two paying stacks start two charms", 2, new Debt(r, 0, Debt.deal(r, 300, 300)).charmCount); }
+        int grudges = 0;
+        for (int i = 0; i < 400; i++) {   // a debt paid right after a spin that paid nothing: the next debt's first spin is doubled
+            Debt a = new Debt(new Random(i), 0, Charm.GRUDGE), b = new Debt(new Random(i), 0);
+            a.spin(0); b.spin(0);
+            if (a.lastPay != 0) continue;
+            a.coins = b.coins = 500; a.payNow(); b.payNow(); a.next(); b.next(); a.spin(0); b.spin(0);
+            if (b.lastPay > 0) grudges++;
+            is("a grudge lasts into the next debt", 2 * b.lastPay, a.lastPay);
+        }
+        is("grudges seen", true, grudges > 20);
         int jams = 0; for (int s = 0; s < 400; s++) { d = new Debt(new Random(s), 5); while (d.phase == Debt.Phase.SPIN) { int j = d.jammed(); if (j >= 0) { jams++; if (d.cost(1 << j) != -1) bad++; } d.coins = 0; d.spin(0); if (j >= 0 && d.grid[j * 3 + 1] != -1) bad++; } } is("one jam a debt from level 5", 400, jams);
         // any charms, any play: nothing overflows and the numbers hold
         long most = 0; for (int s = 0; s < 4000; s++) { Random r = new Random(s); Charm[] c = new Charm[5]; for (int i = 0; i < 5; i++) c[i] = Charm.values()[r.nextInt(14)]; d = new Debt(r, 0, c); while (d.phase == Debt.Phase.SPIN || d.phase == Debt.Phase.CHARM) { if (d.phase == Debt.Phase.CHARM) d.next(); else { d.spin(0); most = Math.max(most, d.lastPay); if (d.lastPay < 0 || d.coins < 0) bad++; } } }

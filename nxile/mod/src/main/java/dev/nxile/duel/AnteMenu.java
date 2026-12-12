@@ -49,7 +49,7 @@ public final class AnteMenu extends AbstractContainerMenu {
             int lv = RhythmData.get(owner.server, game).level(owner.getUUID());
             level = addDataSlot(DataSlot.standalone()); level.set(lv);
             java.util.function.LongSupplier v = () -> RhythmDuels.stakeValue(stakeList());
-            java.util.function.LongSupplier w = () -> RhythmDuels.reward(v.getAsLong(), lv);
+            java.util.function.LongSupplier w = () -> RhythmDuels.reward(RhythmDuels.counted(game, v.getAsLong()), lv);
             valueLo = addDataSlot(half(v, 0)); valueHi = addDataSlot(half(v, 16));
             rewardLo = addDataSlot(half(w, 0)); rewardHi = addDataSlot(half(w, 16));
         } else {
@@ -109,6 +109,12 @@ public final class AnteMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player p, int id) {
         if (owner == null || p != owner || challenged) return true;
         if (id == CHALLENGE) {
+            String why = dev.nxile.domain.Minigames.busy(owner);   // the window may have been open since before the fight
+            if (why != null) {
+                dev.nxile.Chat.warn(owner, boss + " won't play while " + why + ".");
+                owner.closeContainer();   // gives the stake back
+                return true;
+            }
             challenged = true;
             java.util.List<ItemStack> l = new java.util.ArrayList<>();
             for (int i = 0; i < STAKE; i++) l.add(stake.removeItemNoUpdate(i));
@@ -116,8 +122,11 @@ public final class AnteMenu extends AbstractContainerMenu {
             switch (game) {
                 case ChessDuels.GAME -> ChessDuels.challenge(owner, l, null);
                 case RotDuels.GAME -> RotDuels.challenge(owner, l);
+                case TwentyDuels.GAME -> TwentyDuels.challenge(owner, l);
+                case DebtDuels.GAME -> DebtDuels.challenge(owner, l);
                 default -> RhythmDuels.challenge(owner, l, null);
             }
+            dev.nxile.domain.Minigames.started(owner);
         } else if (id == LEAVE) {
             owner.closeContainer();
         }
