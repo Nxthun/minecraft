@@ -25,9 +25,9 @@ info(){ R "nxile pet info $A"; }
 # one pet's field from /nxile pet info, by entity type (first match)
 field(){ info | grep -o "\[$1 [^]]*\]" | head -1 | grep -o "$2=[^ ]*" | cut -d= -f2; }
 # rcon.py echoes each command ("> ..."): read only the answer line, or the selector's brackets get parsed
-pos(){ R "data get entity @e[tag=$1,limit=1] Pos" | grep "entity data" | grep -o '\[.*\]' | tr -d '[]d' | tr ',' ' '; }
+pos(){ R "data get entity @e[tag=$1,limit=1] Pos" | grep "entity data" | grep -o '\[[-0-9].*\]' | tr -d '[]d' | tr ',' ' '; }
 dist(){ awk -v a="$1" -v b="$2" 'BEGIN{if(a==""||b==""){print 999;exit};split(a,p," ");split(b,q," ");print int(sqrt((p[1]-q[1])^2+(p[3]-q[3])^2)+0.5)}'; }
-apos(){ R "data get entity $A Pos" | grep "entity data" | grep -o '\[.*\]' | tr -d '[]d' | tr ',' ' '; }
+apos(){ R "data get entity $A Pos" | grep "entity data" | grep -o '\[[-0-9].*\]' | tr -d '[]d' | tr ',' ' '; }
 hp(){ R "data get entity @e[tag=$1,limit=1] Health" | grep "entity data" | grep -o '[0-9.]*f' | tr -d f; }
 
 CLA wait-ready --expect-load 10 >/dev/null   # a teleport while the client still loads is undone ("moved too quickly")

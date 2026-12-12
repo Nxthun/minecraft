@@ -316,9 +316,15 @@ public final class Rifts extends SavedData {
         spawnNbt(ow, "{id:\"minecraft:interaction\"," + tags + ",width:2.2f,height:3.2f,response:1b}", x, y, z);
     }
 
+    /** A text display without an alignment logs "Display entityNot a string" each time it loads. */
+    public static void alignText(CompoundTag t) {
+        if (t.getString("id").equals("minecraft:text_display") && !t.contains("alignment")) t.putString("alignment", "center");
+    }
+
     public static Entity spawnNbt(ServerLevel lvl, String snbt, double x, double y, double z) {
         try {
             CompoundTag t = TagParser.parseTag(snbt);
+            alignText(t);
             Entity e = EntityType.loadEntityRecursive(t, lvl, ent -> {
                 ent.moveTo(x, y, z, 0, 0);
                 return ent;

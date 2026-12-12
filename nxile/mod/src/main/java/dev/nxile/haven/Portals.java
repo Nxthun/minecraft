@@ -350,7 +350,9 @@ public final class Portals extends SavedData {
 
     private static void spawnAt(ServerLevel lvl, String snbt, double x, double y, double z, float yaw) {
         try {
-            Entity e = net.minecraft.world.entity.EntityType.loadEntityRecursive(net.minecraft.nbt.TagParser.parseTag(snbt), lvl, ent -> {
+            net.minecraft.nbt.CompoundTag nbt = net.minecraft.nbt.TagParser.parseTag(snbt);
+            dev.nxile.rift.Rifts.alignText(nbt);
+            Entity e = net.minecraft.world.entity.EntityType.loadEntityRecursive(nbt, lvl, ent -> {
                 ent.moveTo(x, y, z, yaw, 0);
                 return ent;
             });

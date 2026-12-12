@@ -33,7 +33,7 @@ echo "=== second client (B) starting in the background"
 mkdir -p $T/lclient2/run $T/lclient2/shots
 rsync -a --delete --exclude saves --exclude logs --exclude crash-reports --exclude screenshots $T/lclient/game/ $T/lclient2/game/
 ln -sfn $T/lclient/cache $T/lclient2/cache
-CLB launch --name $B --server 127.0.0.1:25941 --xmx 6G >/dev/null && BUP=1 || echo "FAIL B launch"
+CLB launch --name $B --server 127.0.0.1:25941 --xmx 4G >/dev/null && BUP=1 || echo "FAIL B launch"
 for i in $(seq 1 120); do R "list" | grep -q $B && break; sleep 5; done
 check "B is online" "$B" "$(R list)"
 LVB=$(level $B); WASOPB=$(R "op $B" | grep -c "already")

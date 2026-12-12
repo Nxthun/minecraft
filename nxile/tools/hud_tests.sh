@@ -24,7 +24,7 @@ say(){ calm; CLA key t >/dev/null; sleep 0.7; CLA key "text:$1" >/dev/null; slee
 h(){ awk "BEGIN{print $1+0.5}"; }
 # Nxile HUD check (Phase 15): the System window at the left edge stays hidden until an event, then shows the right card
 # for real kills (XP), a level-up, a rift alert and the pinned rift tracker, and goes away after leaving the rift.
-# "shown" = the window's stone edge (#4F5B6E) runs down column x 16 (GUI x 5 at scale 3) below the minimap.
+# "shown" = the window's stone edge (#4F5B6E) runs down column x 16 (GUI x 5 at scale 3) below the round minimap (y 345-505).
 # Run on altair after `NAME=NxileTestA bash ingame_check.sh up`. Screenshots: lclient/shots/hud-*.png
 X=-420; Z=380; Y=120; O="execute in minecraft:overworld run"
 DIFF0=$(R "difficulty" | sed -n 's/.*difficulty is \([A-Za-z]*\).*/\1/p' | tr A-Z a-z)
@@ -39,20 +39,20 @@ trap restore EXIT
 shot(){ CLA screenshot hud-$1.png >/dev/null; python3 -c "
 from PIL import Image
 im=Image.open('$T/lclient/shots/hud-$1.png').convert('RGB')
-print(sum(1 for y in range(240,400) if sum(abs(a-b) for a,b in zip(im.getpixel((16,y)),(79,91,110)))<30))"; }
+print(sum(1 for y in range(345,505) if sum(abs(a-b) for a,b in zip(im.getpixel((16,y)),(79,91,110)))<30))"; }
 # card <name>: "H G Y A R" = edge px (window height x3), then pixels in the window of GOOD green, STAR yellow,
 # ASTRAL cyan and BAD red: the colours that tell the cards apart
 card(){ CLA screenshot hud-$1.png >/dev/null; python3 -c "
 from PIL import Image
 im=Image.open('$T/lclient/shots/hud-$1.png').convert('RGB')
 near=lambda p,c: sum(abs(a-b) for a,b in zip(p,c))<40
-h=sum(1 for y in range(240,400) if near(im.getpixel((16,y)),(79,91,110)))
-px=[im.getpixel((x,y)) for x in range(18,330) for y in range(250,400)]
+h=sum(1 for y in range(345,505) if near(im.getpixel((16,y)),(79,91,110)))
+px=[im.getpixel((x,y)) for x in range(18,330) for y in range(355,505)]
 print(h, *[sum(1 for p in px if near(p,c)) for c in [(126,230,140),(255,200,87),(127,211,255),(255,110,110)]])"; }
 is(){ local name=$1 want=$2 got; got=$(card $name); local H G Y Ac Rd; read H G Y Ac Rd <<< "$got"
   if eval "$want"; then echo "PASS $name: $3 (h=$H g=$G y=$Y a=$Ac r=$Rd)"; else echo "FAIL $name: $3 (h=$H g=$G y=$Y a=$Ac r=$Rd)"; FAILS=$((FAILS+1)); fi; }
-shown(){ local n; n=$(shot $1); if [ "$n" -ge 20 ]; then echo "PASS $1: window shown ($n edge px)"; else echo "FAIL $1: window not shown ($n edge px)"; FAILS=$((FAILS+1)); fi; }
-hidden(){ local n; n=$(shot $1); if [ "$n" -lt 20 ]; then echo "PASS $1: window hidden ($n edge px)"; else echo "FAIL $1: window shown when it should be hidden ($n edge px)"; FAILS=$((FAILS+1)); fi; }
+shown(){ local n; n=$(shot $1); if [ "$n" -ge 30 ]; then echo "PASS $1: window shown ($n edge px)"; else echo "FAIL $1: window not shown ($n edge px)"; FAILS=$((FAILS+1)); fi; }
+hidden(){ local n; n=$(shot $1); if [ "$n" -lt 30 ]; then echo "PASS $1: window hidden ($n edge px)"; else echo "FAIL $1: window shown when it should be hidden ($n edge px)"; FAILS=$((FAILS+1)); fi; }
 R "$O forceload add $X $Z" "nxile level $A 12" >/dev/null; sleep 2
 R "$O fill $((X-8)) $((Y-1)) $((Z-8)) $((X+8)) $((Y-1)) $((Z+8)) minecraft:stone_bricks" "$O fill $((X-8)) $Y $((Z-8)) $((X+8)) $((Y+5)) $((Z+8)) minecraft:air" >/dev/null
 R "gamemode survival $A" "clear $A" "time set 6000" "difficulty normal" "nxile rift closeall" "gamerule doMobSpawning false" \
@@ -85,14 +85,14 @@ for try in 1 2 3; do   # a slow client can take several seconds to carry the cli
   for w in 1 2 3 4 5 6 7 8; do sleep 1; inrift && break; done; inrift && break; done
 check "entered the rift" "nxile:rifts" "$(DIM $A)"
 if inrift; then
-is rift-ready '[ $H -ge 60 ] && [ $Rd -lt 400 ]' "get-ready tracker while the party gathers (no bar yet)"
-sleep 9; is rift-wave '[ $Rd -gt 400 ] && [ $H -ge 138 ]' "rift tracker (red mobs-left bar)"
+is rift-ready '[ $H -ge 60 ] && [ $Rd -lt 800 ]' "get-ready tracker while the party gathers (no bar yet)"
+sleep 9; is rift-wave '[ $Rd -gt 800 ] && [ $H -ge 138 ]' "rift tracker (red mobs-left bar)"
 # the first wave dies: the tracker moves to wave 2 (only mobs, never the room's display or interaction entities)
-R "execute as $A at $A run kill @e[type=!minecraft:player,type=!minecraft:item_display,type=!minecraft:text_display,type=!minecraft:block_display,type=!minecraft:interaction,type=!minecraft:item,distance=..40]" >/dev/null; sleep 4; is rift-next '[ $Rd -gt 400 ]' "rift tracker after the first wave"
+R "execute as $A at $A run kill @e[type=!minecraft:player,type=!minecraft:item_display,type=!minecraft:text_display,type=!minecraft:block_display,type=!minecraft:interaction,type=!minecraft:item,distance=..40]" >/dev/null; sleep 4; is rift-next '[ $Rd -gt 800 ]' "rift tracker after the first wave"
 check "wave 2 spawned" "wave 2:" "$(grep -a 'nxile-rift\] rift .* wave' $LOG | tail -1)"
 WL=$(python3 -c "
 from PIL import Image, ImageChops
-a,b=[Image.open('$T/lclient/shots/hud-'+n+'.png').convert('RGB').crop((15,285,200,312)) for n in ('rift-wave','rift-next')]
+a,b=[Image.open('$T/lclient/shots/hud-'+n+'.png').convert('RGB').crop((15,392,200,419)) for n in ('rift-wave','rift-next')]
 print('changed' if ImageChops.difference(a,b).getbbox() else 'same')")
 check "tracker wave line changed" "changed" "$WL"
 else echo "FAIL rift tracker checks skipped: not inside a rift"; FAILS=$((FAILS+3)); fi

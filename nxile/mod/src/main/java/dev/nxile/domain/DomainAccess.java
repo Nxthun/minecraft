@@ -59,8 +59,7 @@ import java.util.concurrent.CompletableFuture;
  * <li>guests: timed invites and a trusted list, each with a level (visit only / build / containers); losing access
  *     inside sends the guest to the Nexus.</li>
  * </ul>
- * Everything here is off until an op runs {@code /nxile domain enable} (P3 still has to move Rifts, hunts and the rest
- * out of the overworld); ops in creative or spectator are never moved or stopped.
+ * On in every new world; {@code /nxile domain disable} switches it off. Ops in creative or spectator are never moved or stopped.
  */
 @EventBusSubscriber(modid = Nxile.MODID)
 public final class DomainAccess {
@@ -236,7 +235,8 @@ public final class DomainAccess {
     public static boolean goHome(ServerPlayer p) {
         Domains.Entry e = ensure(p);
         if (e == null) {
-            if (Domains.enabled(p.getServer()) && !Questionnaire.done(p.getServer(), p.getUUID()))
+            if (!Domains.enabled(p.getServer())) Chat.warn(p, "Domains are not open yet.");
+            else if (!Questionnaire.done(p.getServer(), p.getUUID()))
                 Chat.warn(p, "Answer the questions in chat first: ", Chat.dim("your Domain is made from them."));
             else Chat.warn(p, "Your Domain is still being made. ", Chat.dim("Try again in a moment."));
             return false;
@@ -248,7 +248,11 @@ public final class DomainAccess {
     static void evict(ServerPlayer p, String why) {
         Chat.warn(p, why);
         if (Haven.get(p.getServer()).built()) Haven.sendToHaven(p);
-        else goHome(p);
+        else if (!goHome(p)) {   // no Domain of their own to go to: the overworld spawn, never left standing inside
+            ServerLevel ow = p.getServer().overworld();
+            Vec3 at = Vec3.atBottomCenterOf(ow.getSharedSpawnPos());
+            p.teleportTo(ow, at.x, at.y, at.z, p.getYRot(), 0f);
+        }
     }
 
     /** Someone standing in minecraft:overworld: same x/y/z in their own Domain when inside its border, else its spawn. */

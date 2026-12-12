@@ -46,7 +46,7 @@ m0=$(mails); echo "INFO mail before: $m0"
 mkdir -p $T/lclient2/run $T/lclient2/shots
 rsync -a --delete --exclude saves --exclude logs --exclude crash-reports --exclude screenshots $T/lclient/game/ $T/lclient2/game/
 ln -sfn $T/lclient/cache $T/lclient2/cache
-CLB launch --name $B --server 127.0.0.1:25941 --xmx 6G >/dev/null || echo "FAIL B launch"
+CLB launch --name $B --server 127.0.0.1:25941 --xmx 4G >/dev/null || echo "FAIL B launch"
 CLB wait-joined >/dev/null 2>&1; CLB wait-ready >/dev/null 2>&1
 R "nxile phone send $B $A hello from B" >/dev/null; sleep 1
 check "a message is stored" "message $B -> $A" "$(tail -50 $LOG)"

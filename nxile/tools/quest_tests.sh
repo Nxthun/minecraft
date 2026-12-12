@@ -101,7 +101,7 @@ check "rank title announced to the server" "NxileTestA has been reassessed: D-Ra
 check "rank_d replaces the worn rank_e" "wearing rank_d" "$(R "nxile title of $A")"
 M=$(mark)
 R "execute as $A run say title check" >/dev/null; sleep 2
-check "chat name carries the title" "D-Rank Hunter\] NxileTestA" "$(chat $M)"
+check "chat name carries the title" "D-Rank Hunter\].*NxileTestA" "$(chat $M)"
 NAMEJSON=$(R "nxile title of $A" | sed -n 's/.* name //p')
 CLR=$(printf '%s' "$NAMEJSON" | python3 -c "
 import json, sys

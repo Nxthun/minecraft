@@ -53,7 +53,7 @@ echo "=== second client (B) starting in the background"
 mkdir -p $T/lclient2/run $T/lclient2/shots
 rsync -a --delete --exclude saves --exclude logs --exclude crash-reports --exclude screenshots $T/lclient/game/ $T/lclient2/game/
 ln -sfn $T/lclient/cache $T/lclient2/cache
-CLB launch --name $B --server 127.0.0.1:25941 --xmx 6G >/dev/null || echo "FAIL B launch"
+CLB launch --name $B --server 127.0.0.1:25941 --xmx 4G >/dev/null || echo "FAIL B launch"
 
 # test floor far from spawn, rifts and the plaza
 X=420; Z=-380; Y=$(R "execute in minecraft:overworld run forceload add $X $Z" >/dev/null; sleep 2; echo 120)
@@ -74,7 +74,7 @@ clearfront(){ R "execute in minecraft:overworld run fill $((X-3)) $Y $((Z-4)) $(
   R "execute in minecraft:overworld run fill $((X-3)) $Y $((Z-4)) $((X+3)) $((Y+4)) $((Z-1)) minecraft:air" "kill @e[type=minecraft:item]" >/dev/null; sleep 2; }
 hub(){ R "execute as $A run hub" >/dev/null; CLA wait-ready --expect-load 15 --settle 2 >/dev/null; }
 R "gamemode survival $A" "kill @e[type=minecraft:item]" "deop $A" "effect clear $A" "effect give $A minecraft:instant_health 1 10" "effect give $A minecraft:saturation 1 10" >/dev/null   # ops skip cooldowns: A plays as a normal player here
-POS(){ R "data get entity $A Pos" | grep -o '\[.*\]'; }
+POS(){ R "data get entity $A Pos" | grep -o '\[[-0-9].*\]'; }
 here
 
 p0=$(topsd); CLA key ESC >/dev/null; sleep 2.5; p1=$(topsd); CLA key ESC >/dev/null; sleep 1.5; p2=$(topsd)
@@ -143,7 +143,7 @@ R "nxile pay $A 100" >/dev/null; w0=$(W $A); t0=$(TR)
 m=$(mark); say "/warp w1" 3
 eq "warp costs 16 Shards" $((w0-16)) "$(W $A)"
 eq "warp cost goes to the treasury" $((t0+16)) "$(TR)"
-P=$(R "data get entity $A Pos" | grep -o '\[.*\]'); echo "INFO after /warp w1: $P"
+P=$(R "data get entity $A Pos" | grep -o '\[[-0-9].*\]'); echo "INFO after /warp w1: $P"
 check "warped back to the w1 spot" "^\[4[12][0-9]\." "$P"
 m=$(mark); say "/warp w2" 2
 check "second warp within 60 s refused" "recharge" "$(chat $m)"

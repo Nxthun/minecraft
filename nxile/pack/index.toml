@@ -14,7 +14,7 @@ hash = "e1f0d14d23f4c59babf75e37650ed7e10fa998934222ad279dba9bfd4d001fd8"
 
 [[files]]
 file = "config/defaultoptions/options.txt"
-hash = "693a4758f8a6450adb0a2ff08d33aa1e368fb69e2bbb631e1409456418ebba4d"
+hash = "501fad3424f410cd6e58b569f5247113e7fa6e1448805bd2efd95d13f6fc7ef6"
 
 [[files]]
 file = "config/enhancedai/server.toml"
@@ -1016,11 +1016,11 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "5032912e9dbe1e3efefa7163da12b1295b2b74fd538bebc29696dd929b0e93cc"
+hash = "61b8e367ff5b433be2b03fc3cd89db605d188a8ea43494762bac88519bd92669"
 
 [[files]]
 file = "mods/nxile_looks-0.2.0.jar"
-hash = "9e178688256909a614df4f8bc83867d35e696562d5a93cea84169d82bacc0232"
+hash = "7a086522b4e2976f5c4d12c9a831725c6882898097f4ba56ddf47af36f4e13dc"
 
 [[files]]
 file = "mods/oceans-delight.pw.toml"
