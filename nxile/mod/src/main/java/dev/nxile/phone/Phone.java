@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
 public final class Phone {
     private Phone() {}
 
-    private static final List<String> ALLOWED = List.of("hub", "nxile daily", "nxile title off");
+    private static final List<String> ALLOWED = List.of("hub", "nxile daily", "nxile title off", "domain home", "domain guests", "farm", "nxile look");
     private static final Pattern TITLE_EQUIP = Pattern.compile("nxile title equip [a-z0-9_]{1,40}");
 
     /** Requests per player in the current 2-second window, and when the last message was sent. */
@@ -102,11 +102,18 @@ public final class Phone {
         PhoneNet.push(p, PhoneNet.BANK, s);
     }
 
-    /** equipped id, then id + label pairs of every owned title. */
+    /**
+     * equipped id, then id + label pairs of every owned title, then facts for the System app as pairs with a # id:
+     * #house, #deep (best Deep Rift tier) and #raid (raids, got out, kills, deaths, kills at home).
+     */
     static void sendTitles(ServerPlayer p) {
         List<String> s = new ArrayList<>();
         s.add(Titles.equipped(p));
         for (String id : Titles.owned(p)) { s.add(id); s.add(Titles.label(id)); }
+        s.add("#house"); s.add(dev.nxile.haven.Identity.houseLine(p.getServer(), p.getUUID()));
+        s.add("#deep"); s.add(dev.nxile.rift.Deep.line(Hunter.data(p)));
+        int[] rec = dev.nxile.domain.RaidRules.record(p.getServer(), p.getUUID());
+        s.add("#raid"); s.add(java.util.Arrays.stream(rec).mapToObj(Integer::toString).collect(java.util.stream.Collectors.joining(" ")));
         PhoneNet.push(p, PhoneNet.TITLES, s);
     }
 
@@ -125,7 +132,7 @@ public final class Phone {
         for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
             java.util.Set<java.util.UUID> now = new java.util.HashSet<>(dev.nxile.rift.Parties.members(e.getServer(), p.getUUID()));
             java.util.Set<java.util.UUID> was = PARTY.put(p.getUUID(), now);
-            if (was != null && !was.equals(now)) Pins.send(p);
+            if (!now.equals(was)) Pins.send(p);   // also the first look after a join: the maps show pins before the phone is opened
         }
     }
 

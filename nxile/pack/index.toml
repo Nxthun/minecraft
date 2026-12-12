@@ -153,6 +153,22 @@ file = "config/travelerstitles-neoforge-1_21.toml"
 hash = "a1c5d2dc608258d29706f184dd4bb329e7abd152fa76d66d334b0786c5e38f8c"
 
 [[files]]
+file = "config/xaero/minimap/profiles/default.cfg"
+hash = "db75b3cbf7b3e876792bb01c0a2b35fb5a07d5de510b7d6ad90eab771abeea2e"
+
+[[files]]
+file = "config/xaero/minimap/profiles/info_display_config/default.cfg.txt"
+hash = "5ee9208f98caa4c6ebbc8c8387e1d4827178153c5031273223554cef3205b886"
+
+[[files]]
+file = "config/xaero/minimap/server_profiles/default.cfg"
+hash = "a80fae037640a9bf00f90e3b50c2edc79f7a63f6aff33f56d5682fdb1ac5218d"
+
+[[files]]
+file = "config/xaero/world-map/server_profiles/default.cfg"
+hash = "46648f76e1f895b9fea56a67790a0ca9506db63ce3bea97a9c6be244461a2ff2"
+
+[[files]]
 file = "config/yigd.json"
 hash = "2e77978f3ca3fe2fc573a1a682b4e4e93200abbf08bacf71638b4a104f78831e"
 
@@ -594,8 +610,8 @@ hash = "133a8fa53146424351e19d604b1d47a100797a3361b8cb3c2ee8971ee84f63b4"
 metafile = true
 
 [[files]]
-file = "mods/falling-leaves.pw.toml"
-hash = "2639b92c44a573ac982a9b7bbf719b08ec85a42c5cf800128a058656e78c8d0e"
+file = "mods/fallingleavesforge.pw.toml"
+hash = "5db5e7bdaa8455f290c567e88f918887ec86167565dd6822be8089405e4a8ecd"
 metafile = true
 
 [[files]]
@@ -1000,7 +1016,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "e13005b6f9fbe8ca41ca8d66b963d976eeaeb4b00ba7599a65253748681e44de"
+hash = "e8e68eec60677be214f712a001db6fa4e7cfdf6bbad4dc4d23dff629a967f044"
 
 [[files]]
 file = "mods/nxile_looks-0.2.0.jar"

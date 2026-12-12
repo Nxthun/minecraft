@@ -213,7 +213,7 @@ phonon | Phonon
 sound-physics-remastered | Sound Physics Remastered
 ambientsounds | AmbientSounds
 particle-rain | Particle Rain
-falling-leaves | Falling Leaves
+fallingleavesforge | Falling Leaves (leaves drift down under trees; "falling-leaves" is another mod that draws leaves over menus)
 
 ## Rendering and performance
 sodium | Sodium

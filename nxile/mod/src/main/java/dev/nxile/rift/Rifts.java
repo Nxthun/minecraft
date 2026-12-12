@@ -128,8 +128,15 @@ public final class Rifts extends SavedData {
         ResourceKey<Level> doorDim;
         BlockPos doorPos;
         public boolean isPublic() { return pub; }
+        /** Rolled by the rank or added by the tier; never twice. */
+        boolean has(RiftRanks.Modifier m) {
+            return mods.contains(m) || deep >= (switch (m) { case ELITE -> Deep.HARDENED; case SWARMING -> Deep.SWARMING; case FRENZIED -> Deep.FRENZIED; default -> 99; });
+        }
+        long limit() { return deep >= Deep.SHORT ? Deep.SHORT_LIMIT : TIME_LIMIT; }
         public BlockPos chestPos() { return origin.offset(0, 1, 0); }
         List<RiftRanks.Modifier> mods = new ArrayList<>();
+        boolean over;        // One Breath: the run ended with a death
+        int deep;            // Deep Rift tier 1-10, 0 = a normal Rift
         boolean red;         // death costs everything carried; rewards doubled
         String bossId;       // red: the hoard key (configured boss entity id, or crypt_warden)
         final Map<UUID, Long> graves = new java.util.HashMap<>();   // red: player -> death time of the grave spawned here
@@ -360,7 +367,10 @@ public final class Rifts extends SavedData {
 
     // ------------------------------------------------------------------ entering and leaving
 
-    public void enter(ServerPlayer p, Rift r) {
+    public void enter(ServerPlayer p, Rift r) { enter(p, r, 0); }
+
+    /** deep: the tier to open the Rift at (0 = normal); joining a running one ignores it. */
+    void enter(ServerPlayer p, Rift r, int deep) {
         MinecraftServer server = p.getServer();
         ServerLevel lvl = server.getLevel(DIM);
         if (lvl == null) {
@@ -427,11 +437,12 @@ public final class Rifts extends SavedData {
             in.doorDim = r.dim;
             in.doorPos = r.pos;
             in.bossId = bossId(in.rankIdx);
+            in.deep = in.red || in.pub ? 0 : deep;
             forceRoom(lvl, in.origin, true);   // keeps mobs of a wiped party loaded until the cleanup removes them
             RiftRoom.build(lvl, in.origin);
             INSTANCES.put(in.slot, in);
             r.instance = in.slot;
-            Nxile.LOG.info("[nxile-rift] instance {} for rift #{} at {}{}", in.slot, r.id, in.origin.toShortString(), in.red ? " (red)" : in.pub ? " (public)" : "");
+            Nxile.LOG.info("[nxile-rift] instance {} for rift #{} at {}{}", in.slot, r.id, in.origin.toShortString(), in.red ? " (red)" : in.pub ? " (public)" : in.deep > 0 ? " (deep " + in.deep + ")" : "");
         }
         CompoundTag ret = new CompoundTag();
         ret.putString("dim", p.level().dimension().location().toString());
@@ -447,7 +458,8 @@ public final class Rifts extends SavedData {
         p.teleportTo(lvl, s.getX() + 0.5, s.getY(), s.getZ() + 0.5, 180f, 0f);
         dev.nxile.Chat.send(p, dev.nxile.Chat.Ch.RIFT, dev.nxile.Chat.hi(dev.nxile.Chat.Ch.RIFT, RiftRoom.THEME + " · " + in.rank + "-Rank"),
                 "  Clear " + in.waves + " waves and the warden", dev.nxile.Chat.dim(in.pub ? "  ·  15 min · public Rift: PvP on, a death drops your items, the warden's killer takes the chest"
-                        : "  ·  15 min · no building, no PvP"));
+                        : "  ·  " + in.limit() / 1200 + " min · no building, no PvP"));
+        if (in.deep > 0) Deep.tell(p, in.deep);
         for (RiftRanks.Modifier m : in.mods)
             dev.nxile.Chat.send(p, dev.nxile.Chat.Ch.RIFT, dev.nxile.Chat.col(0xFF8078, m.title), " " + m.text, dev.nxile.Chat.dim("  +25% rewards"));
         if (in.red) {
@@ -526,6 +538,7 @@ public final class Rifts extends SavedData {
 
     /** Why a newcomer can't join this running instance (null = they can). Public: 30 s after the first entrant; else wave 2. */
     public static String joinRefusal(Instance in, boolean bypass, long nowMs) {
+        if (in.over) return "A hunter fell here. One Breath: this run is over.";
         if (bypass) return null;
         if (in.pub) return nowMs - in.firstEntryMs > PUBLIC_WINDOW_MS
                 ? "This public Rift sealed 30 seconds after the first hunter went in." : null;
@@ -558,6 +571,11 @@ public final class Rifts extends SavedData {
             if (door.addFreshEntity(out)) { it.discard(); n++; }
         }
         Nxile.LOG.info("[nxile-rift] instance {}: carried {} dropped stack(s) out to {} {}", in.slot, n, in.doorDim.location(), in.doorPos.toShortString());
+    }
+
+    public static Instance instanceOfMob(UUID mob) {
+        for (Instance in : INSTANCES.values()) if (in.mobs.contains(mob)) return in;
+        return null;
     }
 
     static Instance instanceOfBoss(UUID boss) {
@@ -698,9 +716,10 @@ public final class Rifts extends SavedData {
                 in.players.remove(u);
             } else if (!RiftRoom.bounds(in.origin).contains(p.position())) leave(p, null);
         }
+        if (in.over) return in.players.isEmpty();
         if (in.players.isEmpty()) return now - in.started > 20 * 5;   // grace period for the first teleport
         if (in.partyAtStart == 0) in.partyAtStart = in.players.size();
-        if (in.wave <= in.waves + 1 && now - in.started > TIME_LIMIT) {
+        if (in.wave <= in.waves + 1 && now - in.started > in.limit()) {
             for (UUID u : List.copyOf(in.players)) {
                 ServerPlayer p = server.getPlayerList().getPlayer(u);
                 if (p != null) leave(p, "Time ran out. The rift threw you out.");
@@ -711,6 +730,7 @@ public final class Rifts extends SavedData {
             Entity e = lvl.getEntity(u);
             return e == null || !e.isAlive();
         });
+        Deep.tick(lvl, in, now);
         if (in.wave == 0) {
             if (now - in.started < 20 * 6) {   // a few seconds for the party to gather; the HUD says "get ready"
                 if (in.sentWave != 0 || now % 20 == 0) hud(server, in, now);
@@ -736,10 +756,10 @@ public final class Rifts extends SavedData {
         if (in.wave != in.sentWave) { in.waveSize = in.mobs.size(); in.sentWave = in.wave; }
         RiftContent.Rank rc = RiftContent.rank(in.rankIdx);
         String boss = in.bossName != null ? in.bossName : rc != null && rc.bossName() != null ? rc.bossName() : "Crypt Warden";
-        long left = in.wave > in.waves + 1 ? 0 : TIME_LIMIT - (now - in.started);
+        long left = in.wave > in.waves + 1 ? 0 : in.limit() - (now - in.started);
         for (UUID u : in.players) {
             ServerPlayer p = server.getPlayerList().getPlayer(u);
-            if (p != null) dev.nxile.HudNet.riftState(p, in.rank, in.wave, in.waves, in.mobs.size(), Math.max(in.waveSize, in.mobs.size()), left, boss);
+            if (p != null) dev.nxile.HudNet.riftState(p, in.deep > 0 ? in.rank + " " + in.deep : in.rank, in.wave, in.waves, in.mobs.size(), Math.max(in.waveSize, in.mobs.size()), left, boss);
         }
     }
 
@@ -748,7 +768,7 @@ public final class Rifts extends SavedData {
         int party = Math.max(1, in.partyAtStart);
         if (in.wave <= in.waves) {
             int n = 3 + 2 * in.wave + 2 * (party - 1);
-            if (in.mods.contains(RiftRanks.Modifier.SWARMING)) n = n * 3 / 2;
+            if (in.has(RiftRanks.Modifier.SWARMING)) n = n * 3 / 2;
             Map<String, Integer> kinds = new java.util.TreeMap<>();
             for (int i = 0; i < n; i++) {
                 RiftContent.Pick pk = RiftContent.mob(in.rankIdx, lvl.getRandom());
@@ -769,6 +789,7 @@ public final class Rifts extends SavedData {
             in.bossName = name;
             EntityType<?> bt = custom ? rc.boss().type() : EntityType.WITHER_SKELETON;
             if (!custom) spawnMob(lvl, in, bt, true, 0, name);
+            if (in.deep >= Deep.TWIN) spawnMob(lvl, in, bt, true, custom ? rc.boss().health() : 0, name);
             for (int i = 0; i < party; i++) {
                 RiftContent.Pick pk = RiftContent.mob(in.rankIdx, lvl.getRandom());
                 if (pk == null || !spawnMob(lvl, in, pk.type(), false, pk.health(), null))
@@ -826,10 +847,10 @@ public final class Rifts extends SavedData {
         m.setPersistenceRequired();
         if (in.pub) m.setCanPickUpLoot(false);   // a zombie must not walk off with a fallen hunter's sword
         m.addTag(MOB_TAG);
-        double hp = (health > 0 ? health : RiftRanks.HEALTH[in.rankIdx]) * (in.mods.contains(RiftRanks.Modifier.ELITE) ? 1.5 : 1.0);
+        double hp = (health > 0 ? health : RiftRanks.HEALTH[in.rankIdx]) * (in.has(RiftRanks.Modifier.ELITE) ? 1.5 : 1.0);
         scale(m, Attributes.MAX_HEALTH, "rank_health", hp - 1);
-        scale(m, Attributes.ATTACK_DAMAGE, "rank_damage", RiftRanks.DAMAGE[in.rankIdx] - 1);
-        if (in.mods.contains(RiftRanks.Modifier.FRENZIED)) scale(m, Attributes.MOVEMENT_SPEED, "frenzied", 0.3);
+        scale(m, Attributes.ATTACK_DAMAGE, "rank_damage", RiftRanks.DAMAGE[in.rankIdx] * Deep.damage(in.deep) - 1);
+        if (in.has(RiftRanks.Modifier.FRENZIED)) scale(m, Attributes.MOVEMENT_SPEED, "frenzied", 0.3);
         if (in.mods.contains(RiftRanks.Modifier.ARMORED) && m.getAttribute(Attributes.ARMOR) != null)
             m.getAttribute(Attributes.ARMOR).addPermanentModifier(new AttributeModifier(
                     ResourceLocation.fromNamespaceAndPath(Nxile.MODID, "armored"), 8, AttributeModifier.Operation.ADD_VALUE));
@@ -866,9 +887,9 @@ public final class Rifts extends SavedData {
     private void reward(ServerLevel lvl, Instance in) {
         MinecraftServer server = lvl.getServer();
         Treasury t = Treasury.get(server);
-        int mult = in.red ? 2 : 1;   // red rifts pay double: XP, coins and tokens
-        int xp = RiftRanks.xp(in.rankIdx, in.mods.size()) * mult;
-        long spurs = RiftRanks.spurs(in.rankIdx, in.mods.size()) * mult;
+        double mult = (in.red ? 2 : 1) * Deep.pay(in.deep);   // red rifts pay double: XP, coins and tokens
+        int xp = (int) Math.round(RiftRanks.xp(in.rankIdx, in.mods.size()) * mult);
+        long spurs = Math.round(RiftRanks.spurs(in.rankIdx, in.mods.size()) * mult);
         for (UUID u : in.players) {
             ServerPlayer p = server.getPlayerList().getPlayer(u);
             if (p == null) continue;
@@ -879,7 +900,8 @@ public final class Rifts extends SavedData {
             int got = Hunter.add(p, (int) Math.round(xp * factor), Hunter.Source.ADMIN, gap > 0 ? "Rift clear (catch-up)" : "Rift clear");
             long paid = t.withdraw(Math.round(spurs * t.payoutFactor()));
             Coins.give(p, paid);
-            int tok = RiftRanks.tokens(in.rankIdx, in.mods.size()) * mult;
+            double tk = RiftRanks.tokens(in.rankIdx, in.mods.size()) * mult;   // the part under one token is a chance, so +10% counts on small payouts
+            int tok = (int) tk + (lvl.getRandom().nextDouble() < tk - (int) tk - 1e-9 ? 1 : 0);
             HunterData hd = Hunter.data(p);
             hd.tokens += tok;
             p.setData(NxAttachments.HUNTER, hd);
@@ -893,6 +915,7 @@ public final class Rifts extends SavedData {
                             : "   ·  loot the chest, 2 min")));
             p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.6f, 1f);
             dev.nxile.Progress.grant(p, "rift/clear_" + Hunter.rank(in.rankIdx * 10).toLowerCase());   // questbook hook
+            if (in.deep > 0) Deep.cleared(p, in.rankIdx, in.deep);
             if (in.red && in.bossId != null) RedHoards.get(server).giveBack(p, in.bossId);   // the boss gives back all it won from p
         }
         BlockPos c = in.origin.offset(0, 1, 0);
@@ -903,10 +926,11 @@ public final class Rifts extends SavedData {
             var table = rc != null && rc.loot() != null ? rc.loot() : BuiltInLootTables.SIMPLE_DUNGEON;
             chest.setLootTable(table, lvl.getRandom().nextLong());
             Nxile.LOG.info("[nxile-rift] instance {} chest loot {}", in.slot, table.location());
+            Deep.chest(lvl, in, table);
         }
         title(lvl, in, "Rift Cleared", ChatFormatting.GOLD);
         Nxile.LOG.info("[nxile-rift] instance {} cleared by {} player(s){}", in.slot, in.players.size(),
-                in.pub ? "; chest for " + (in.bossKiller != null ? in.bossKillerName : "anyone (no player killed the warden)") : "");
+                in.deep > 0 ? "; deep " + in.deep + ", " + xp + " xp, " + spurs + " spurs" : in.pub ? "; chest for " + (in.bossKiller != null ? in.bossKillerName : "anyone (no player killed the warden)") : "");
     }
 
     private static void title(ServerLevel lvl, Instance in, String text, ChatFormatting color) {

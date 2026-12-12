@@ -28,6 +28,8 @@ public final class PhoneState {
     public static boolean claimed;
     public static String equipped = "";
     public static List<TitleRow> titles = List.of();
+    /** house, deep, raid: see Phone.sendTitles. */
+    public static final java.util.Map<String, String> facts = new java.util.HashMap<>();
     public static List<LedgerRow> ledger = List.of();
     public static List<Thread> threads = List.of();
     public static String threadWith = "";
@@ -55,7 +57,10 @@ public final class PhoneState {
                 case PhoneNet.TITLES -> {
                     equipped = s.get(0);
                     List<TitleRow> t = new ArrayList<>();
-                    for (int i = 1; i + 1 < s.size(); i += 2) t.add(new TitleRow(s.get(i), s.get(i + 1)));
+                    for (int i = 1; i + 1 < s.size(); i += 2) {
+                        if (s.get(i).startsWith("#")) facts.put(s.get(i).substring(1), s.get(i + 1));
+                        else t.add(new TitleRow(s.get(i), s.get(i + 1)));
+                    }
                     titles = t;
                 }
                 case PhoneNet.PINS -> {
@@ -109,7 +114,7 @@ public final class PhoneState {
     }
 
     public static void reset() {
-        balance = -1; streak = 0; claimed = false; equipped = ""; titles = List.of(); ledger = List.of(); threads = List.of();
+        balance = -1; streak = 0; claimed = false; equipped = ""; titles = List.of(); facts.clear(); ledger = List.of(); threads = List.of();
         threadWith = ""; threadId = null; msgs = List.of(); notes.clear(); banners.clear(); unseen = 0; viewingThread = false;
     }
 }

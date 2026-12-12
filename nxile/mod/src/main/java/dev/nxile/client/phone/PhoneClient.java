@@ -83,8 +83,10 @@ public final class PhoneClient {
         if (mc.screen != null) return;   // the phone is still on screen
         if (++photoStep < 4) return;
         photoStep = 0;
-        Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), msg -> mc.execute(() ->
-                PhoneState.note(new PhoneState.Note(3, 0xFF8FD0, "Photo saved", "In your screenshots folder", System.currentTimeMillis()))));
+        String name = Photos.newName();
+        Photos.taken(name);
+        Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), msg -> mc.execute(() ->
+                PhoneState.note(new PhoneState.Note(3, 0xFF8FD0, "Photo saved", "Phone > Camera > Photos", System.currentTimeMillis()))));
         mc.options.hideGui = photoHidGui;
     }
 
