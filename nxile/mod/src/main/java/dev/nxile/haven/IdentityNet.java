@@ -78,6 +78,50 @@ public final class IdentityNet {
     }
 
     /**
+     * Houses of hunters who are offline (P1: the phone's Messages shows their colour and crest). Adds to what the client
+     * knows; sent when the phone asks for its list, each house once per session unless it changed, 40 a packet.
+     */
+    public record Known(List<Entry> houses) implements CustomPacketPayload {
+        public static final Type<Known> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Nxile.MODID, "identity_known"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Known> CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.houses.size());
+            for (Entry e : p.houses) {
+                b.writeUUID(e.id); b.writeUtf(e.house, 64); b.writeUtf(e.tag, 16); b.writeInt(e.rgb); writeCrest(b, e.crest);
+            }
+        }, b -> {
+            int n = b.readVarInt();
+            if (n < 0 || n > 64) throw new IllegalArgumentException("known houses of " + n);
+            List<Entry> l = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) l.add(new Entry(b.readUUID(), b.readUtf(64), b.readUtf(16), b.readInt(), readCrest(b)));
+            return new Known(l);
+        });
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Server thread: player -> hunter -> the house hash last sent this session. */
+    private static final java.util.Map<java.util.UUID, java.util.Map<java.util.UUID, Integer>> SENT = new java.util.HashMap<>();
+
+    /** Sends p the houses of these hunters that it hasn't got yet (in order, 40 a packet). */
+    public static void known(ServerPlayer p, java.util.Collection<java.util.UUID> ids) {
+        if (p.connection == null || !p.connection.hasChannel(Known.TYPE)) return;
+        MinecraftServer s = p.getServer();
+        var sent = SENT.computeIfAbsent(p.getUUID(), k -> new java.util.HashMap<>());
+        List<Entry> l = new ArrayList<>();
+        for (java.util.UUID id : ids) {
+            Identity.House h = Identity.house(s, id);
+            if (h == null) continue;
+            int hash = Identity.crestHash(s, id) * 31 + h.name().hashCode();
+            Integer old = sent.put(id, hash);
+            if (old != null && old == hash) continue;
+            l.add(new Entry(id, h.name(), h.tag(), h.rgb(), h.crest()));
+            if (l.size() == 40) { PacketDistributor.sendToPlayer(p, new Known(l)); l = new ArrayList<>(); }
+        }
+        if (!l.isEmpty()) PacketDistributor.sendToPlayer(p, new Known(l));
+    }
+
+    static void forget(java.util.UUID player) { SENT.remove(player); }
+
+    /**
      * Entering a Domain: the owner's house, drawn by the client as an animated banner card (spec "Arrival animation") in
      * place of the vanilla title. house "" = the owner has no house yet; kingdom "" = no questionnaire word.
      */
@@ -95,6 +139,7 @@ public final class IdentityNet {
         r.playToClient(Open.TYPE, Open.CODEC, (p, ctx) -> ctx.enqueueWork(() -> IdentityScreen.open(p)));
         r.playToClient(Sync.TYPE, Sync.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientHouses.sync(p)));
         r.playToClient(Arrival.TYPE, Arrival.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientHouses.arrival(p)));
+        r.playToClient(Known.TYPE, Known.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientHouses.known(p)));
         r.playToServer(Submit.TYPE, Submit.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) Identity.handle(sp, p);
         }));

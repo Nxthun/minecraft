@@ -1097,6 +1097,244 @@ k1) # K1 repair kits (design L336)
     CL stop >/dev/null 2>&1
   else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
   down; log "=== k1 finished";;
+p1m) # P1 phone Messages polish + party map pins (owner Dec 11)
+  V=A; N=6; export NOFIX=1 OUTPFX=p1m-; CLOG=$D/lclient/game/logs/latest.log
+  up A 6 || exit $?
+  F=$OUT/p1m.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  gc(){ grep -a "$1" $CLOG | cut -c50-300 | tail -${2:-3} | sed 's/^/  client: /' | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  K(){ CL key "$@" --hold 0.35 >/dev/null; sleep 0.8; }
+  WC(){ for i in $(seq 1 ${2:-15}); do [ $(grep -ac "$1" $CLOG) -ge ${3:-1} ] && return 0; sleep 1; done; echo "  (no '$1' in the client log)" | tee -a $F; return 1; }
+  # open the phone app A (grid position N from System) and wait for it
+  app(){ local n0=$(grep -ac "phone\] app $1" $CLOG); K UP; for i in $(seq 1 $2); do K RIGHT; done; K ENTER; WC "phone\] app $1" 15 $((n0 + 1)); sleep 1; }
+  R "deop $P" "nxile look testset $P DOM 2 Ashford" "nxile look testset Zq9xNoAcct7 ASX 5 Testers" "nxile phone testseen 60" "nxile phone testclear $P" "nxile phone testclear Zq9xNoAcct7" >/dev/null
+  R "nxile look testset Seen007 SVN 5 Seven" | tail -1 | sed 's/^/  /' 
+  rm -f $D/lclient/game/config/nxile-pins.uploaded.txt; : > $D/lclient/game/config/nxile-pins.txt
+  for i in 10 9 8 7 6 5 4 3 2 1; do echo "Old $i|nxile:haven|$((i*3))|64|$((i*-3))" >> $D/lclient/game/config/nxile-pins.txt; done
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client-p1m.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client-p1m.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-p1m.txt 2>&1; then
+    sleep 30; R "gamemode survival $P" "op $P" >/dev/null; sleep 2   # the client lags for a while after joining
+    t "1 a message to an offline hunter waits"
+    L=$(M); R "nxile phone send $P Seen007 hello from the house" >/dev/null; sleep 2; g $L "message $P -> Seen007" 1
+    t "2 Messages list: + New message first; the thread row wears the house colour + crest"
+    app Messages 1; sleep 1; CL screenshot $OUT/p1m-list.png >/dev/null; gc "dm list" 1
+    t "3 + New message lists every hunter seen (60 fake offline + test accounts: past the old 42-row cut); Enter opens a thread"
+    K ENTER; sleep 1; CL screenshot $OUT/p1m-new.png >/dev/null
+    K ENTER; sleep 2; CL screenshot $OUT/p1m-thread-empty.png >/dev/null
+    t "4 type a message from the phone to that offline hunter"
+    L=$(M); K t; CL key "text:hi from the new list" >/dev/null; sleep 0.5; K ENTER; sleep 2; g $L "message $P -> " 2
+    CL screenshot $OUT/p1m-thread.png >/dev/null
+    K ESC; K ESC; sleep 2; CL screenshot $OUT/p1m-list2.png >/dev/null
+    t "5 map pins: 10 old local pins upload once (all 10: the rate limit used to drop one); Zq9x (offline party member) has 2"
+    R "execute in nxile:haven run nxile phone testpin Zq9xNoAcct7 Camp 10 64 10" "execute in nxile:haven run nxile phone testpin Zq9xNoAcct7 Ore 40 30 -20" | tail -2 | sed 's/^/  /' | tee -a $F
+    R "nxile rift testparty $P Zq9xNoAcct7 true" | tr '\n' ' ' | sed 's/^/  party: /' | tee -a $F; echo | tee -a $F
+    L=$(M); K ESC; K ESC; app "Map pins" 2; sleep 2; gc "uploaded\|pins \|offline houses" 4; grep -a "pins for" $SRV/logs/latest.log | tail -1 | cut -c60-200 | tee -a $F; echo "  server pins added: $(tail -n +$((L+1)) $SRV/logs/latest.log | grep -ac 'pin Old')" | tee -a $F
+    CL screenshot $OUT/p1m-pins.png >/dev/null
+    t "6 the cap: an 11th pin is refused; Del removes one of mine"
+    L=$(M); K ENTER; sleep 2; echo "  pins after an 11th: $(grep -a 'pins ' $CLOG | tail -1 | sed 's/.*pins //')" | tee -a $F
+    K DOWN; K DELETE; sleep 2; g $L "removed by" 1; gc "pins " 1
+    ls $D/lclient/game/config/ | grep -a "nxile-pins" | sed 's/^/  config: /' | tee -a $F
+    t "7 relog: pins come from the server, the removed one stays removed (no second upload)"
+    K ESC; K ESC; CL stop >/dev/null 2>&1; sleep 5; N0=$(grep -ac "uploaded" $CLOG 2>/dev/null)
+    CL launch --name $P --server 127.0.0.1:25941 --xmx 6G >> $OUT/client-p1m.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client-p1m.txt 2>&1
+    sleep 30; app "Map pins" 3; sleep 2; gc "pins " 1; echo "  uploads this session: $(grep -ac 'uploaded' $CLOG)" | tee -a $F
+    CL screenshot $OUT/p1m-pins2.png >/dev/null
+    R "nxile rift testparty $P Zq9xNoAcct7 false" "nxile look testreset $P" "nxile look testreset Zq9xNoAcct7" "deop $P" >/dev/null
+    CL stop >/dev/null 2>&1
+  else echo "client could not join" | tee -a $F; CL stop >/dev/null 2>&1; fi
+  down; log "=== p1m finished";;
+p1t) # P1 with two online clients (DomTest + DomPal): read receipt, party pins live in both directions
+  V=A; N=6; export NOFIX=1 OUTPFX=p1t-; Q=DomPal; D2=$D/lclient2
+  # LIVE=1: both clients and the server are already up from a p1t run whose script was stopped
+  if [ "${LIVE:-0}" = 1 ]; then V=A; SRV=$D/srvA; OUT=$D/out/${OUTPFX}A6; else up A 6 || exit $?; fi
+  F=$OUT/p1t.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  CB(){ NX_DISPLAY=84 NX_LCLIENT=$D2 $NICE python3 $D/lclient/client_linux.py "$@"; }
+  LA=$D/lclient/game/logs/latest.log; LB=$D2/game/logs/latest.log
+  K(){ local c=$1; shift; $c key "$@" --hold 0.3 >/dev/null; sleep 1.2; }
+  app(){ local c=$1 l=$2 n0; n0=$(grep -ac "phone\] app $3" $l); K $c UP; for i in $(seq 1 $4); do K $c RIGHT; done; K $c ENTER   # client log app steps
+    for i in $(seq 1 20); do [ $(grep -ac "phone\] app $3" $l) -gt $n0 ] && { sleep 2; return 0; }; sleep 1; done; echo "  ($3 did not open)" | tee -a $F; return 1; }
+  ok(){ if [ "$2" = "$3" ]; then echo "  PASS $1 ($3)" | tee -a $F; else echo "  FAIL $1: wanted '$2' got '$3'" | tee -a $F; fi; }
+  pins(){ grep -a 'phone\] pins ' $1 | tail -1 | sed 's/.*pins //'; }
+  if [ "${LIVE:-0}" != 1 ]; then
+  mkdir -p $D2/run $D2/shots
+  rsync -a --delete --exclude saves --exclude logs --exclude crash-reports --exclude screenshots --exclude 'config/nxile-pins*' $D/lclient/game/ $D2/game/
+  rm -f $D/lclient/game/config/nxile-pins* $D2/game/config/nxile-pins*; ln -sfn $D/lclient/cache $D2/cache
+  CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/a.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/a.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/a.txt 2>&1 \
+    && CB launch --name $Q --server 127.0.0.1:25941 --xmx 6G > $OUT/b.txt 2>&1 && CB wait-title --timeout 900 >> $OUT/b.txt 2>&1 && CB wait-joined --timeout 600 >> $OUT/b.txt 2>&1
+  else true; fi
+  if [ $? = 0 ]; then
+    [ "${LIVE:-0}" = 1 ] || sleep 45; R "nxile look testset $P DOM 2 Ashford" "nxile look testset $Q SVN 5 Seven" "nxile phone testclear $P" "nxile phone testclear $Q" "gamemode survival $P" "gamemode survival $Q" >/dev/null
+    R "execute in nxile:haven run tp $P 0.5 41 0.5" "execute in nxile:haven run tp $Q 8.5 41 8.5" "nxile rift testparty $P $Q true" | tail -1 | sed 's/^/  /' | tee -a $F; sleep 3
+    # a hunter without a house gets the house card over the game: shut it once, only where it is open
+    shut(){ for i in 1 2 3; do [ "$(grep -ao 'identity\] card \(open\|closed\)' $2 | tail -1)" = 'identity] card open' ] || return 0; K $1 ESC; sleep 1; done; }; shut CL $LA; shut CB $LB; CB screenshot $OUT/0-b.png >/dev/null; CL screenshot $OUT/0-a.png >/dev/null
+    t "1 A messages B (both online); B opens the thread; A sees Read"
+    R "nxile phone send $P $Q are you there" >/dev/null; sleep 2
+    app CL $LA Messages 1; K CL DOWN; K CL ENTER; sleep 2; CL screenshot $OUT/1-a-before.png >/dev/null
+    app CB $LB Messages 1; CB screenshot $OUT/1-b-list.png >/dev/null; K CB DOWN; K CB ENTER; sleep 3
+    CB screenshot $OUT/1-b-thread.png >/dev/null; CL screenshot $OUT/1-a-read.png >/dev/null
+    t "2 B pins a spot while A has Map pins open: A sees it at once; then the other way round"
+    K CL ESC; K CL ESC; K CL ESC; app CL $LA "Map pins" 2
+    K CB ESC; K CB ESC; K CB ESC; app CB $LB "Map pins" 2
+    K CB ENTER; sleep 3; ok "A sees B's pin" "1 (0 mine)" "$(pins $LA)"; CL screenshot $OUT/2-a-pins.png >/dev/null
+    K CL ENTER; sleep 3; ok "B sees A's pin" "2 (1 mine)" "$(pins $LB)"; CB screenshot $OUT/2-b-pins.png >/dev/null
+    t "3 A removes their own pin: gone for B; B leaves the party: A no longer sees B's pin"
+    K CL DOWN; K CL DELETE; sleep 3; ok "B after A's removal" "1 (1 mine)" "$(pins $LB)"
+    CB stop >/dev/null 2>&1; sleep 4; K CL ESC; K CL ESC; app CL $LA "Map pins" 0; sleep 2; ok "A still sees offline B's pin" "1 (0 mine)" "$(pins $LA)"
+    R "nxile rift testparty $P $Q false" >/dev/null; sleep 5; ok "A after the party ended, nothing reopened" "0 (0 mine)" "$(pins $LA)"
+    CL screenshot $OUT/3-a-pins.png >/dev/null
+    R "nxile phone testclear $P" "nxile phone testclear $Q" "nxile look testreset $P" "nxile look testreset $Q" >/dev/null
+  else echo "a client could not join" | tee -a $F; fi
+  CB stop >/dev/null 2>&1; CL stop >/dev/null 2>&1
+  down; log "=== p1t finished";;
+mm) # eyes-on minimap (owner Dec 11, design/minimap-eyes-on-v1.md): land only where the player looked, "?" structures
+  V=A; N=6; export NOFIX=1 OUTPFX=mm-; CLOG=$D/lclient/game/logs/latest.log; GM=$D/lclient/game
+  # p0/xaero = pack-src/overrides/config/xaero: the settings we ship (round map, server-forced radar and cave rules)
+  mkdir -p $GM/config/xaero $D/srvA/config/xaero; cp -r $D/p0/xaero/. $GM/config/xaero/; cp -r $D/p0/xaero/. $D/srvA/config/xaero/
+  up A 6 || exit $?
+  F=$OUT/mm.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  gc(){ grep -a "$1" $CLOG | cut -c50-260 | tail -${2:-3} | sed 's/^/  client: /' | tee -a $F; }
+  S(){ CL screenshot $OUT/$1.png >/dev/null; }
+  TP(){ R "execute in minecraft:overworld run tp $P $*" >/dev/null; }
+  rm -rf $GM/nxile-sight; find $GM/xaero -maxdepth 2 -iname '*127.0.0.1*' -prune -exec rm -rf {} + 2>/dev/null   # a map and sight from zero
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client.txt 2>&1; then
+    sleep 30; R "op $P" "gamemode creative $P" "gamerule doDaylightCycle false" "time set 6000" "weather clear" "nxile phone testclear $P" >/dev/null
+    V1=$(R "execute in minecraft:overworld run locate structure #minecraft:village" | grep -o '\[-\?[0-9]*, ~, -\?[0-9]*\]' | head -1 | tr -d '[]~, ' ); V1=$(R "execute in minecraft:overworld run locate structure #minecraft:village" | grep -o '\[-\?[0-9]*, ~, -\?[0-9]*\]' | head -1)
+    VX=$(echo "$V1" | tr -d '[]~ ' | cut -d, -f1); VZ=$(echo "$V1" | tr -d '[]~ ' | cut -d, -f3); echo "  village at $VX $VZ" | tee -a $F
+    t "1 in open land, looking one way for 60 s (village 110 blocks behind)"
+    X=$VX; Z=$((VZ + 110)); R "execute in minecraft:overworld run forceload add $X $Z" >/dev/null; sleep 5
+    R "execute in minecraft:overworld positioned $X 0 $Z positioned over motion_blocking run tp $P ~ ~3 ~ 0 10" >/dev/null; sleep 60; S 1-ahead
+    t "2 then a turn: the land behind fills in, the village shows as ?"
+    for a in 45 90 135 180; do R "execute as $P at @s run tp @s ~ ~ ~ $a 10" >/dev/null; sleep 6; done; S 2-turned
+    R "execute as $P at @s run tp @s ~ ~25 ~ 180 20" "ability $P mayfly true" >/dev/null; sleep 10; S 2-above; gc "nxile-map. \(landmark\|seen\|found\|frame\|sight\)" 8
+    t "3 walking up to the village: icon and land"
+    R "execute in minecraft:overworld positioned $VX 0 $((VZ + 30)) positioned over motion_blocking run tp $P ~ ~2 ~ 180 10" >/dev/null; sleep 15; S 3-village; gc "nxile-map. found" 3
+    t "4 the full map shows the same land"
+    CL key m --hold 0.3 >/dev/null; sleep 8; S 4-full; CL key ESC --hold 0.3 >/dev/null; sleep 2
+    t "5 in a closed room 30 blocks down, 300 blocks away: the land above stays blank"
+    CX=$((VX + 300)); R "execute in minecraft:overworld run forceload add $CX $VZ" >/dev/null; sleep 4
+    R "execute in minecraft:overworld run fill $((CX-6)) 20 $((VZ-6)) $((CX+6)) 26 $((VZ+6)) stone" "execute in minecraft:overworld run fill $((CX-5)) 21 $((VZ-5)) $((CX+5)) 25 $((VZ+5)) air" "execute in minecraft:overworld run setblock $CX 21 $VZ glowstone" >/dev/null
+    TP "$CX 22 $VZ 0 0"; sleep 8; for a in 90 180 270; do R "execute as $P at @s run tp @s ~ ~ ~ $a 0" >/dev/null; sleep 4; done; S 5-cave; R "execute at $P run summon minecraft:zombie ^ ^ ^3 {NoAI:1b,Silent:1b}" >/dev/null; sleep 4; S 5-radar; R "kill @e[type=zombie,nbt={NoAI:1b}]" >/dev/null
+    CL key m --hold 0.3 >/dev/null; sleep 8; S 5-cave-full; CL key ESC --hold 0.3 >/dev/null
+    t "5b in the Nether (roofed): cave mode still works there, and only seen parts show"
+    R "execute in minecraft:the_nether run forceload add 0 0" "execute in minecraft:the_nether run fill 0 60 0 8 64 8 air" "execute in minecraft:the_nether run tp $P 4 60 4 0 0" "effect give $P minecraft:fire_resistance 600 0 true" >/dev/null; sleep 15; S 5-nether; R "execute in minecraft:the_nether run forceload remove all" >/dev/null
+    t "6 relog at the village: seen land and the icon are still there"
+    R "execute in minecraft:overworld positioned $VX 0 $((VZ + 30)) positioned over motion_blocking run tp $P ~ ~2 ~ 180 10" >/dev/null; sleep 25
+    gc "nxile-map. sight:" 2; ls -R $GM/nxile-sight 2>/dev/null | head -20 | sed 's/^/  /' | tee -a $F
+    CL stop >/dev/null 2>&1; sleep 4
+    CL launch --name $P --server 127.0.0.1:25941 --xmx 6G >> $OUT/client.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client.txt 2>&1
+    sleep 40; CL key m --hold 0.3 >/dev/null; sleep 8; S 6-relog-full; CL key ESC --hold 0.3 >/dev/null; sleep 2; S 6-relog
+    gc "nxile-map" 6; grep -a "nxile-map.*\(off\|can't\)\|MapWriterMixin\|MinimapFrameMixin" $CLOG | head -5 | cut -c1-220 | sed 's/^/  ! /' | tee -a $F
+    R "execute in minecraft:overworld run forceload remove all" "deop $P" "gamerule doDaylightCycle true" >/dev/null
+  else echo "client could not join" | tee -a $F; fi
+  CL stop >/dev/null 2>&1
+  down; log "=== mm finished";;
+dr) # Deep Rift tiers (owner Dec 11, design/deep-rift-tiers-v1.md)
+  V=A; N=6; export NOFIX=1 OUTPFX=dr-; RD=nxile:rifts; CLOG=$D/lclient/game/logs/latest.log
+  ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }
+  MINE=nxile:domain/$(ou $P)
+  up A 6 || exit $?
+  F=$OUT/dr.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  M(){ wc -l < $SRV/logs/latest.log; }
+  g(){ tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -a "$2" | cut -c60-300 | head -${3:-6} | sed 's/^/  log: /' | tee -a $F; }
+  W(){ for i in $(seq 1 ${3:-30}); do sleep 1; tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -aq "$2" && return 0; done; return 1; }
+  hp(){ R "data get entity $P Health" | grep -o "[0-9.]\+f" | tail -1; }
+  chat(){ grep -a "\[CHAT\].*$1" $CLOG | tail -${2:-1} | cut -d']' -f4- | cut -c1-200 | sed 's/^/  chat: /' | tee -a $F; }
+  S(){ CL screenshot $OUT/$1.png >/dev/null; }
+  home(){ R "execute as $P run nxile rift leave" "nxile rift closeall" "execute in $MINE run spreadplayers -50000 -50000 0 4 false $P" >/dev/null; sleep 3; R "nxile rift closeall" "execute as $P at $P run nxile rift open E" >/dev/null; sleep 1; }
+  go(){ home; L=$(M); if [ $1 = 0 ]; then R "nxile breach testrift $P" >/dev/null; else R "execute as $P at $P run nxile rift deep $1" >/dev/null; fi; sleep 2; g $L "instance [0-9]* for rift\|refused" 1; }
+  attr(){ R "execute in $RD as @e[tag=nxile_rift_mob,type=!player,limit=1,x=-100,y=0,z=-100,dx=9000,dy=200,dz=200] run attribute @s $1 get" | tr -d '\n' | cut -c1-120; }
+  clear(){ for k in $(seq 1 14); do R "nxile rift testdeep $P next" >/dev/null; sleep 1; tail -n +$(( $1 + 1 )) $SRV/logs/latest.log | grep -aq "cleared by" && return 0; done; return 1; }
+  R "deop $P" "nxile domain enable" "nxile rift auto off" "nxile rift closeall" "difficulty easy" "execute in $MINE run forceload add -50000 -50000" >/dev/null
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client.txt 2>&1; then
+    sleep 25; R "gamemode survival $P" "effect give $P minecraft:resistance 100000 4 true" >/dev/null
+    for rk in 0 1 2 3 4 5; do R "nxile rift testdeep $P best $rk 0" >/dev/null; done; R "nxile title revoke $P deep_5" "nxile title revoke $P deep_10" >/dev/null 2>&1
+    t "1 sneak + use on an E Rift → expect tiers 1-1 offered; tier 2 refused; tier 1 opens with mobs at 1.5x health"
+    home; L=$(M)
+    for k in 1 2 3; do
+      R "execute as $P at $P as @e[type=interaction,tag=nxile_rift,distance=..64,sort=nearest,limit=1] at @s run tp $P ~ ~ ~2.5 180 25" >/dev/null; sleep 2
+      CL key shift --hold 3 >/dev/null & sleep 1; CL click 640 360 --no-move --button right >/dev/null; wait $!; W $L "offered" 3 && break
+    done; g $L "offered" 1; chat "Tier"; S 1-offer
+    R "execute as $P at $P run nxile rift deep 2" >/dev/null; sleep 1; g $L "refused" 1
+    go 0; L=$(M); W $L "wave 1" 15; g $L "wave 1" 1; echo "  normal: health $(attr minecraft:generic.max_health)" | tee -a $F
+    L=$(M); clear $L; g $L "cleared by\|rift tokens\|chest loot" 4
+    go 1; chat "min ·" ; L=$(M); W $L "wave 1" 15; echo "  deep 1: health $(attr minecraft:generic.max_health)" | tee -a $F; S 1-hud
+    R "effect clear $P" "effect give $P minecraft:resistance 100000 4 true" "effect give $P minecraft:saturation 1 20 true" "damage $P 10 minecraft:out_of_world" >/dev/null; H=$(hp); sleep 8; echo "  food heals: $H -> $(hp) (expect up)" | tee -a $F
+    L=$(M); clear $L; g $L "cleared\|second chest" 4
+    t "2 tier 2 → food no longer heals; tier 3 → 50% more mobs and 1.3x pay"
+    go 2; L=$(M); W $L "wave 1" 15; R "effect give $P minecraft:saturation 1 20 true" "damage $P 10 minecraft:out_of_world" >/dev/null; H=$(hp); sleep 8; echo "  food heals: $H -> $(hp) (expect the same)" | tee -a $F
+    L=$(M); clear $L; g $L "cleared tier" 1
+    go 3; L=$(M); W $L "wave 1" 15; g $L "wave 1" 1; L=$(M); clear $L; g $L "cleared\|rift tokens\|second chest" 5
+    t "3 tier 10 (best set to 9): 10 min, dark, fast, halved healing, bursts, two bosses"
+    R "nxile rift testdeep $P best 0 9" >/dev/null; go 10; chat "min ·"; chat "One Breath"; S 3-rules
+    L=$(M); W $L "wave 1" 15; echo "  speed $(attr minecraft:generic.movement_speed); damage $(attr minecraft:generic.attack_damage)" | tee -a $F
+    R "effect clear $P minecraft:saturation" "damage $P 14 minecraft:out_of_world" >/dev/null; H=$(hp); R "effect give $P minecraft:instant_health 1 0 true" >/dev/null; sleep 1; echo "  heal of 4: $H -> $(hp) (expect +2)" | tee -a $F
+    W $L "gloom" 20; sleep 1; R "data get entity $P active_effects" | grep -o "minecraft:darkness" | head -1 | sed 's/^/  effect: /' | tee -a $F; S 3-gloom
+    R "effect clear $P minecraft:resistance" "effect give $P minecraft:instant_health 1 5 true" "gamemode adventure $P" >/dev/null; R "execute in $RD as @e[tag=nxile_rift_mob,limit=1] at @s run tp $P ~ ~ ~" >/dev/null; H=$(hp); R "nxile rift testdeep $P next" >/dev/null; sleep 1; g $L "burst.*hit 1" 1; echo "  health $H -> $(hp) (expect down)" | tee -a $F
+    R "effect give $P minecraft:resistance 100000 4 true" "effect give $P minecraft:instant_health 1 5 true" >/dev/null
+    for k in $(seq 1 10); do tail -n +$(( L + 1 )) $SRV/logs/latest.log | grep -aq " boss " && break; R "nxile rift testdeep $P next" >/dev/null; sleep 1; done
+    sleep 1; echo "  bosses: $(R "execute in $RD if entity @e[tag=nxile_rift_boss]" | tr -d '\n' | cut -c1-60)" | tee -a $F; S 3-bosses
+    L=$(M); clear $L; g $L "cleared\|second chest\|earned title" 6; R "nxile rift testdeep $P show" | sed 's/^/  /' | tee -a $F; chat "New best"
+    t "4 tier 10, then a death → expect the run ended"
+    go 10; L=$(M); W $L "wave 1" 15; R "effect clear $P" "kill $P" >/dev/null; sleep 2; g $L "overwhelmed\|one breath" 2; sleep 6; g $L "wiped\|closed\|instance" 3
+    t "5 the cosmetics and the plaque; after a relog the best tier is still there"
+    R "effect give $P minecraft:resistance 100000 4 true" "execute in nxile:haven run tp $P 0 100 0" "execute as $P run nxile title equip deep_10" >/dev/null; sleep 6
+    CL key F5 --hold 0.2 >/dev/null; sleep 1; CL key F5 --hold 0.2 >/dev/null; sleep 4; S 5-embers; R "tellraw @a [{\"selector\":\"$P\"},\" name check\"]" >/dev/null; sleep 1; S 5-name; CL key F5 --hold 0.2 >/dev/null
+    CL stop >/dev/null 2>&1; sleep 8
+    CL launch --name $P --server 127.0.0.1:25941 --xmx 6G >> $OUT/client.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client.txt 2>&1; sleep 25
+    R "nxile rift testdeep $P show" | sed 's/^/  after relog: /' | tee -a $F
+    R "nxile hall rebuild" >/dev/null; sleep 12; R "execute in nxile:haven run tp $P 44.5 60 24.5 0 0" >/dev/null; sleep 10; S 5-hall
+    grep -a "FoodDataMixin\|nxile.*Exception" $SRV/logs/latest.log | head -3 | cut -c1-200 | sed 's/^/  ! /' | tee -a $F
+  else echo "client could not join" | tee -a $F; fi
+  CL stop >/dev/null 2>&1; R "nxile rift closeall" "execute in $MINE run forceload remove -50000 -50000" >/dev/null
+  down; log "=== dr finished";;
+cam) # Camera: Photos, who is in them, the Nexus gallery wall; the phone's Domain and raid tabs (design/camera-gallery-v1.md)
+  V=A; N=6; export NOFIX=1 OUTPFX=cam-; Q=DomPal; D2=$D/lclient2
+  # LIVE=1: both clients and the server are already up from a p1t run whose script was stopped
+  if [ "${LIVE:-0}" = 1 ]; then V=A; SRV=$D/srvA; OUT=$D/out/${OUTPFX}A6; else up A 6 || exit $?; fi
+  F=$OUT/cam.txt; : > $F; t(){ echo "## $*" | tee -a $F; }
+  CB(){ NX_DISPLAY=84 NX_LCLIENT=$D2 $NICE python3 $D/lclient/client_linux.py "$@"; }
+  LA=$D/lclient/game/logs/latest.log; LB=$D2/game/logs/latest.log
+  K(){ local c=$1; shift; $c key "$@" --hold 0.3 >/dev/null; sleep 1.2; }
+  app(){ local c=$1 l=$2 n0; n0=$(grep -ac "phone\] app $3" $l); K $c UP; for i in $(seq 1 $4); do K $c RIGHT; done; K $c ENTER   # client log app steps
+    for i in $(seq 1 20); do [ $(grep -ac "phone\] app $3" $l) -gt $n0 ] && { sleep 2; return 0; }; sleep 1; done; echo "  ($3 did not open)" | tee -a $F; return 1; }
+  ok(){ if [ "$2" = "$3" ]; then echo "  PASS $1 ($3)" | tee -a $F; else echo "  FAIL $1: wanted '$2' got '$3'" | tee -a $F; fi; }
+  pins(){ grep -a 'phone\] pins ' $1 | tail -1 | sed 's/.*pins //'; }
+  if [ "${LIVE:-0}" != 1 ]; then
+  mkdir -p $D2/run $D2/shots
+  rsync -a --delete --exclude saves --exclude logs --exclude crash-reports --exclude screenshots --exclude 'config/nxile-pins*' $D/lclient/game/ $D2/game/
+  rm -f $D/lclient/game/config/nxile-pins* $D2/game/config/nxile-pins*; ln -sfn $D/lclient/cache $D2/cache
+  CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/a.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/a.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/a.txt 2>&1 \
+    && CB launch --name $Q --server 127.0.0.1:25941 --xmx 6G > $OUT/b.txt 2>&1 && CB wait-title --timeout 900 >> $OUT/b.txt 2>&1 && CB wait-joined --timeout 600 >> $OUT/b.txt 2>&1
+  else true; fi
+  if [ $? = 0 ]; then
+    [ "${LIVE:-0}" = 1 ] || sleep 45; R "nxile look testset $P DOM 2 Ashford" "nxile look testset $Q SVN 5 Seven" "nxile phone testclear $P" "nxile phone testclear $Q" "gamemode survival $P" "gamemode survival $Q" >/dev/null
+    R "execute in nxile:haven run tp $P 0.5 41 0.5" "execute in nxile:haven run tp $Q 8.5 41 8.5" "nxile rift testparty $P $Q true" | tail -1 | sed 's/^/  /' | tee -a $F; sleep 3
+    # a hunter without a house gets the house card over the game: shut it once, only where it is open
+    shut(){ for i in 1 2 3; do [ "$(grep -ao 'identity\] card \(open\|closed\)' $2 | tail -1)" = 'identity] card open' ] || return 0; K $1 ESC; sleep 1; done; }; shut CL $LA; shut CB $LB; CB screenshot $OUT/0-b.png >/dev/null; CL screenshot $OUT/0-a.png >/dev/null
+    SL=$SRV/logs/latest.log; g(){ grep -a "$1" $SL | tail -${2:-1} | cut -c60-300 | sed 's/^/  log: /' | tee -a $F; }
+    home(){ K CL ESC; K CL ESC; K CL ESC; }   # out of a photo, out of the app, phone away
+    R "nxile gallery clear" "nxile gallery testready $P" "nxile gallery testready $Q" >/dev/null; rm -f $D/lclient/game/screenshots/phone_* $D2/game/screenshots/phone_*
+    HV=nxile:haven; R "execute in $HV run fill -12 60 -60 12 72 -40 air" "execute in $HV run fill -12 60 -60 12 60 -40 smooth_stone" "execute in $HV run fill -12 61 -60 12 70 -60 polished_blackstone_bricks" "nxile gallery set -8 62 -59 south" | tail -1 | sed 's/^/  /' | tee -a $F
+    R "execute in $HV run tp $P 0.5 61 -44.5 180 0" "execute in $HV run tp $Q 2.5 61 -50.5 0 0" "time set noon" >/dev/null; sleep 12
+    t "1 A takes a photo of B in front of the wall -> 'with DomPal', 'the Nexus'"
+    app CL $LA Camera 2; K CL ENTER; sleep 4; g "gallery\] shot"; ls $D/lclient/game/screenshots/phone_* | wc -l | sed 's/^/  photos on disk: /' | tee -a $F
+    app CL $LA Camera 0; CL screenshot $OUT/1-camera.png >/dev/null; K CL DOWN; K CL DOWN; K CL ENTER; sleep 3; CL screenshot $OUT/1-photo.png >/dev/null
+    t "2 Hang in the Nexus -> on the wall for both"
+    K CL ENTER; sleep 6; g "gallery\] .*hung\|gallery\] wall" 2; home; sleep 2; CL screenshot $OUT/2-wall-a.png >/dev/null; R "execute in $HV run tp $Q -6.5 61 -54.5 180 -8" >/dev/null; sleep 5; CB screenshot $OUT/2-wall-b.png >/dev/null
+    R "nxile gallery status" | sed 's/^/  /' | tee -a $F
+    t "3 again within a minute -> refused; after it -> replaces the first (still 1 photo, 8 pieces)"
+    app CL $LA Camera 0; K CL DOWN; K CL DOWN; K CL ENTER; sleep 2; K CL ENTER; sleep 5; g "gallery\] refused"; R "nxile gallery testready $P" >/dev/null; K CL ENTER; sleep 6; g "gallery\] .*hung"; home; R "nxile gallery status" | sed 's/^/  /' | tee -a $F
+    t "4 B hangs one too, then a server restart later shows both once"
+    app CB $LB Camera 2; K CB ENTER; sleep 4; app CB $LB Camera 0; K CB DOWN; K CB DOWN; K CB ENTER; sleep 2; K CB ENTER; sleep 6; g "gallery\] .*hung"; K CB ESC; K CB ESC; K CB ESC; sleep 2; CL screenshot $OUT/4-two.png >/dev/null
+    t "5 the System app: Identity, Domain and Raids tabs"
+    R "nxile rift testdeep $P best 2 6" >/dev/null; app CL $LA System 1; sleep 2; CL screenshot $OUT/5-spawn.png >/dev/null; K CL RIGHT; CL screenshot $OUT/5-identity.png >/dev/null; K CL RIGHT; CL screenshot $OUT/5-domain.png >/dev/null; K CL RIGHT; CL screenshot $OUT/5-raids.png >/dev/null
+    K CL LEFT; K CL ENTER; sleep 12; R "nxile domain who $P" | sed 's/^/  after Go home: /' | cut -c1-160 | tee -a $F
+    R "nxile rift testdeep $P best 2 0" "nxile look testreset $P" "nxile look testreset $Q" >/dev/null
+    CB stop >/dev/null 2>&1; CL stop >/dev/null 2>&1; down; up A 6; R "execute in $HV run forceload add -16 -64 16 -40" >/dev/null; sleep 10; t "6 after a restart"; R "nxile gallery status" | sed 's/^/  /' | tee -a $F
+    R "nxile gallery clear" "execute in $HV run forceload remove -16 -64 16 -40" >/dev/null; sleep 3; R "nxile gallery status" | head -1 | sed 's/^/  cleared: /' | tee -a $F
+  else echo "a client could not join" | tee -a $F; fi
+  CB stop >/dev/null 2>&1; CL stop >/dev/null 2>&1
+  down; log "=== cam finished";;
 j2) # J2 house card v2: custom colour, Crest Workshop (32x32), crest in chat / Domain card / Hall (owner Dec 11)
   V=A; N=6; export NOFIX=1 OUTPFX=j2-; OWN=Zq9xNoAcct7
   ou(){ python3 -c 'import hashlib,uuid,sys;h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest());h[6]=h[6]&15|48;h[8]=h[8]&63|128;print(uuid.UUID(bytes=bytes(h)))' "$1"; }

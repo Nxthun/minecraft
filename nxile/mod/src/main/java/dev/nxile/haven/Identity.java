@@ -206,6 +206,18 @@ public final class Identity {
         return (rgb >> 16 & 255) * shade / 255 << 16 | (rgb >> 8 & 255) * shade / 255 << 8 | (rgb & 255) * shade / 255;
     }
 
+    /** Test houses get a plain crest (a framed diamond in the house colour on gold) so the phone and Hall can show one. */
+    static int[] testCrest(int rgb) {
+        int[] px = new int[CREST * CREST];
+        for (int y = 0; y < CREST; y++)
+            for (int x = 0; x < CREST; x++) {
+                int d = Math.abs(x - 15) + Math.abs(y - 15);
+                boolean frame = x < 2 || y < 2 || x >= CREST - 2 || y >= CREST - 2;
+                px[y * CREST + x] = 0xFF000000 | (frame ? 0x3A2A12 : d < 10 ? rgb : 0xF2C14E);
+            }
+        return px;
+    }
+
     /** The banner's maps as they are (drawn when the house was saved); drawn now only when missing. */
     public static net.minecraft.world.level.saveddata.maps.MapId[] bannerMapIds(MinecraftServer s, UUID u) {
         House h = house(s, u);
@@ -427,6 +439,7 @@ public final class Identity {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) return;
+        IdentityNet.forget(p.getUUID());   // also here: a phone request handled after the logout would fill it again
         if (house(p.getServer(), p.getUUID()) != null) apply(p);
         else {
             IdentityNet.syncAll(p.getServer());   // the newcomer learns everyone's house
@@ -439,6 +452,7 @@ public final class Identity {
         CLOSED.remove(e.getEntity().getUUID()); LAST_SET.remove(e.getEntity().getUUID());
         PENDING.remove(e.getEntity().getUUID());
         LAST_CARD.remove(e.getEntity().getUUID());
+        IdentityNet.forget(e.getEntity().getUUID());
     }
 
     @SubscribeEvent
@@ -510,10 +524,11 @@ public final class Identity {
                                             }
                                             Data d = Data.get(s);
                                             House was = d.houses.get(prof.get().getId());   // keep its banner maps (review: ids leaked on every set)
-                                            d.houses.put(prof.get().getId(), new House(hn, tg, paletteRgb(IntegerArgumentType.getInteger(c, "colour")), new int[0], DOMAIN, was == null ? new int[0] : was.maps));
+                                            d.houses.put(prof.get().getId(), new House(hn, tg, paletteRgb(IntegerArgumentType.getInteger(c, "colour")), testCrest(paletteRgb(IntegerArgumentType.getInteger(c, "colour"))), DOMAIN, was == null ? new int[0] : was.maps));
                                             d.setDirty();
                                             ServerPlayer on = s.getPlayerList().getPlayer(prof.get().getId());
                                             if (on != null) apply(on);
+                                            else IdentityNet.syncAll(s);   // P1: offline test hunters' houses reach the phone too
                                             Nxile.LOG.info("[identity] test house for {}", prof.get().getName());
                                             return 1;
                                         }))))))

@@ -31,7 +31,7 @@ public final class PhoneScreen extends Screen {
     private static int lastHome;
 
     private int app = -1, sel = lastHome, tab, scroll;
-    private boolean inThread, skipChar;
+    private boolean inThread, skipChar, picking;   // picking: the "New message" list
     private int threadMaxScroll;
     private long openedAt = System.currentTimeMillis(), closingAt;
     private EditBox compose;
@@ -39,9 +39,10 @@ public final class PhoneScreen extends Screen {
     private int px, py, sx, sy, sw, sh;
     private final List<int[]> hits = new ArrayList<>();   // x0, y0, x1, y1, index (home icons or list rows)
 
-    record Row(String left, int lc, String right, int rc, String sub, Runnable action) {
-        Row(String left, int lc, String right, int rc, Runnable action) { this(left, lc, right, rc, null, action); }
-        static Row info(String s) { return new Row(s, PhoneDraw.DIM, "", 0, null, null); }
+    record Row(String left, int lc, String right, int rc, String sub, Runnable action, int[] crest) {
+        Row(String left, int lc, String right, int rc, String sub, Runnable action) { this(left, lc, right, rc, sub, action, null); }
+        Row(String left, int lc, String right, int rc, Runnable action) { this(left, lc, right, rc, null, action, null); }
+        static Row info(String s) { return new Row(s, PhoneDraw.DIM, "", 0, null, null, null); }
         boolean selectable() { return action != null; }
         boolean isInfo() { return action == null && sub == null && right.isEmpty() && lc == PhoneDraw.DIM; }
     }
@@ -86,16 +87,18 @@ public final class PhoneScreen extends Screen {
 
     private void openApp(int a) {
         lastHome = a;
-        app = a; sel = 0; scroll = 0; tab = 0; inThread = false;
+        app = a; sel = 0; scroll = 0; tab = 0; inThread = false; picking = false;
+        dev.nxile.Nxile.LOG.info("[nxile-phone] app {}", APPS[a]);
         if (a == ALERTS) PhoneState.unseen = 0;
-        if (a == MSG || a == BANK || a == SYS) PhoneClient.ask(PhoneNet.ASK_OPEN);
+        if (a == MSG || a == BANK || a == SYS || a == MAP) PhoneClient.ask(PhoneNet.ASK_OPEN);
         firstSelectable();
         click();
     }
 
     private void back() {
         if (compose.isFocused()) { compose.setFocused(false); setFocused(null); return; }
-        if (inThread) { inThread = false; PhoneState.threadWith = ""; sel = 0; scroll = 0; PhoneClient.ask(PhoneNet.ASK_OPEN); click(); return; }
+        if (inThread) { inThread = false; PhoneState.threadWith = ""; PhoneState.threadId = null; sel = 0; scroll = 0; PhoneClient.ask(PhoneNet.ASK_OPEN); click(); return; }
+        if (picking) { picking = false; sel = 0; scroll = 0; click(); return; }
         if (app >= 0) { sel = app; app = -1; click(); return; }
         close();
     }
@@ -155,7 +158,7 @@ public final class PhoneScreen extends Screen {
                 if (app == MAP) {
                     List<Row> r = rows();
                     int i = sel - 1;   // row 0 is "Pin this spot"
-                    if (i >= 0 && i < PhoneClient.pins.size()) { PhoneClient.removePin(PhoneClient.pins.get(i)); if (sel >= rows().size()) sel--; click(); }
+                    if (i >= 0 && i < PhoneClient.pins.size() && PhoneClient.pins.get(i).mine()) { PhoneClient.removePin(PhoneClient.pins.get(i)); if (sel >= rows().size()) sel--; click(); }
                 }
             }
             default -> { return super.keyPressed(key, scan, mods); }
@@ -193,7 +196,7 @@ public final class PhoneScreen extends Screen {
 
     private void sendCompose() {
         String t = compose.getValue().trim();
-        if (!t.isEmpty() && !PhoneState.threadWith.isEmpty()) PhoneClient.ask(PhoneNet.ASK_DM_SEND, PhoneState.threadWith, t);
+        if (!t.isEmpty() && PhoneState.threadId != null) PhoneClient.ask(PhoneNet.ASK_DM_SEND, PhoneState.threadId.toString(), t);
         compose.setValue("");
         scroll = 0;
         click();
@@ -237,13 +240,25 @@ public final class PhoneScreen extends Screen {
                 }
             }
             case MSG -> {
-                for (PhoneState.Thread t : PhoneState.threads) {
-                    String sub = t.last().isEmpty() ? (t.online() ? "online" : "") : t.last();
-                    r.add(new Row((t.online() ? "● " : "○ ") + t.name(), t.online() ? PhoneDraw.GOOD : PhoneDraw.TEXT,
-                            t.unread() > 0 ? Integer.toString(t.unread()) : (t.at() > 0 ? PhoneDraw.ago(t.at()) : ""),
-                            t.unread() > 0 ? PhoneDraw.BAD : PhoneDraw.DIM, sub, () -> openThread(t.name())));
+                // P1 (owner Dec 11): "+ New message" lists every hunter the server has seen; rows wear the house colour and crest
+                if (picking) {
+                    List<PhoneState.Thread> all = new ArrayList<>(PhoneState.threads);   // everyone, online first, then by name
+                    all.sort(java.util.Comparator.comparing((PhoneState.Thread t) -> !t.online()).thenComparing(t -> t.name().toLowerCase(java.util.Locale.ROOT)));
+                    for (PhoneState.Thread t : all)
+                        r.add(new Row((t.online() ? "● " : "○ ") + t.name(), nameColour(t), "", 0, t.online() ? "online" : "away",
+                                () -> { picking = false; openThread(t); }, ClientHousesBridge.crest(t.id())));
+                    if (r.isEmpty()) r.add(Row.info("Hunters you meet show up here."));
+                    break;
                 }
-                if (r.isEmpty()) r.add(Row.info(PhoneClient.online() ? "Nobody to message yet." : "Messages need the server."));
+                if (PhoneClient.online()) r.add(new Row("+ New message", PhoneDraw.BUTTON, "", 0, () -> { picking = true; sel = 0; scroll = 0; firstSelectable(); }));
+                for (PhoneState.Thread t : PhoneState.threads) {
+                    if (t.at() == 0 && !t.online()) continue;   // offline hunters without a thread live in "New message"
+                    String sub = t.last().isEmpty() ? (t.online() ? "online" : "") : t.last();
+                    r.add(new Row((t.online() ? "● " : "○ ") + t.name(), nameColour(t),
+                            t.unread() > 0 ? Integer.toString(t.unread()) : (t.at() > 0 ? PhoneDraw.ago(t.at()) : ""),
+                            t.unread() > 0 ? PhoneDraw.BAD : PhoneDraw.DIM, sub, () -> openThread(t), ClientHousesBridge.crest(t.id())));
+                }
+                if (r.size() <= 1) r.add(Row.info(PhoneClient.online() ? "Nobody to message yet." : "Messages need the server."));
             }
             case ALERTS -> {
                 for (PhoneState.Note n : PhoneState.notes)
@@ -254,8 +269,9 @@ public final class PhoneScreen extends Screen {
                 r.add(new Row("+ Pin this spot", PhoneDraw.BUTTON, "", 0, PhoneClient::pinHere));
                 for (PhoneClient.Pin p : PhoneClient.pins) {
                     boolean on = p.equals(PhoneClient.tracked);
-                    r.add(new Row(p.name(), on ? 0xFFE9E0FF : PhoneDraw.TEXT, PhoneClient.pinInfo(p), PhoneDraw.DIM,
-                            on ? "tracking · Enter stops · Del removes" : p.x() + " " + p.y() + " " + p.z(),
+                    String where = p.mine() ? p.x() + " " + p.y() + " " + p.z() : p.owner() + " · " + p.x() + " " + p.y() + " " + p.z();
+                    r.add(new Row(p.mine() ? p.name() : "◆ " + p.name(), on ? 0xFFE9E0FF : p.mine() ? PhoneDraw.TEXT : PhoneDraw.GOOD, PhoneClient.pinInfo(p), PhoneDraw.DIM,
+                            on ? (p.mine() ? "tracking · Enter stops · Del removes" : "tracking · Enter stops") : where,
                             () -> PhoneClient.tracked = on ? null : p));
                 }
             }
@@ -292,12 +308,24 @@ public final class PhoneScreen extends Screen {
         return s >= 3600 ? (s / 3600) + " h" : s >= 60 ? (s / 60) + " min" : s + " s";
     }
 
-    private void openThread(String name) {
-        PhoneState.threadWith = name;
+    /** The house colour when the hunter has a house, else green online / plain offline (as before P1). */
+    static int nameColour(PhoneState.Thread t) {
+        int rgb = ClientHousesBridge.rgb(t.id());
+        return rgb >= 0 ? 0xFF000000 | rgb : t.online() ? PhoneDraw.GOOD : PhoneDraw.TEXT;
+    }
+
+    static PhoneState.Thread threadOf(java.util.UUID id) {
+        for (PhoneState.Thread t : PhoneState.threads) if (t.id().equals(id)) return t;
+        return null;
+    }
+
+    private void openThread(PhoneState.Thread t) {
+        PhoneState.threadWith = t.name();
+        PhoneState.threadId = t.id();
         PhoneState.msgs = List.of();
         inThread = true;
         scroll = 0;
-        PhoneClient.ask(PhoneNet.ASK_DM_OPEN, name);
+        PhoneClient.ask(PhoneNet.ASK_DM_OPEN, t.id().toString());
     }
 
     // ------------------------------------------------------------------ drawing
@@ -382,8 +410,16 @@ public final class PhoneScreen extends Screen {
         int hy = sy + 12;
         g.fill(sx + 2, hy, sx + 4, hy + 13, APP_COL[app]);
         PhoneDraw.appIcon(g, app, sx + 7, hy, 1);
-        String title = inThread ? PhoneState.threadWith : APPS[app];
-        PhoneDraw.text(g, f, PhoneDraw.fit(f, title, sw - 40), sx + 22, hy + 3, inThread && PhoneState.threadOnline ? PhoneDraw.GOOD : PhoneDraw.TEXT);
+        String title = inThread ? PhoneState.threadWith : app == MSG && picking ? "New message" : APPS[app];
+        int tc = inThread && PhoneState.threadOnline ? PhoneDraw.GOOD : PhoneDraw.TEXT;
+        int tx = sx + 22;
+        if (inThread) {
+            PhoneState.Thread th = threadOf(PhoneState.threadId);
+            int[] cr = th == null ? null : ClientHousesBridge.crest(th.id());
+            if (th != null) tc = nameColour(th);
+            if (cr != null) { ClientHousesBridge.draw(g, cr, tx, hy + 3, 8); tx += 10; }
+        }
+        PhoneDraw.text(g, f, PhoneDraw.fit(f, title, sx + sw - 30 - tx), tx, hy + 3, tc);
         PhoneDraw.small(g, f, "Esc", sx + sw - 6 - PhoneDraw.smallWidth(f, "Esc"), hy + 4, PhoneDraw.DIM);
         hits.add(new int[]{sx + sw - 26, hy, sx + sw, hy + 12, -2});
         g.fill(sx + 2, hy + 14, sx + sw - 2, hy + 15, 0x40FFFFFF);
@@ -433,6 +469,7 @@ public final class PhoneScreen extends Screen {
                     PhoneDraw.channelIcon(g, f, n.ch(), sx + 6, y + 2);
                 }
                 int lx = app == ALERTS ? sx + 18 : sx + 7;
+                if (r.crest() != null && !r.isInfo()) { ClientHousesBridge.draw(g, r.crest(), lx, y + 2, 8); lx += 10; }
                 if (r.isInfo()) {   // grey notes: small text, wrapped
                     List<FormattedCharSequence> ls = infoLines(r);
                     for (int j = 0; j < ls.size(); j++) {

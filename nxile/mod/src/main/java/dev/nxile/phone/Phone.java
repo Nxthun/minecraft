@@ -46,7 +46,9 @@ public final class Phone {
     static void handle(ServerPlayer p, int kind, List<String> s) {
         if (!allowed(p, kind)) return;
         switch (kind) {
-            case PhoneNet.ASK_OPEN -> { sendBank(p); sendTitles(p); Mail.sendList(p); }
+            case PhoneNet.ASK_OPEN -> { sendBank(p); sendTitles(p); Mail.sendList(p); Pins.send(p); }
+            case PhoneNet.ASK_PIN_ADD -> Pins.add(p, s);
+            case PhoneNet.ASK_PIN_DEL -> Pins.remove(p, s);
             case PhoneNet.ASK_RUN -> {
                 if (s.isEmpty()) return;
                 String cmd = s.get(0);
@@ -111,6 +113,20 @@ public final class Phone {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         RATE.remove(e.getEntity().getUUID());
+        PARTY.remove(e.getEntity().getUUID());
+    }
+
+    /** Who was in each online player's party at the last look: pins are re-sent when that changes (join, leave, kick). */
+    private static final java.util.Map<java.util.UUID, java.util.Set<java.util.UUID>> PARTY = new java.util.HashMap<>();
+
+    @SubscribeEvent
+    public static void onTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) {
+        if (e.getServer().getTickCount() % 40 != 0) return;
+        for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
+            java.util.Set<java.util.UUID> now = new java.util.HashSet<>(dev.nxile.rift.Parties.members(e.getServer(), p.getUUID()));
+            java.util.Set<java.util.UUID> was = PARTY.put(p.getUUID(), now);
+            if (was != null && !was.equals(now)) Pins.send(p);
+        }
     }
 
     @SubscribeEvent
@@ -150,6 +166,30 @@ public final class Phone {
                                     int n = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "n");
                                     for (int i = 0; i < n; i++) handle(from, PhoneNet.ASK_DM_SEND, List.of(to, "flood " + i));
                                     return n; })))))
+                        // P1 tests: a pin for a (maybe offline) player; fake "seen" hunters for a long Messages list
+                        .then(net.minecraft.commands.Commands.literal("testpin").then(net.minecraft.commands.Commands.argument("who", word)
+                                .then(net.minecraft.commands.Commands.argument("name", word).then(net.minecraft.commands.Commands.argument("pos",
+                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos()).executes(c -> {
+                                    var s = c.getSource().getServer();
+                                    var prof = dev.nxile.domain.DomainAccess.profile(s, com.mojang.brigadier.arguments.StringArgumentType.getString(c, "who"), true);
+                                    if (prof.isEmpty()) return 0;
+                                    var pos = net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(c, "pos");
+                                    Pins.addFor(s, prof.get().getId(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "name"),
+                                            c.getSource().getLevel().dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ());
+                                    c.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal("pins of " + prof.get().getName() + ": "
+                                            + Pins.count(s, prof.get().getId())), false);
+                                    return 1; })))))
+                        .then(net.minecraft.commands.Commands.literal("testclear").then(net.minecraft.commands.Commands.argument("who", word).executes(c -> {
+                            var s = c.getSource().getServer();
+                            var prof = dev.nxile.domain.DomainAccess.profile(s, com.mojang.brigadier.arguments.StringArgumentType.getString(c, "who"), true);
+                            if (prof.isEmpty()) return 0;
+                            Pins.clear(s, prof.get().getId());
+                            return 1; })))
+                        .then(net.minecraft.commands.Commands.literal("testseen").then(net.minecraft.commands.Commands.argument("n",
+                                com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 300)).executes(c -> {
+                            int n = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "n");
+                            Mail.testSeen(c.getSource().getServer(), n);
+                            return n; })))
                         .then(net.minecraft.commands.Commands.literal("mail").executes(c -> {
                             var counts = Mail.debugCounts(c.getSource().getServer());
                             int unreadTotal = 0;
