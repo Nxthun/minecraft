@@ -19,7 +19,7 @@ ticks(){ # label: three tick queries 10 s apart
 
 # client: shader pack selected but off, F9 = Iris toggle, DH debug keys (F6 = LOD rendering), FPS uncapped
 source <(grep "^CLIENT_PREP=" $T/wg_compare.sh)
-PREP="$CLIENT_PREP && sed -i 's/^maxFps:.*/maxFps:260/' $G/options.txt && sed -i 's/enableDebugKeybindings = false/enableDebugKeybindings = true/' $G/config/DistantHorizons.toml"
+PREP="$CLIENT_PREP && sed -i 's/^maxFps:.*/maxFps:260/' $G/options.txt && sed -i 's/enableDebugKeybindings = false/enableDebugKeybindings = true/' $G/config/DistantHorizons.toml && sed -i 's/rendererMode = .*/rendererMode = \"DEFAULT\"/' $G/config/DistantHorizons.toml"   # F6 cycles DEFAULT, DEBUG_TRIANGLE (black sky), DISABLED and is saved
 NAME=$A bash $T/ingame_check.sh down >/dev/null 2>&1
 CLIENT_PRESTART="$PREP" NAME=$A bash $T/ingame_check.sh up > $OUT/p9-up.log 2>&1 || { note "up failed"; tail -3 $OUT/p9-up.log; exit 1; }
 R "gamemode spectator $A" "time set 6000" "weather clear" "gamerule doDaylightCycle false" "gamerule doWeatherCycle false" "kill @e[type=minecraft:item]" >/dev/null
@@ -54,7 +54,7 @@ shotset(){ # preset
   spot stress 1215 178 1290 1215 160 1228; CLA screenshot p9-$1-stress.png >/dev/null
   spot mountain 0 260 400 0 120 0; CLA screenshot p9-$1-mountain.png >/dev/null; }
 shotset dh_on
-CLA key F6 >/dev/null; sleep 5; shotset dh_off
+CLA key F6 >/dev/null; sleep 2; CLA key F6 >/dev/null; sleep 5; shotset dh_off
 CLA key F6 >/dev/null; sleep 5; CLA key F9 >/dev/null; sleep 30; shotset dh_shaders
 CLA key F9 F3 >/dev/null
 GC=$(ls -t $G/logs/gc*.log* 2>/dev/null | head -1); [ -n "$GC" ] && note "client gc: $(grep -oE "Pause Young.*[0-9]+M->[0-9]+M\([0-9]+M\)" $GC | tail -1)"

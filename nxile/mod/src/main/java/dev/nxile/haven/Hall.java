@@ -277,6 +277,7 @@ public final class Hall extends SavedData {
         tx.putString("id", "minecraft:text_display");
         tx.putString("text", Component.Serializer.toJson(plaque, l.registryAccess()));
         tx.putString("billboard", "fixed");
+        tx.putString("alignment", "center");
         tx.putInt("background", 0xB0141220);
         tx.putInt("line_width", 400);
         tx.put("transformation", transform(0.55f));

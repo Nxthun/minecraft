@@ -4,6 +4,6 @@
   "package": "dev.nxile.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["QioMixin", "ChunkGeneratorMixin", "DisplayAccessor", "FarmBiomeMixin", "FarmRainMixin", "FarmPrecipitationMixin", "CraftingLoanMixin", "NetherPortalMixin", "PortalLightMixin", "CpmSkinMixin", "CpmSkinImageMixin", "FoodDataMixin", "KubeStagesMixin"],
-  "client": ["ChatCrestMixin", "MapWriterMixin", "MinimapFrameMixin", "BiomeSeedAccessor", "WorldSaveMixin", "FullMapMixin"],
+  "client": ["ChatCrestMixin", "MapWriterMixin", "MinimapFrameMixin", "BiomeSeedAccessor", "WorldSaveMixin", "FullMapMixin", "DhUnloadMixin"],
   "injectors": { "defaultRequire": 1 }
 }

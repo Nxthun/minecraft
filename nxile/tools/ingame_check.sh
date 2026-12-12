@@ -14,6 +14,8 @@ up)
   # placeholder Haven town (kept out of the repo): the mod pastes it on first start
   [ -f $T/haven.schem ] && mkdir -p $S/world/nxile && cp -f $T/haven.schem $S/world/nxile/haven.schem
   KEEP=1 bash $T/altair_boot.sh || { log "server boot failed"; exit 4; }
+  # a hunter without a house gets the house card over the game at login: it would cover every picture and take the keys
+  [ -z "${NOHOUSE:-}" ] && python3 $T/rcon.py "nxile look testset NxileTestA NXA 2 Ashford" "nxile look testset NxileTestB NXB 5 Seven" "nxile look testset ${NAME:-NxileTest} NXT 3 Testers" > /dev/null
   log "syncing client (fresh options, as a new player would have)"
   rm -f $C/game/options.txt $C/game/config/defaultoptions/knownkeys.txt
   python3 -m http.server 25943 --bind 127.0.0.1 -d $T/pack > /dev/null 2>&1 & HTTP=$!

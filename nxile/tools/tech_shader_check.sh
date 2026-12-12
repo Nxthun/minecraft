@@ -8,7 +8,7 @@ T=~/nxile-test; G=$T/lclient/game; OUT=$T/wg; RES=$OUT/tech-check.txt
 export NX_NEOFORGE=21.1.268
 CLA(){ NX_DISPLAY=79 python3 $T/lclient/client_linux.py "$@"; }
 R(){ python3 $T/rcon.py "$@" | tr -d '\r'; }
-A=NxileTestA; SP=ComplementaryReimagined_r5.8.1.zip
+A=NxileTestA; SP=ComplementaryReimagined_r5.10.1.zip
 CLIENT_PREP="sed -i /scalablelux/d $G/config/fml.toml; mkdir -p $G/shaderpacks && cp -n $OUT/$SP $G/shaderpacks/ && sed -i '/^enableShaders=/d; /^shaderPack=/d' $G/config/iris.properties && sed -i '\$a enableShaders=false' $G/config/iris.properties && sed -i '\$a shaderPack=$SP' $G/config/iris.properties && sed -i 's/^key_iris.keybind.toggleShaders:.*/key_iris.keybind.toggleShaders:key.keyboard.f9/' $G/config/defaultoptions/keybindings.txt && grep -q '^version:' $G/options.txt || sed -i '1i version:3955' $G/options.txt ; sed -i '/^key_iris.keybind.toggleShaders:/d' $G/options.txt && sed -i '\$a key_iris.keybind.toggleShaders:key.keyboard.f9' $G/options.txt"
 log(){ echo "$*" | tee -a $RES; }
 : > $RES

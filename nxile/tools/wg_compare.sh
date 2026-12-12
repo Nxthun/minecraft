@@ -14,7 +14,7 @@ OUT=$T/wg; mkdir -p $OUT/clips
 SUM=$OUT/summary2.txt
 TC=config/tectonic.json
 JJ=$T/dl/jjthunder/JJThunder_v0.6.0.zip
-SP=ComplementaryReimagined_r5.8.1.zip
+SP=ComplementaryReimagined_r5.10.1.zip
 
 pre_for(){ echo -n "cp $OUT/tectonic.json.orig $TC; "; case $1 in
   A_current) echo "true";;

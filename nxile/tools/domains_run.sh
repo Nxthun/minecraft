@@ -1346,6 +1346,20 @@ cam) # Camera: Photos, who is in them, the Nexus gallery wall; the phone's Domai
   else echo "a client could not join" | tee -a $F; fi
   CB stop >/dev/null 2>&1; CL stop >/dev/null 2>&1
   down; log "=== cam finished";;
+hop) # Distant Horizons unloads a world from two threads when the player is back just as its clean-up runs (crash Dec 12, DhUnloadMixin)
+  V=A; N=6; export NOFIX=1 OUTPFX=hop-; GM=$D/lclient/game
+  up A 6 || exit $?
+  F=$OUT/hop.txt; : > $F; C0=$(ls $GM/crash-reports 2>/dev/null | wc -l)
+  if CL launch --name $P --server 127.0.0.1:25941 --xmx 6G > $OUT/client.txt 2>&1 && CL wait-title --timeout 900 >> $OUT/client.txt 2>&1 && CL wait-joined --timeout 600 >> $OUT/client.txt 2>&1; then
+    sleep 25; R "gamemode spectator $P" >/dev/null
+    for r in $(seq 1 ${HOPS:-120}); do
+      R "execute in nxile:haven run tp $P 0 100 0" >/dev/null; sleep 0.$((r % 10)); sleep $((r % 4)); R "execute in minecraft:overworld run tp $P 0 200 0" >/dev/null; sleep 1.$((r * 7 % 10)); R "execute in minecraft:the_nether run tp $P 0 100 0" >/dev/null; sleep 1
+      [ "$(ls $GM/crash-reports 2>/dev/null | wc -l)" -gt $C0 ] && { echo "  crashed at hop $r: $(grep -m1 Exception $GM/crash-reports/$(ls -t $GM/crash-reports | head -1) | cut -c1-160)" | tee -a $F; break; }
+    done
+    echo "  hops $r, crash reports new: $(($(ls $GM/crash-reports 2>/dev/null | wc -l) - C0)); unloads by the clean-up thread: $(grep -ac 'TickCleanup.*Unloading level' $GM/logs/latest.log), caught: $(grep -ac 'had already unloaded that world' $GM/logs/latest.log)" | tee -a $F
+    echo "  guard mixed in: $(grep -ac 'Mixing DhUnloadMixin' $GM/logs/debug.log); sign errors: $(grep -ac 'Display entityNot' $SRV/logs/latest.log)" | tee -a $F
+  else echo "client could not join" | tee -a $F; fi
+  CL stop >/dev/null 2>&1; down; log "=== hop finished";;
 tags) # KubeJS stages kick: worlds changed and tags added in the same tick, 40 times; before KubeStagesMixin the player is kicked
   V=A; N=6; export NOFIX=1 OUTPFX=tags-
   up A 6 || exit $?
