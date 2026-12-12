@@ -4,6 +4,7 @@ import java.util.Random;
 /** The Rot's rules and boss, no Minecraft: tools/rot_test.sh */
 public class RotTest {
     static int ok, bad;
+    static final long KNOWN = 1991114473600489581L;
     static void is(String what, Object want, Object got) { if (want.equals(got)) ok++; else { bad++; System.out.println("FAIL " + what + ": want " + want + ", got " + got); } }
     static void step(Rot r, int... acts) { r.step(acts, 0, acts.length); }
     static String cells(int p, int t) { StringBuilder b = new StringBuilder(); for (int y = 3; y >= 0; y--) { for (int x = 0; x < 4; x++) { boolean on = false; for (int i = 0; i < 4; i++) on |= Rot.cellX(p, t, i) == x && Rot.cellY(p, t, i) == y; b.append(on ? '#' : '.'); } b.append('/'); } return b.toString(); }
@@ -39,6 +40,8 @@ public class RotTest {
         r = with(3); board(r.you, "...#......", "...##.....", "##...#####", "###.######"); r.you.x = 2; r.you.y = 1;   // under an overhang it can still settle for half a second
         int n = 0; while (r.you.placed == 0 && n < 200) { step(r); n++; } is("half a second to slide", true, n >= 30 && n <= 31);
         r = with(3); n = 0; while (r.you.placed == 0 && n < 5000) { step(r, n % 2 == 0 ? Rot.LEFT : Rot.RIGHT); n++; } is("sliding can't stall for ever", true, n < 20 * 48 + 600);
+        for (int f = 0; f < 2; f++) { r = with(1); board(r.you); r.you.y = -1; n = 0; int t0 = r.tick;   // the long piece, lifted by its kicks again and again
+            while (r.you.placed == 0 && r.winner == 0 && n++ < 6000) { if (r.you.y <= -1) { step(r, f == 0 ? Rot.CW : Rot.CCW); step(r, f == 0 ? Rot.CCW : Rot.CW); } else step(r); } is("kicks can't keep a piece floating", true, r.you.placed == 1 && r.tick - t0 < 2400); }
         r = with(1); board(r.you, "####.#####"); r.you.y = 19; step(r, 0, 77, -3); is("unknown inputs do nothing", 0, r.you.placed);
         // losing
         r = new Rot(3, 0); n = 0; while (r.winner == 0 && n++ < 100) step(r, Rot.DROP); is("stacking to the top loses", 2, r.winner);
@@ -46,6 +49,8 @@ public class RotTest {
         // the same seed and inputs give the same match
         for (int s = 0; s < 20; s++) { Rot p = new Rot(s, s % 11), q = new Rot(s, s % 11); Random u = new Random(s), v = new Random(s); boolean same = true;
             while (p.winner == 0) { step(p, u.nextInt(6) == 0 ? 1 + u.nextInt(9) : 0); step(q, v.nextInt(6) == 0 ? 1 + v.nextInt(9) : 0); same &= p.sum() == q.sum(); } is("match " + s + " replays alike", true, same); }
+        long h = 0; for (int s = 0; s < 12; s++) { Rot p = new Rot(s, s % 11); Random u = new Random(s); while (p.winner == 0) step(p, u.nextInt(9) == 0 ? 1 + u.nextInt(9) : 0); h = h * 31 + p.sum(); }
+        is("the rules are those of version " + Rot.RULES + " (changed? raise Rot.RULES, then this number)", KNOWN, h);
         // the boss
         int won = 0; for (int s = 0; s < 200; s++) { Random u = new Random(s); Rot m = new Rot(s, 0); while (m.winner == 0) step(m, u.nextInt(8) == 0 ? 1 + u.nextInt(9) : 0); if (m.winner == 1) won++; } is("random play never beats level 0", 0, won);
         StringBuilder t = new StringBuilder(); long steps = 0, t0 = System.nanoTime(); int longest = 0;

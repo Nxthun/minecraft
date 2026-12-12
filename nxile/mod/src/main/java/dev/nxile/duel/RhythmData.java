@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Minigame boss state that outlives a session (one file per game: "rhythm", "chess"): each player's ladder level, the trophies the boss won from them (shown on
+ * Minigame boss state that outlives a session (one file per game: "rhythm", "chess", "rot"): each player's ladder level, the trophies the boss won from them (shown on
  * it later), and stakes in escrow while a duel runs (a server crash mid-duel gives them back in full at the next login).
  */
 public final class RhythmData extends SavedData {

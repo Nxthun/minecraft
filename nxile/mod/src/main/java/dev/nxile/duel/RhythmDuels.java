@@ -66,6 +66,7 @@ public final class RhythmDuels {
         MENUS.register(modBus);
         modBus.addListener(RhythmNet::register);
         modBus.addListener(ChessNet::register);
+        modBus.addListener(RotNet::register);
     }
 
     static final class Session {
@@ -107,8 +108,14 @@ public final class RhythmDuels {
 
     public static boolean inDuel(ServerPlayer p) { return SESSIONS.containsKey(p.getUUID()); }
 
-    /** In a skill fight (this duel, the chess duel or the Divergent's): can't be hurt, targeted, or act in the world. */
-    public static boolean shielded(ServerPlayer p) { return inDuel(p) || ChessDuels.inDuel(p) || dev.nxile.divergent.SwipeDuels.inDuel(p); }
+    /** In a skill fight (a minigame boss's or the Divergent's): can't be hurt, targeted, or act in the world. */
+    public static boolean shielded(ServerPlayer p) { return inMinigame(p) || dev.nxile.divergent.SwipeDuels.inDuel(p); }
+    /** In a duel with any of the minigame bosses. */
+    public static boolean inMinigame(ServerPlayer p) { return inDuel(p) || ChessDuels.inDuel(p) || RotDuels.inDuel(p); }
+    /** The stake window of this minigame's boss. */
+    public static void openAnteFor(ServerPlayer p, String game) {
+        switch (game) { case ChessDuels.GAME -> ChessDuels.openAnte(p); case RotDuels.GAME -> RotDuels.openAnte(p); default -> openAnte(p); }
+    }
 
     // ------------------------------------------------------------------ value and reward
 
@@ -444,10 +451,11 @@ public final class RhythmDuels {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || shielded(p)) return;
-        for (String game : new String[]{"rhythm", ChessDuels.GAME}) {
+        for (String game : new String[]{"rhythm", ChessDuels.GAME, RotDuels.GAME}) {
             List<ItemStack> l = RhythmData.get(p.server, game).takeEscrow(p.getUUID());
             if (l.isEmpty()) continue;
             for (ItemStack s : l) Ledger.stow(p, s);
+            saveNow(p);
             Chat.info(p, "Your stake from an unfinished duel with " + dev.nxile.domain.Minigames.bossName(p.getUUID(), game) + " is back.");
         }
     }

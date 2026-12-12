@@ -8,11 +8,15 @@ import java.util.Random;
  * Row 0 is the bottom; rows 20 and up are out of sight.
  */
 public final class Rot {
+    /** Raise this with every change to the rules, the boss or the steps: a game and a server with different rules must not meet (RotTest checks). */
+    public static final String RULES = "1";
     public static final int W = 10, SEEN = 20, H = 40, NEXT = 4, ROT = 8;
     /** Player inputs. */
     public static final int LEFT = 1, RIGHT = 2, CW = 3, CCW = 4, HALF = 5, SOFT_ON = 6, SOFT_OFF = 7, DROP = 8, HOLD = 9, ACTIONS = 9;
     /** Steps: speed-up starts, rot starts rising by itself, the lower stack wins. */
     public static final int FASTER = 120 * 60, RISING = 180 * 60, END = 360 * 60;
+    /** The boss's best level, and a boss that only drops its pieces (for tests). */
+    public static final int TOP = 10, DUMMY = 99;
     private static final int LOCK = 30, RESETS = 15, MAX_RISE = 8;
 
     /** CELLS[piece 1-7: I O T L J S Z][turn][cell] = x + 4 * y in the piece's box, y up. */
@@ -39,12 +43,13 @@ public final class Rot {
         private final int[] full = new int[H];             // the same board as bits, for the boss
         public int piece, turn, x, y, hold, chain, lines, sent, placed;
         public boolean held, dead;
-        public int clearedAt = -1000, clearedCount;        // for the screen: when and how many rows last went
+        public int clearedAt = -1000, clearedCount;        // for the screen: when and how many rows last went,
+        public long clearedRows;                           // and which (bits)
         private final int[] queue = new int[NEXT + 14]; private int queued;
         private final int[] waitRows = new int[64], waitHole = new int[64]; private int waits;   // rot on its way, oldest first
         private final Random bag, holes, whim;
         private final int level;                           // the boss's level, or -1 for a player
-        private boolean soft; private int fall, ground, resets, lowest;
+        private boolean soft; private int fall, ground, resets, lowest, lifts;
         private int[] plan = {}; private int planned, born, fromY, pace; private boolean thought;   // the boss's inputs for this piece
 
         private Side(long seed, long own, int level) { bag = new Random(seed); holes = new Random(seed ^ own); whim = new Random(seed + own); this.level = level; }
@@ -70,7 +75,7 @@ public final class Rot {
 
         private void spawn(int p, int now) {
             piece = p; turn = 0; x = p == 2 ? 4 : 3; y = spawnY(p);
-            fall = ground = resets = 0; born = now; lowest = y;
+            fall = ground = resets = lifts = 0; born = now; lowest = y;
             if (!fits(piece, turn, x, y)) { dead = true; return; }
             if (level < 0 && fits(piece, turn, x, y - 1)) lowest = --y;
         }
@@ -78,11 +83,14 @@ public final class Rot {
 
         private void moved() { if (ground > 0 && resets < RESETS) { ground = 0; resets++; } }
 
+        /** A turn may lift a piece only so often, or it could be kept floating for ever. */
+        private boolean lift(int up) { return up <= 0 || ++lifts <= RESETS; }
+
         private boolean turn(int by) {
             int to = turn + by & 3;
-            if (by == 2) { for (int up = 0; up < 2; up++) if (fits(piece, to, x, y + up)) { turn = to; y += up; moved(); return true; } return false; }
+            if (by == 2) { for (int up = 0; up < 2; up++) if (fits(piece, to, x, y + up) && lift(up)) { turn = to; y += up; moved(); return true; } return false; }
             int sign = by == 1 ? 1 : -1; int[][] k = (piece == 1 ? KICK_I : KICK)[by == 1 ? turn : to];
-            for (int[] d : k) if (fits(piece, to, x + sign * d[0], y + sign * d[1])) { turn = to; x += sign * d[0]; y += sign * d[1]; moved(); return true; }
+            for (int[] d : k) if (fits(piece, to, x + sign * d[0], y + sign * d[1]) && lift(sign * d[1])) { turn = to; x += sign * d[0]; y += sign * d[1]; moved(); return true; }
             return false;
         }
 
@@ -118,15 +126,15 @@ public final class Rot {
             for (int c : CELLS[piece][turn]) { int cx = x + (c & 3), cy = y + (c >> 2); cells[cy][cx] = (byte) piece; full[cy] |= 1 << cx; seen |= cy < SEEN; }
             placed++; held = thought = false;
             if (!seen) { dead = true; return 0; }
-            int n = 0;
+            int n = 0; long gone = 0;
             for (int r = 0; r < H; r++) {
-                if (full[r] == (1 << W) - 1) { n++; continue; }
+                if (full[r] == (1 << W) - 1) { n++; gone |= 1L << r; continue; }
                 if (n > 0) { System.arraycopy(cells[r], 0, cells[r - n], 0, W); full[r - n] = full[r]; }
             }
             for (int r = H - n; r < H; r++) { java.util.Arrays.fill(cells[r], (byte) 0); full[r] = 0; }
             int out = 0;
             if (n > 0) {
-                lines += n; clearedAt = now; clearedCount = n;
+                lines += n; clearedAt = now; clearedCount = n; clearedRows = gone;
                 out = attack(n, ++chain); sent += out;
                 while (out > 0 && waits > 0) { int k = Math.min(out, waitRows[0]); out -= k; take(k); }   // what you send first eats the rot waiting for you
             } else {
@@ -156,7 +164,7 @@ public final class Rot {
                 thought = true;
                 int slow = 132 - 10 * Math.min(level, 10);
                 pace = Math.max(12, slow - slow * Math.min(Math.max(0, now - FASTER), 7200) / 14400);
-                plan = think(); planned = 0; fromY = y;
+                plan = level == DUMMY ? new int[0] : think(); planned = 0; fromY = y;
             }
             int age = now - born, busy = pace * 6 / 10;
             while (planned < plan.length && age >= busy * (planned + 1) / (plan.length + 1)) {
@@ -267,7 +275,7 @@ public final class Rot {
         if (you.dead) { winner = 2; return; }
         you.receive(boss.play(tick));
         if (boss.dead) winner = 1;
-        else if (tick >= END) winner = you.height() <= boss.height() ? 1 : 2;
+        else if (tick >= END) winner = you.height() + you.waiting() <= boss.height() + boss.waiting() ? 1 : 2;   // rot still on its way counts
     }
 
     /** Two matches with the same number are in the same state. */
@@ -275,7 +283,7 @@ public final class Rot {
         long h = tick * 31L + winner;
         for (Side s : new Side[]{you, boss}) {
             h = h * 1_000_003 + java.util.Arrays.deepHashCode(s.cells);
-            for (int v : new int[]{s.piece, s.turn, s.x, s.y, s.hold, s.chain, s.lines, s.sent, s.placed, s.waiting(), s.queue[0], s.fall, s.ground}) h = h * 1_000_003 + v;
+            for (int v : new int[]{s.piece, s.turn, s.x, s.y, s.hold, s.chain, s.lines, s.sent, s.placed, s.waiting(), s.queue[0], s.fall, s.ground, s.resets, s.lifts}) h = h * 1_000_003 + v;
         }
         return h;
     }
