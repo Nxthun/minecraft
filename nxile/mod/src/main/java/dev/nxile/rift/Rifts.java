@@ -533,6 +533,7 @@ public final class Rifts extends SavedData {
     public static boolean publicWorld(ServerLevel l) {
         var k = l.dimension();
         if (k == DIM || k == ABYSS || k == Level.OVERWORLD || k == dev.nxile.haven.Haven.DIM || k == dev.nxile.haven.FarmRealm.DIM) return false;
+        if (k.location().getNamespace().equals("nxile_looks")) return false;   // the dressing-room stages of the looks mod
         return !dev.nxile.domain.Domains.isDomain(l) && !l.dimensionType().hasCeiling();
     }
 
