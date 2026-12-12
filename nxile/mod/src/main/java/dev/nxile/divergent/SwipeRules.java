@@ -68,7 +68,8 @@ public final class SwipeRules {
 
     /**
      * The fight's attacks: combos of 1 to 4 attacks (longer with the Bloodline), a pause between combos, feints from
-     * Bloodline 4. Adaptation traits shift the mix ("miner" swings more overheads, "archer" more thrusts, "sailor" longer combos).
+     * Bloodline 4. Adaptation traits shift the mix: "miner" swings more overheads, "archer" more thrusts, "sailor" longer
+     * combos, "fighter" follows up faster, "farmer" feints more and from Bloodline 2.
      */
     public static List<Attack> timeline(long seed, int bloodline, Set<String> traits, int lengthMs) {
         Random r = new Random(seed);
@@ -76,7 +77,8 @@ public final class SwipeRules {
         int maxCombo = Math.min(4, 1 + bloodline / 2 + (traits.contains("sailor") ? 1 : 0));
         int over = bloodline >= 1 ? 15 + (traits.contains("miner") ? 20 : 0) : 0;
         int thrust = bloodline >= 2 ? 15 + (traits.contains("archer") ? 20 : 0) : 0;
-        double feint = bloodline >= 4 ? Math.min(0.3, 0.1 + 0.02 * bloodline) : 0;
+        double feint = (bloodline >= 4 ? Math.min(0.3, 0.1 + 0.02 * bloodline) : 0) + (bloodline >= 2 && traits.contains("farmer") ? 0.12 : 0);
+        int gap = traits.contains("fighter") ? 250 : 350;   // over the 230 ms in which a late answer still counts
         int t = INTRO_MS;
         while (t < lengthMs) {
             int n = 1 + r.nextInt(maxCombo);
@@ -85,7 +87,7 @@ public final class SwipeRules {
                 int kind = roll < 35 ? LEFT : roll < 70 ? RIGHT : roll < 70 + over ? OVERHEAD : THRUST;
                 int at = t + windup(bloodline, kind);
                 out.add(new Attack(at, kind, r.nextDouble() < feint));
-                t = at + 350 + r.nextInt(300);
+                t = at + gap + r.nextInt(300);
             }
             t += 1500 + r.nextInt(700);
         }

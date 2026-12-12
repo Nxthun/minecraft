@@ -69,7 +69,8 @@ public final class Hunts {
     static final int AMBUSH_ODDS = 30;           // one roll a second at night: about half a minute after it can happen
     static final int AMBUSH_DELAY_TICKS = 60;     // lights out, then it appears
     /** Adaptation thresholds since the last fight: blocks mined, bow/crossbow shots, metres by boat or swimming. */
-    static final Map<String, Integer> ADAPT = new LinkedHashMap<>(Map.of("miner", 1500, "archer", 100, "sailor", 2000));
+    static final Map<String, Integer> ADAPT = new LinkedHashMap<>();
+    static { ADAPT.put("miner", 1500); ADAPT.put("archer", 100); ADAPT.put("sailor", 2000); ADAPT.put("fighter", 4000); ADAPT.put("farmer", 300); }
 
     static final class Hunt {
         DivergentEntity ent;
@@ -202,10 +203,7 @@ public final class Hunts {
                     if (ent == null) return null;
                     ent.moveTo(x + 0.5, y, z + 0.5, p.getYRot(), 0);
                     ent.setNoAi(false);
-                    ent.setCustomName(Component.literal(DivergentData.fullName(e)));
-                    ent.setCustomNameVisible(true);
-                    if (!e.trophies.isEmpty()) ent.setItemSlot(EquipmentSlot.MAINHAND, e.trophies.get(e.trophies.size() - 1).copy());
-                    ent.setDropChance(EquipmentSlot.MAINHAND, 0);
+                    ent.dress(e);
                     lvl.addFreshEntity(ent);
                     return ent;
                 }
@@ -354,13 +352,18 @@ public final class Hunts {
 
     static Map<String, Integer> stats(ServerPlayer p) {
         ServerStatsCounter st = p.getStats();
-        long mined = 0, shots = 0;
-        for (var b : BuiltInRegistries.BLOCK) mined += st.getValue(Stats.BLOCK_MINED, b);
+        long mined = 0, shots = 0, crops = 0, picked = 0;
+        for (var b : BuiltInRegistries.BLOCK) {
+            if (b instanceof net.minecraft.world.level.block.CropBlock) crops += st.getValue(Stats.BLOCK_MINED, b); else mined += st.getValue(Stats.BLOCK_MINED, b);
+        }
+        for (var i : BuiltInRegistries.ITEM.getTagOrEmpty(net.neoforged.neoforge.common.Tags.Items.CROPS)) picked += st.getValue(Stats.ITEM_PICKED_UP, i.value());   // harvesting by right-click breaks no block
         for (var i : BuiltInRegistries.ITEM) if (i instanceof ProjectileWeaponItem) shots += st.getValue(Stats.ITEM_USED, i);
         long cm = st.getValue(Stats.CUSTOM.get(Stats.BOAT_ONE_CM)) + st.getValue(Stats.CUSTOM.get(Stats.SWIM_ONE_CM))
                 + st.getValue(Stats.CUSTOM.get(Stats.WALK_UNDER_WATER_ONE_CM));
         return Map.of("miner", (int) Math.min(Integer.MAX_VALUE, mined), "archer", (int) Math.min(Integer.MAX_VALUE, shots),
-                "sailor", (int) Math.min(Integer.MAX_VALUE, cm / 100));
+                "sailor", (int) Math.min(Integer.MAX_VALUE, cm / 100),
+                "fighter", st.getValue(Stats.CUSTOM.get(Stats.DAMAGE_DEALT)) / 10,   // melee only: that is what this stat counts
+                "farmer", (int) Math.min(Integer.MAX_VALUE, Math.max(crops, picked / 2) + 10L * st.getValue(Stats.CUSTOM.get(Stats.ANIMALS_BRED))));
     }
 
     /** One adaptation at most per fight: the habit you leaned on most since the last fight, past its threshold. */
@@ -371,7 +374,7 @@ public final class Hunts {
             double bestRatio = 1;
             for (var t : ADAPT.entrySet()) {
                 if (e.traits.contains(t.getKey())) continue;
-                double r = (now.get(t.getKey()) - e.statsAtLastFight.getOrDefault(t.getKey(), 0)) / (double) t.getValue();
+                double r = (now.get(t.getKey()) - e.statsAtLastFight.getOrDefault(t.getKey(), now.get(t.getKey()))) / (double) t.getValue();
                 if (r >= bestRatio) { bestRatio = r; best = t.getKey(); }
             }
             if (best != null) {
@@ -460,13 +463,16 @@ public final class Hunts {
             case "window" -> { e.escapes = n; data.changed(); }
             case "ambushnow" -> testAmbushNow = true;
             case "met" -> { e.met = n != 0; data.changed(); }
-            case "stat" -> {                                                                        // n: 1 miner, 2 archer, 3 sailor
+            case "stat" -> {                                                                        // n: 1 miner, 2 archer, 3 sailor, 4 fighter, 5 farmer, 6 a save from before the last two
                 Map<String, Integer> base = stats(p);
                 e.statsAtLastFight.clear();
                 e.statsAtLastFight.putAll(base);
                 switch (n) {
                     case 1 -> p.awardStat(Stats.BLOCK_MINED.get(Blocks.STONE), ADAPT.get("miner"));
                     case 2 -> p.awardStat(Stats.ITEM_USED.get(net.minecraft.world.item.Items.BOW), ADAPT.get("archer"));
+                    case 4 -> p.awardStat(Stats.CUSTOM.get(Stats.DAMAGE_DEALT), ADAPT.get("fighter") * 10);
+                    case 5 -> p.awardStat(Stats.BLOCK_MINED.get(Blocks.WHEAT), ADAPT.get("farmer"));
+                    case 6 -> { e.statsAtLastFight.remove("fighter"); e.statsAtLastFight.remove("farmer"); }
                     default -> p.awardStat(Stats.CUSTOM.get(Stats.BOAT_ONE_CM), ADAPT.get("sailor") * 100);
                 }
                 data.changed();
