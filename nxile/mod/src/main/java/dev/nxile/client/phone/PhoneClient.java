@@ -39,8 +39,14 @@ public final class PhoneClient {
 
     // settings (config/nxile-phone.properties)
     public static boolean banners = true, sound = true, leftSide = false;
-    // map pins (config/nxile-pins.txt): name|dimension|x|y|z
-    public record Pin(String name, String dim, int x, int y, int z) {}
+    // map pins: on a server with Nxile they live there (P1, shared with the party, up to 10); otherwise in
+    // config/nxile-pins.txt (name|dimension|x|y|z). owner is "" for the player's own pins.
+    public record Pin(String name, String dim, int x, int y, int z, String owner) {
+        Pin(String name, String dim, int x, int y, int z) { this(name, dim, x, y, z, ""); }
+        boolean mine() { return owner.isEmpty(); }
+    }
+    /** Pins from the server this session (null until the first push: then the local file is uploaded once). */
+    static List<Pin> serverPins;
     public static final List<Pin> pins = new ArrayList<>();
     public static Pin tracked;
 
@@ -59,7 +65,7 @@ public final class PhoneClient {
         load();
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post ev) -> tick());
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post ev) -> frame());
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut ev) -> { PhoneState.reset(); tracked = null; });
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut ev) -> { PhoneState.reset(); tracked = null; serverPins = null; load(); });
     }
 
     static void tick() {
@@ -161,14 +167,58 @@ public final class PhoneClient {
             if (pins.stream().noneMatch(p -> p.name().equals(nm))) break;
             n++;
         }
+        if (online()) {   // the server keeps pins (even before its first list arrives)
+            if (pins.stream().filter(Pin::mine).count() >= 10) { PhoneState.note(new PhoneState.Note(0, 0xFF4D5E, "Map pins", "You have 10 pins. Remove one first.", System.currentTimeMillis())); return; }
+            ask(PhoneNet.ASK_PIN_ADD, "Pin " + n, dim(), Integer.toString(mc.player.getBlockX()), Integer.toString(mc.player.getBlockY()), Integer.toString(mc.player.getBlockZ()));
+            return;
+        }
         pins.add(0, new Pin("Pin " + n, dim(), mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ()));
         save();
     }
 
     static void removePin(Pin p) {
-        pins.remove(p);
+        if (!p.mine()) return;   // a party member's pin is theirs to remove
         if (p.equals(tracked)) tracked = null;
+        if (online()) { ask(PhoneNet.ASK_PIN_DEL, p.name()); return; }
+        pins.remove(p);
         save();
+    }
+
+    /** A PINS push: the server's list replaces the local one; local pins from before P1 are uploaded once. */
+    public static void serverPins(List<Pin> l) {
+        boolean first = serverPins == null;
+        serverPins = l;
+        if (first && !Minecraft.getInstance().hasSingleplayerServer()) {   // a singleplayer world never takes them
+            // pins from before P1 (config/nxile-pins.txt, newest first): uploaded once, oldest first in one ask, and the
+            // file is set aside so they never come back after being removed on a server
+            List<Pin> local = new ArrayList<>();
+            for (Pin p : pins) if (p.mine()) local.add(p);
+            local = new ArrayList<>(local.subList(0, Math.min(10, local.size())));
+            java.util.Collections.reverse(local);
+            boolean up = !local.isEmpty() && l.stream().noneMatch(Pin::mine);
+            if (up) {
+                List<String> a = new ArrayList<>();
+                for (Pin p : local) { a.add(p.name()); a.add(p.dim()); a.add(Integer.toString(p.x())); a.add(Integer.toString(p.y())); a.add(Integer.toString(p.z())); }
+                ask(PhoneNet.ASK_PIN_ADD, a.toArray(new String[0]));
+                Nxile.LOG.info("[nxile-phone] uploaded {} local pins", local.size());
+            }
+            if (up) {
+                try {
+                    Path pf = dir().resolve("nxile-pins.txt");
+                    if (Files.exists(pf)) Files.move(pf, dir().resolve("nxile-pins.uploaded.txt"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException ex) {
+                    Nxile.LOG.warn("[nxile-phone] could not set the old pins file aside: {}", ex.toString());
+                }
+            }
+        }
+        pins.clear();
+        pins.addAll(l);
+        if (tracked != null) {   // the server may have cleaned the name: keep tracking the same spot
+            Pin was = tracked;
+            tracked = pins.stream().filter(p -> p.owner().equals(was.owner()) && p.dim().equals(was.dim()) && p.x() == was.x() && p.y() == was.y() && p.z() == was.z())
+                    .findFirst().orElse(null);
+        }
+        Nxile.LOG.info("[nxile-phone] pins {} ({} mine)", l.size(), l.stream().filter(Pin::mine).count());
     }
 
     /** "123 m NE", or the pin's world when it is in another one. */
@@ -219,6 +269,7 @@ public final class PhoneClient {
             Files.writeString(dir().resolve("nxile-phone.properties"),
                     "banners=" + banners + "\nsound=" + sound + "\nside=" + (leftSide ? "left" : "right") + "\n", StandardCharsets.UTF_8);
             StringBuilder b = new StringBuilder();
+            if (serverPins != null) return;   // the server's pins are never written over the local file
             for (Pin p : pins) b.append(p.name()).append('|').append(p.dim()).append('|').append(p.x()).append('|').append(p.y()).append('|').append(p.z()).append('\n');
             Files.writeString(dir().resolve("nxile-pins.txt"), b.toString(), StandardCharsets.UTF_8);
         } catch (IOException ex) {

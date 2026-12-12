@@ -15,7 +15,7 @@ public final class PhoneState {
     private PhoneState() {}
 
     public record Note(int ch, int color, String title, String body, long at) {}
-    public record Thread(String name, boolean online, int unread, String last, long at) {}
+    public record Thread(String name, boolean online, int unread, String last, long at, java.util.UUID id) {}
     public record Msg(boolean mine, long at, long read, String text) {}
     public record TitleRow(String id, String label) {}
     /** kind: owe, owed, lent, borrowed. */
@@ -31,6 +31,7 @@ public final class PhoneState {
     public static List<LedgerRow> ledger = List.of();
     public static List<Thread> threads = List.of();
     public static String threadWith = "";
+    public static java.util.UUID threadId;   // who the open thread is with
     public static boolean threadOnline;
     public static List<Msg> msgs = List.of();
     public static final Deque<Note> notes = new ArrayDeque<>();
@@ -57,24 +58,33 @@ public final class PhoneState {
                     for (int i = 1; i + 1 < s.size(); i += 2) t.add(new TitleRow(s.get(i), s.get(i + 1)));
                     titles = t;
                 }
+                case PhoneNet.PINS -> {
+                    List<PhoneClient.Pin> l = new ArrayList<>();
+                    for (int i = 0; i + 5 < s.size(); i += 6)
+                        l.add(new PhoneClient.Pin(s.get(i + 1), s.get(i + 2), Integer.parseInt(s.get(i + 3)), Integer.parseInt(s.get(i + 4)),
+                                Integer.parseInt(s.get(i + 5)), s.get(i)));
+                    PhoneClient.serverPins(l);
+                }
                 case PhoneNet.DM_LIST -> {
                     List<Thread> t = new ArrayList<>();
-                    for (int i = 0; i + 4 < s.size(); i += 5)
-                        t.add(new Thread(s.get(i), "1".equals(s.get(i + 1)), Integer.parseInt(s.get(i + 2)), s.get(i + 3), Long.parseLong(s.get(i + 4))));
+                    for (int i = 0; i + 5 < s.size(); i += 6)
+                        t.add(new Thread(s.get(i), "1".equals(s.get(i + 1)), Integer.parseInt(s.get(i + 2)), s.get(i + 3), Long.parseLong(s.get(i + 4)),
+                                java.util.UUID.fromString(s.get(i + 5))));
                     threads = t;
+                    dev.nxile.Nxile.LOG.info("[nxile-phone] dm list {} rows", t.size());
                 }
                 case PhoneNet.DM_THREAD -> {
                     List<Msg> m = new ArrayList<>();
-                    for (int i = 2; i + 3 < s.size(); i += 4)
+                    for (int i = 3; i + 3 < s.size(); i += 4)
                         m.add(new Msg("1".equals(s.get(i)), Long.parseLong(s.get(i + 1)), Long.parseLong(s.get(i + 2)), s.get(i + 3)));
                     // only the thread the phone has open; pushes for other threads (new message, read receipt) are dropped
-                    if (threadWith.equalsIgnoreCase(s.get(0))) {
+                    if (s.get(2).equals(String.valueOf(threadId))) {
                         threadWith = s.get(0);
                         threadOnline = "1".equals(s.get(1));
                         msgs = m;
                         boolean unread = false;
                         for (Msg x : m) if (!x.mine() && x.read() == 0) unread = true;
-                        if (unread && viewingThread) PhoneNet.ask(PhoneNet.ASK_DM_OPEN, threadWith);
+                        if (unread && viewingThread) PhoneNet.ask(PhoneNet.ASK_DM_OPEN, threadId.toString());
                     }
                 }
                 default -> { }
@@ -100,6 +110,6 @@ public final class PhoneState {
 
     public static void reset() {
         balance = -1; streak = 0; claimed = false; equipped = ""; titles = List.of(); ledger = List.of(); threads = List.of();
-        threadWith = ""; msgs = List.of(); notes.clear(); banners.clear(); unseen = 0; viewingThread = false;
+        threadWith = ""; threadId = null; msgs = List.of(); notes.clear(); banners.clear(); unseen = 0; viewingThread = false;
     }
 }

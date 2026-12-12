@@ -1,0 +1,3 @@
+Complementary Shaders - Reimagined, by EminGT and the Complementary Development team.
+Downloaded from Modrinth, not changed: https://modrinth.com/shader/complementary-reimagined
+Off by default. Turn it on in Options > Video Settings > Shader Packs.

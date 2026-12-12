@@ -110,7 +110,18 @@ public final class ClientHouses {
         return have != null ? have : upload(px, n);
     }
 
-    public static int[] crestOf(UUID u) { IdentityNet.Entry e = HOUSES.get(u); return e == null ? null : e.crest(); }
+    /** Offline hunters' houses the server sent for the phone (P1); online ones are in HOUSES. */
+    static final Map<UUID, IdentityNet.Entry> KNOWN = new HashMap<>();
+
+    public static void known(IdentityNet.Known k) {
+        for (IdentityNet.Entry e : k.houses()) KNOWN.put(e.id(), e);
+        Nxile.LOG.info("[nxile-identity] offline houses known: {}", KNOWN.size());
+    }
+
+    static IdentityNet.Entry entry(UUID u) { IdentityNet.Entry e = HOUSES.get(u); return e != null ? e : KNOWN.get(u); }
+
+    public static int rgbOf(UUID u) { IdentityNet.Entry e = entry(u); return e == null ? -1 : e.rgb() & 0xFFFFFF; }
+    public static int[] crestOf(UUID u) { IdentityNet.Entry e = entry(u); return e == null ? null : e.crest(); }
 
     /** The crest shrunk to s x s by box averaging (a cell is drawn when at least half of it is painted). */
     static int[] shrink(int[] px, int s) {
@@ -180,7 +191,7 @@ public final class ClientHouses {
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) {
-        HOUSES.clear();
+        HOUSES.clear(); KNOWN.clear();
         card = null;
     }
 }

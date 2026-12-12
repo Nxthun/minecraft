@@ -1000,7 +1000,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "57eb2817dd20c33ea239222f512d6e1263860a7176fb18a03a956af38216c811"
+hash = "e13005b6f9fbe8ca41ca8d66b963d976eeaeb4b00ba7599a65253748681e44de"
 
 [[files]]
 file = "mods/nxile_looks-0.2.0.jar"
@@ -1613,3 +1613,12 @@ hash = "84edb565d588f48e165a8f87d970fbf1534cf5282f318ba3877600ee94fba3c7"
 [[files]]
 file = "resourcepacks/nxile-dark/pack.png"
 hash = "5c3dbd3b6b50d17db9bb67012436f78641223ff6e330ecd1eb57ba793000dfa7"
+
+[[files]]
+file = "shaderpacks/CREDITS.txt"
+hash = "6f93a09f326bca554e89cf41fbe355112b58016c9620e1b675652f7b80ea4c2c"
+
+[[files]]
+file = "shaderpacks/complementary-reimagined.pw.toml"
+hash = "49a78441f92ca290d17cbbb288c96e058f5cf34950b459eef79f92d002d7b80a"
+metafile = true

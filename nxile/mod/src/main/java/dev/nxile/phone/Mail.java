@@ -88,8 +88,18 @@ public final class Mail extends SavedData {
 
     private void remember(UUID id, String name) {
         String old = names.put(id, name);
-        if (old != null && !old.equalsIgnoreCase(name)) ids.remove(old.toLowerCase(java.util.Locale.ROOT));
+        if (old != null && !old.equalsIgnoreCase(name)) ids.remove(old.toLowerCase(java.util.Locale.ROOT), id);   // someone else may have that name by now
         ids.put(name.toLowerCase(java.util.Locale.ROOT), id);
+    }
+
+    /** Test only: n made-up hunters "Seen000".. as if they had played here. */
+    static void testSeen(MinecraftServer s, int n) {
+        Mail m = get(s);
+        for (int i = 0; i < n; i++) {
+            String name = String.format(java.util.Locale.ROOT, "Seen%03d", i);
+            m.remember(UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(java.nio.charset.StandardCharsets.UTF_8)), name);
+        }
+        m.setDirty();
     }
 
     /** Called on login: the player can now be messaged by name, also while offline. */
@@ -105,6 +115,15 @@ public final class Mail extends SavedData {
         ServerPlayer on = s.getPlayerList().getPlayerByName(name);
         if (on != null) return Optional.of(on.getUUID());
         return Optional.ofNullable(get(s).ids.get(name.toLowerCase(java.util.Locale.ROOT)));
+    }
+
+    /** A player by uuid (the phone's lists: two hunters can share a name after a rename) or by name (chat). */
+    static Optional<UUID> find(MinecraftServer s, String who) {
+        if (who.length() != 36) return byName(s, who);
+        try {
+            UUID id = UUID.fromString(who);
+            return get(s).names.containsKey(id) || s.getPlayerList().getPlayer(id) != null ? Optional.of(id) : Optional.empty();
+        } catch (IllegalArgumentException e) { return Optional.empty(); }
     }
 
     public static String nameOf(MinecraftServer s, UUID id) {
@@ -134,7 +153,7 @@ public final class Mail extends SavedData {
         MinecraftServer s = from.getServer();
         String text = clean(raw);
         if (text.isEmpty()) return;
-        Optional<UUID> to = byName(s, toName);
+        Optional<UUID> to = find(s, toName);
         if (to.isEmpty()) { Chat.warn(from, "No player called ", Chat.hi(Chat.Ch.PARTY, toName.length() > 16 ? toName.substring(0, 16) : toName), " has played here."); return; }
         UUID tid = to.get();
         if (tid.equals(from.getUUID())) { Chat.warn(from, "You can't message yourself."); return; }
@@ -160,7 +179,7 @@ public final class Mail extends SavedData {
     /** The player opened a thread: everything the other player sent is now read, and they see the receipt. */
     static void open(ServerPlayer p, String otherName) {
         MinecraftServer s = p.getServer();
-        Optional<UUID> o = byName(s, otherName);
+        Optional<UUID> o = find(s, otherName);
         if (o.isEmpty()) return;
         UUID oid = o.get();
         Mail m = get(s);
@@ -179,12 +198,13 @@ public final class Mail extends SavedData {
         sendList(p);
     }
 
-    /** other name, other online (1/0), then 4 strings per message: mine (1/0), time, read time, text. */
+    /** other name, other online (1/0), other uuid, then 4 strings per message: mine (1/0), time, read time, text. */
     static void sendThread(ServerPlayer p, UUID other) {
         MinecraftServer s = p.getServer();
         List<String> out = new ArrayList<>();
         out.add(nameOf(s, other));
         out.add(s.getPlayerList().getPlayer(other) != null ? "1" : "0");
+        out.add(other.toString());
         List<Msg> l = get(s).threads.getOrDefault(key(p.getUUID(), other), List.of());
         for (Msg x : l.subList(Math.max(0, l.size() - SEND), l.size())) {
             out.add(x.from.equals(p.getUUID()) ? "1" : "0");
@@ -197,12 +217,13 @@ public final class Mail extends SavedData {
 
     /**
      * Every player the phone can message: those with a thread (newest first), then online players, then everyone the
-     * server has seen. 5 strings each: name, online (1/0), unread count, last text, last time.
+     * server has seen (P1, owner Dec 11: the "New message" list), by name. 6 strings each: name, online (1/0), unread
+     * count, last text, last time, uuid.
      */
     static void sendList(ServerPlayer p) {
         MinecraftServer s = p.getServer();
         Mail m = get(s);
-        record Row(String name, boolean on, int unread, String last, long at) {}
+        record Row(String name, boolean on, int unread, String last, long at, UUID id) {}
         List<Row> rows = new ArrayList<>();
         Set<UUID> seen = new LinkedHashSet<>();
         for (Map.Entry<String, List<Msg>> e : m.threads.entrySet()) {
@@ -212,19 +233,35 @@ public final class Mail extends SavedData {
             for (Msg x : e.getValue()) if (x.from.equals(o) && x.read == 0) unread++;
             Msg last = e.getValue().get(e.getValue().size() - 1);
             rows.add(new Row(nameOf(s, o), s.getPlayerList().getPlayer(o) != null, unread,
-                    (last.from.equals(p.getUUID()) ? "You: " : "") + last.text, last.time));
+                    (last.from.equals(p.getUUID()) ? "You: " : "") + last.text, last.time, o));
             seen.add(o);
         }
         rows.sort(Comparator.comparingLong(Row::at).reversed());
+        if (rows.size() > 50) {   // older threads are still reachable through "New message"
+            for (Row r : rows.subList(50, rows.size())) seen.remove(r.id);
+            rows.subList(50, rows.size()).clear();
+        }
+        List<Row> others = new ArrayList<>();
         for (ServerPlayer on : s.getPlayerList().getPlayers())
             if (!on.getUUID().equals(p.getUUID()) && seen.add(on.getUUID()))
-                rows.add(new Row(on.getGameProfile().getName(), true, 0, "", 0));
-        if (rows.size() > 50) rows.subList(50, rows.size()).clear();
+                others.add(new Row(on.getGameProfile().getName(), true, 0, "", 0, on.getUUID()));
+        others.sort(Comparator.comparing(r -> r.name.toLowerCase(java.util.Locale.ROOT)));
+        List<Row> away = new ArrayList<>();
+        for (Map.Entry<UUID, String> e : m.names.entrySet())
+            if (!e.getKey().equals(p.getUUID()) && seen.add(e.getKey())) away.add(new Row(e.getValue(), false, 0, "", 0, e.getKey()));
+        away.sort(Comparator.comparing(r -> r.name.toLowerCase(java.util.Locale.ROOT)));
+        others.addAll(away);
+        if (others.size() > 200) others.subList(200, others.size()).clear();
+        rows.addAll(others);
         List<String> out = new ArrayList<>();
         for (Row r : rows) {
             out.add(r.name); out.add(r.on ? "1" : "0"); out.add(Integer.toString(r.unread)); out.add(r.last); out.add(Long.toString(r.at));
+            out.add(r.id.toString());
         }
         PhoneNet.push(p, PhoneNet.DM_LIST, out);
+        List<UUID> ids = new ArrayList<>();
+        for (Row r : rows) ids.add(r.id);
+        dev.nxile.haven.IdentityNet.known(p, ids);   // the rows' colours and crests, offline hunters too (threads first)
     }
 
     static int unread(ServerPlayer p) {

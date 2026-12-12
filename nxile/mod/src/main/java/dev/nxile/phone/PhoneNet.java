@@ -20,11 +20,11 @@ import java.util.List;
  */
 public final class PhoneNet {
     // Push kinds
-    public static final int NOTIFY = 0, BANK = 1, TITLES = 2, DM_LIST = 3, DM_THREAD = 4;
+    public static final int NOTIFY = 0, BANK = 1, TITLES = 2, DM_LIST = 3, DM_THREAD = 4, PINS = 5;
     // Ask kinds
-    public static final int ASK_OPEN = 0, ASK_RUN = 1, ASK_DM_OPEN = 2, ASK_DM_SEND = 3;
+    public static final int ASK_OPEN = 0, ASK_RUN = 1, ASK_DM_OPEN = 2, ASK_DM_SEND = 3, ASK_PIN_ADD = 4, ASK_PIN_DEL = 5;
 
-    static final int MAX_STRINGS = 256, MAX_LEN = 512;
+    static final int MAX_STRINGS = 4096, MAX_LEN = 512;   // P1: 250 Messages rows or a full party's pins (64 x 10), 6 strings each
 
     public record Push(int kind, List<String> s) implements CustomPacketPayload {
         public static final Type<Push> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Nxile.MODID, "phone_push"));
@@ -68,7 +68,7 @@ public final class PhoneNet {
     private PhoneNet() {}
 
     public static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("1").optional();
+        var r = e.registrar("2").optional();   // 2: P1 (DM_LIST rows of 6, pins, up to 4096 strings)
         r.playToClient(Push.TYPE, Push.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PhoneState.accept(p.kind(), p.s())));
         r.playToServer(Ask.TYPE, Ask.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) Phone.handle(sp, p.kind(), p.s());

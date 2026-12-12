@@ -91,6 +91,23 @@ public final class Parties {
         return false;
     }
 
+    /** Everyone else in u's OPAC party, online or not (P1 map pins); empty without a party. */
+    public static java.util.List<UUID> members(MinecraftServer server, UUID u) {
+        Object party = party(server, u);
+        if (party == null) return java.util.List.of();
+        try {
+            java.util.List<UUID> out = new java.util.ArrayList<>();
+            for (Object m : ((Stream<?>) members.invoke(party)).toList()) {
+                UUID id = (UUID) uuidOf.invoke(m);
+                if (!id.equals(u)) out.add(id);
+            }
+            return out;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            warn(e);
+            return java.util.List.of();
+        }
+    }
+
     private static Object party(MinecraftServer server, UUID u) {
         Object mgr = manager(server);
         if (mgr == null) return null;

@@ -814,7 +814,7 @@ def cmd_wait_ready(a):
 
 XK = {"ESC": "Escape", "ENTER": "Return", "TAB": "Tab", "SPACE": "space", "BACKSPACE": "BackSpace", "SHIFT": "Shift_L",
       "CTRL": "Control_L", "ALT": "Alt_L", "UP": "Up", "DOWN": "Down", "LEFT": "Left", "RIGHT": "Right",
-      "SLASH": "slash", "GRAVE": "grave"}
+      "SLASH": "slash", "GRAVE": "grave", "DELETE": "Delete"}
 XK.update({f"F{i}": f"F{i}" for i in range(1, 13)})
 
 
