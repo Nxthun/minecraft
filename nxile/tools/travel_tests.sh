@@ -58,7 +58,7 @@ CLB launch --name $B --server 127.0.0.1:25941 --xmx 4G >/dev/null || echo "FAIL 
 # test floor far from spawn, rifts and the plaza
 X=420; Z=-380; Y=$(R "execute in minecraft:overworld run forceload add $X $Z" >/dev/null; sleep 2; echo 120)
 R "execute in minecraft:overworld run fill $((X-6)) $((Y-1)) $((Z-6)) $((X+6)) $((Y-1)) $((Z+6)) minecraft:stone_bricks" \
-  "execute in minecraft:overworld run fill $((X-6)) $Y $((Z-6)) $((X+6)) $((Y+6)) $((Z+6)) minecraft:air" >/dev/null
+  "execute in minecraft:overworld run fill $((X-6)) $Y $((Z-6)) $((X+6)) $((Y+6)) $((Z+6)) minecraft:air" "gamerule doMobSpawning false" "time set 6000" "kill @e[type=!minecraft:player,x=$((X-40)),y=$((Y-20)),z=$((Z-40)),dx=80,dy=60,dz=80]" >/dev/null   # monsters on the floor killed A 15 times on Dec 12
 # teleport A to the floor; after a dimension change wait out the loading screen (keys pressed during it are lost)
 here(){ local d; d=$(DIM $A); R "execute in minecraft:overworld run tp $A $(h $X) $Y $(h $Z) ${1:-180} ${2:-0}" >/dev/null
   if [ "$d" = '"minecraft:overworld"' ]; then sleep 2; else CLA wait-ready --expect-load 15 --settle 2 >/dev/null; fi; }
@@ -284,5 +284,5 @@ say "/back" 3; check "/back is off after death too" "nknown" "$(chat $m)"
 check "no Nxile errors" "^0$" "$(grep -c 'nxile.*\(ERROR\|Exception\)\|ERROR.*nxile' $LOG)"
 
 R "gamemode survival $B" "op $B" >/dev/null; CLB stop >/dev/null
-R "op $A" "execute in minecraft:overworld run forceload remove $X $Z" >/dev/null
+R "op $A" "execute in minecraft:overworld run forceload remove $X $Z" "gamerule doMobSpawning true" >/dev/null
 echo "done: $FAILS failed check(s)"

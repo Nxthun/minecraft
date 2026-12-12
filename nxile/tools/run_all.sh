@@ -20,7 +20,12 @@ for x in ${ONLY:-}; do case " $ALL " in *" $x "*) ;; *) echo "unknown suite '$x'
 want(){ case " ${ONLY:-$ALL} " in *" $1 "*) return 0;; *) return 1;; esac; }
 free_mb(){ awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo; }
 UP=0; FRESH=0; BAD=0
-start(){ down; clear_back; NAME=NxileTestA bash ingame_check.sh up > up.log 2>&1; local rc=$?; echo "(up: $(tail -1 up.log))"; [ $rc = 0 ] && UP=1 || UP=0; return $rc; }
+# divergent and rules tests leave a stone floor at y 199 over the spots at y 120: it makes them dark, and monsters kill the test player there (Dec 12)
+clear_roofs(){ local o="execute in minecraft:overworld run" b
+  for b in "392 -408 464 -352" "-464 336 -376 424"; do set -- $b
+    python3 rcon.py "$o forceload add $1 $2 $3 $4" >/dev/null; sleep 8
+    python3 rcon.py "$o fill $1 199 $2 $3 202 $4 air" "$o fill $1 203 $2 $3 206 $4 air" "$o forceload remove $1 $2 $3 $4" | grep -i "filled\|not loaded" | sed "s/^/(roof at $1 $2: /; s/$/)/"; done; }
+start(){ down; clear_back; NAME=NxileTestA bash ingame_check.sh up > up.log 2>&1; local rc=$?; echo "(up: $(tail -1 up.log))"; [ $rc = 0 ] && { UP=1; clear_roofs; } || UP=0; return $rc; }
 norun(){ echo "## $1: NOT RUN ($2)"; BAD=$((BAD+1)); }
 suite(){ # name, title, script, log [, keep-these-out pattern]
   want $1 || return 0

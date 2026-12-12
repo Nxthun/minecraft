@@ -5,6 +5,7 @@ Mods: the altair test client's packwiz-installed mods (the whole pack, client mo
 replaced by the given one, plus any extra jars (e.g. a mod on trial and its dependencies). Config, kubejs and
 resource packs: the given pack folder (nxile/pack, copied over). No saves, logs, caches or test options.
 Usage: play_instance.py <name> <game dir with mods/> <pack dir> <nxile jar> <out zip> [extra jar ...]
+JOIN=host:port in the environment: the instance joins that server when it starts.
 """
 import json
 import os
@@ -33,6 +34,8 @@ JvmArgs="-XX:+UseG1GC -Dorg.lwjgl.system.allocator=system"
 uuid={uuid.uuid4().hex}
 AutomaticJava=true
 """
+if os.environ.get("JOIN"):
+    CFG += f"JoinServerOnLaunch=true\nJoinServerOnLaunchAddress={os.environ['JOIN']}\n"
 
 root = name + "/"
 n_mods = 0
