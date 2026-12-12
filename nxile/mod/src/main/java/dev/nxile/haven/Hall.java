@@ -41,9 +41,9 @@ import java.util.*;
 
 /**
  * The Nexus Hall (realms-loop rounds 21-22): a statue of each player in the Nexus, built from vanilla entities so no
- * client art is needed. Per player: a pedestal block by rank, an armour stand wearing their head with rank-material
- * armour and sword, a plaque (text display) with their name, rank, level and raid record, and a trophy shelf (item
- * displays) with the newest heads they took in Breaches. Stats are snapshotted while the player is online (login,
+ * client art is needed. Per player (owner Dec 11): a rock pile by rank, an armour stand wearing their head with
+ * rank-material armour and sword, a banner wall with their house crest (3x3 maps), lantern posts, a one-line plaque
+ * (text display) and a trophy shelf (item displays) with the newest heads they took in Breaches. Stats are snapshotted while the player is online (login,
  * logout, every 5 minutes), so a statue stays up while its owner is away; a statue is rebuilt only when its snapshot
  * changes. The row goes where an op puts it ({@code /nxile hall set}). Everything here is a PLACEHOLDER look until the
  * owner approves statues.
@@ -66,7 +66,7 @@ public final class Hall extends SavedData {
     final Set<UUID> dirty = new HashSet<>();
     /** uuid → build generation; statue entities tagged with an older one are stale. */
     final Map<UUID, Integer> gens = new HashMap<>();
-    /** uuid → the block a pedestal replaced (pos + state), put back when the row moves. */
+    /** uuid → the blocks a statue replaced ("blocks": pos + state each), put back when the row moves. */
     final Map<UUID, CompoundTag> under = new HashMap<>();
 
     static Hall get(MinecraftServer s) {
@@ -120,8 +120,9 @@ public final class Hall extends SavedData {
         c.putInt("level", lvl);
         c.putString("rank", Hunter.rank(lvl));
         c.putIntArray("raid", dev.nxile.domain.RaidRules.record(s, p.getUUID()));
-        c.putString("house", Identity.houseLine(s, p.getUUID()));   // J1: crest + house under the name
+        c.putString("house", Identity.houseLine(s, p.getUUID()));   // J1: the house; J2b: plaque colour, banner
         c.putInt("houseColour", Identity.rgb(s, p.getUUID()));
+        c.putInt("crest", Identity.crestHash(s, p.getUUID()));
         put(h, p.getUUID(), old, c);
     }
 
@@ -150,17 +151,6 @@ public final class Hall extends SavedData {
     }
 
     // ---- building -------------------------------------------------------------------------------------------------
-
-    static Block pedestal(String rank) {
-        return switch (rank) {
-            case "D" -> Blocks.IRON_BLOCK;
-            case "C" -> Blocks.GOLD_BLOCK;
-            case "B" -> Blocks.DIAMOND_BLOCK;
-            case "A" -> Blocks.NETHERITE_BLOCK;
-            case "S" -> Blocks.SEA_LANTERN;
-            default -> Blocks.SMOOTH_STONE;
-        };
-    }
 
     /** helmet slot unused (the head goes there); chest, legs, feet, sword. */
     static Item[] gear(String rank) {
@@ -209,21 +199,36 @@ public final class Hall extends SavedData {
         BlockPos b = base(slot);
         if (!ready(l, b)) return false;   // try again next second, once the entities there are loaded
         final String mine = TAG + "_" + u;
-        for (Entity e : l.getEntitiesOfClass(Entity.class, new AABB(b).inflate(3), e -> e.getTags().contains(mine))) e.discard();
+        for (Entity e : l.getEntitiesOfClass(Entity.class, box(b), e -> e.getTags().contains(mine))) e.discard();
         int gen = gens.merge(u, 1, Integer::sum);
         String own = mine + "|" + gen;
         String rank = c.getString("rank"), name = c.getString("name");
         float yaw = facing.toYRot();
         double x = b.getX() + 0.5, z = b.getZ() + 0.5;
-        CompoundTag was = under.get(u);
-        if (was == null || was.getLong("pos") != b.asLong()) {   // first build here: remember what the pedestal covers
-            CompoundTag w = new CompoundTag();
-            w.putLong("pos", b.asLong());
-            w.put("state", NbtUtils.writeBlockState(l.getBlockState(b)));
-            under.put(u, w);
+        // J2b (owner Dec 11): a rock pile by rank, a banner wall with the house crest, braziers, a carpet, a one-line plaque
+        Direction right = facing.getCounterClockWise(), back = facing.getOpposite(), f = facing;
+        java.util.function.BiFunction<int[], Integer, BlockPos> rel = (d, dy) -> b.relative(right, d[0]).relative(back, d[1]).above(dy);
+        Block[] pile = pile(rank);
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++) {
+                put(l, u, rel.apply(new int[]{dx, dz}, 0), pile[Math.floorMod(dx * 7 + dz * 13 + slot, pile.length)].defaultBlockState());
+                boolean top = (dx == 0 && dz >= 0) || (dz == 0);
+                if (top) put(l, u, rel.apply(new int[]{dx, dz}, 1), pile[Math.floorMod(dx * 5 + dz * 11 + slot + 1, pile.length)].defaultBlockState());
+            }
+        for (int dx : new int[]{-1, 1}) {   // lantern posts on the rear corners (campfire smoke hid the statues)
+            put(l, u, rel.apply(new int[]{dx, 1}, 1), Blocks.POLISHED_BLACKSTONE_WALL.defaultBlockState());
+            put(l, u, rel.apply(new int[]{dx, 1}, 2), Blocks.LANTERN.defaultBlockState());
         }
-        l.setBlockAndUpdate(b, pedestal(rank).defaultBlockState());
-        // the figure
+        for (int dx = -1; dx <= 1; dx++)   // the banner wall
+            for (int dy = 0; dy <= 8; dy++)
+                put(l, u, rel.apply(new int[]{dx, 2}, dy), (dy == 8 ? (dx == 0 ? Blocks.CHISELED_POLISHED_BLACKSTONE : Blocks.POLISHED_BLACKSTONE_BRICK_SLAB)
+                        : dy == 0 ? Blocks.POLISHED_BLACKSTONE : Blocks.POLISHED_BLACKSTONE_BRICKS).defaultBlockState());
+        for (int dz : new int[]{-2, -3}) {   // a short runner towards the plaque
+            BlockPos cp = rel.apply(new int[]{0, dz}, 0);
+            if (l.getBlockState(cp).isAir() && l.getBlockState(cp.below()).isFaceSturdy(l, cp.below(), Direction.UP)) put(l, u, cp, Blocks.RED_CARPET.defaultBlockState());
+        }
+        double sy = b.getY() + 2;   // the statue stands on the pile's top centre
+        // the figure, a quarter bigger than a player
         Item[] g = gear(rank);
         CompoundTag st = new CompoundTag();
         st.putString("id", "minecraft:armor_stand");
@@ -234,6 +239,12 @@ public final class Hall extends SavedData {
         st.putBoolean("PersistenceRequired", true);
         st.putInt("DisabledSlots", 4144959);
         if ("S".equals(rank)) st.putBoolean("Glowing", true);
+        ListTag attrs = new ListTag();
+        CompoundTag scale = new CompoundTag();
+        scale.putString("id", "minecraft:generic.scale");
+        scale.putDouble("base", 1.25);
+        attrs.add(scale);
+        st.put("attributes", attrs);
         ListTag armour = new ListTag();
         armour.add(item(l, new ItemStack(g[2])));
         armour.add(item(l, new ItemStack(g[1])));
@@ -250,29 +261,23 @@ public final class Hall extends SavedData {
         pose.put("Head", floats(-5f, 0f, 0f));
         st.put("Pose", pose);
         tag(st, own);
-        spawn(l, st, x, b.getY() + 1, z, yaw);
-        // the plaque, in front of the pedestal
-        int[] r = c.getIntArray("raid");
-        int raids = r.length > 0 ? r[0] : 0, out = r.length > 1 ? r[1] : 0, kills = r.length > 2 ? r[2] : 0, defends = r.length > 4 ? r[4] : 0;
-        net.minecraft.network.chat.MutableComponent plaque = Component.literal(name).withStyle(x2 -> x2.withBold(true).withColor(rankColor(rank)));
-        if (!c.getString("house").isEmpty()) plaque.append(Component.literal("\n" + c.getString("house")).withStyle(x2 -> x2.withBold(false).withColor(c.getInt("houseColour"))));
-        String json = Component.Serializer.toJson(plaque
-                .append(Component.literal("\nRank " + rank + "  ·  Lv " + c.getInt("level")).withStyle(x2 -> x2.withBold(false).withColor(0xD7C6FF)))
-                .append(Component.literal("\nRaids " + raids + "  ·  Got out " + out).withStyle(x2 -> x2.withBold(false).withColor(0xB8BAC6)))
-                .append(Component.literal("\nKills " + kills + "  ·  Defends " + defends).withStyle(x2 -> x2.withBold(false).withColor(0xB8BAC6))), l.registryAccess());
+        spawn(l, st, x, sy, z, yaw);
+        // the plaque: one line on the pile's front face
+        String houseName = c.getString("house");
+        int hc = c.contains("houseColour") ? c.getInt("houseColour") : 0xFFFFFF;
+        net.minecraft.network.chat.MutableComponent plaque = Component.literal(name).withStyle(x2 -> x2.withBold(true).withColor(houseName.isEmpty() ? rankColor(rank) : hc))
+                .append(Component.literal("  ·  Rank " + rank + "  ·  Lv " + c.getInt("level")).withStyle(x2 -> x2.withBold(false).withColor(rankColor(rank))));
         CompoundTag tx = new CompoundTag();
         tx.putString("id", "minecraft:text_display");
-        tx.putString("text", json);
+        tx.putString("text", Component.Serializer.toJson(plaque, l.registryAccess()));
         tx.putString("billboard", "fixed");
-        tx.putInt("background", 0xC0141220);
-        tx.putInt("line_width", 120);
-        tx.put("transformation", transform(0.5f));
+        tx.putInt("background", 0xB0141220);
+        tx.putInt("line_width", 400);
+        tx.put("transformation", transform(0.55f));
         tag(tx, own);
-        Direction f = facing;
-        spawn(l, tx, x + f.getStepX() * 0.62, b.getY() + 0.08, z + f.getStepZ() * 0.62, yaw);
-        // the trophy shelf: small heads in a line along the front edge of the pedestal, before the figure
+        spawn(l, tx, x + f.getStepX() * 1.52, b.getY() + 0.3, z + f.getStepZ() * 1.52, yaw);
+        // the trophy shelf: small heads on the pile's front step
         ListTag tr = c.getList("trophies", Tag.TAG_COMPOUND);
-        Direction right = facing.getCounterClockWise();
         for (int i = 0; i < tr.size(); i++) {
             CompoundTag one = tr.getCompound(i);
             CompoundTag d = new CompoundTag();
@@ -280,30 +285,83 @@ public final class Hall extends SavedData {
             d.put("item", item(l, head(NbtUtils.loadUUID(one.get("id")), one.getString("name"))));
             d.put("transformation", transform(0.35f));
             tag(d, own);
-            double off = (i - (tr.size() - 1) / 2.0) * 0.3;
-            spawn(l, d, x + right.getStepX() * off + f.getStepX() * 0.32, b.getY() + 1.1, z + right.getStepZ() * off + f.getStepZ() * 0.32, yaw);
+            double off = (i - (tr.size() - 1) / 2.0) * 0.5;
+            spawn(l, d, x + right.getStepX() * off + f.getStepX() * 1.0, b.getY() + 1.15, z + right.getStepZ() * off + f.getStepZ() * 1.0, yaw);
         }
-        // J2: the house crest, a locked map in an invisible frame on the pedestal's right side
-        var crest = Identity.crestMap(s, u);
-        if (crest != null) {
-            ItemStack map = new ItemStack(net.minecraft.world.item.Items.FILLED_MAP);
-            map.set(net.minecraft.core.component.DataComponents.MAP_ID, crest);
-            CompoundTag fr = new CompoundTag();
-            fr.putString("id", "minecraft:glow_item_frame");
-            fr.putByte("Facing", (byte) right.get3DDataValue());
-            fr.putBoolean("Fixed", true);
-            fr.putBoolean("Invisible", true);
-            fr.putBoolean("Invulnerable", true);
-            fr.put("Item", item(l, map));
-            tag(fr, own);
-            BlockPos fb = b.relative(right);
-            fr.putInt("TileX", fb.getX()); fr.putInt("TileY", fb.getY()); fr.putInt("TileZ", fb.getZ());
-            spawn(l, fr, fb.getX() + 0.5, fb.getY() + 0.5, fb.getZ() + 0.5, 0f);
-        }
-        Nxile.LOG.info("[hall] statue of {} (rank {}, {} trophies{}) at {} {} {}", name, rank, tr.size(), crest == null ? "" : ", crest map " + crest.id(),
+        // the house banner on the wall: 3x3 locked maps in fixed invisible frames
+        var maps = Identity.bannerMapIds(s, u);
+        if (maps != null)
+            for (int m = 0; m < 9; m++) {
+                ItemStack map = new ItemStack(Items.FILLED_MAP);
+                map.set(DataComponents.MAP_ID, maps[m]);
+                CompoundTag fr = new CompoundTag();
+                fr.putString("id", "minecraft:glow_item_frame");
+                fr.putByte("Facing", (byte) f.get3DDataValue());
+                fr.putBoolean("Fixed", true);
+                fr.putBoolean("Invisible", true);
+                fr.putBoolean("Invulnerable", true);
+                fr.put("Item", item(l, map));
+                tag(fr, own);
+                BlockPos fb = rel.apply(new int[]{m % 3 - 1, 1}, 7 - m / 3);   // the crest sits above the statue's head
+                fr.putInt("TileX", fb.getX()); fr.putInt("TileY", fb.getY()); fr.putInt("TileZ", fb.getZ());
+                spawn(l, fr, fb.getX() + 0.5, fb.getY() + 0.5, fb.getZ() + 0.5, 0f);
+            }
+        Nxile.LOG.info("[hall] statue of {} (rank {}, {} trophies{}) at {} {} {}", name, rank, tr.size(), maps == null ? "" : ", banner maps " + maps[0].id() + "+8",
                 b.getX(), b.getY(), b.getZ());
         return true;
     }
+
+    /** The rock pile by hunter rank (owner Dec 11, "earth to gem"). */
+    static Block[] pile(String rank) {
+        return switch (rank) {
+            case "D" -> new Block[]{Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.COBBLESTONE};
+            case "C" -> new Block[]{Blocks.STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS};
+            case "B" -> new Block[]{Blocks.DEEPSLATE_BRICKS, Blocks.CRACKED_DEEPSLATE_BRICKS, Blocks.POLISHED_DEEPSLATE};
+            case "A" -> new Block[]{Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.GILDED_BLACKSTONE, Blocks.BLACKSTONE};
+            case "S" -> new Block[]{Blocks.AMETHYST_BLOCK, Blocks.CRYING_OBSIDIAN, Blocks.AMETHYST_BLOCK};
+            default -> new Block[]{Blocks.DIRT, Blocks.COARSE_DIRT, Blocks.GRAVEL};
+        };
+    }
+
+    /** Sets a statue block, first remembering what was there (put back when the row moves). */
+    void put(ServerLevel l, UUID u, BlockPos p, net.minecraft.world.level.block.state.BlockState st) {
+        CompoundTag w = under.computeIfAbsent(u, k -> new CompoundTag());
+        if (w.contains("pos")) {   // J1-era record: the one pedestal block
+            CompoundTag one = new CompoundTag();
+            one.putLong("pos", w.getLong("pos"));
+            one.put("state", w.getCompound("state"));
+            w.remove("pos"); w.remove("state");
+            ListTag bl = new ListTag(); bl.add(one); w.put("blocks", bl);
+        }
+        ListTag bl = w.getList("blocks", Tag.TAG_COMPOUND);
+        boolean known = false;
+        for (int i = 0; i < bl.size() && !known; i++) known = bl.getCompound(i).getLong("pos") == p.asLong();
+        if (!known) {
+            if (l.getBlockEntity(p) != null) return;   // never build over a chest, sign or head: its contents would be lost
+            CompoundTag one = new CompoundTag();
+            one.putLong("pos", p.asLong());
+            one.put("state", NbtUtils.writeBlockState(l.getBlockState(p)));
+            bl.add(one);
+            w.put("blocks", bl);
+            setDirty();
+        }
+        l.setBlock(p, st, 3);
+    }
+
+    /** Puts back everything a statue replaced. */
+    static void restore(ServerLevel l, CompoundTag w) {
+        if (w == null) return;
+        var blocks = l.holderLookup(net.minecraft.core.registries.Registries.BLOCK);
+        if (w.contains("pos")) { l.setBlockAndUpdate(BlockPos.of(w.getLong("pos")), NbtUtils.readBlockState(blocks, w.getCompound("state"))); return; }
+        ListTag bl = w.getList("blocks", Tag.TAG_COMPOUND);
+        for (int i = bl.size() - 1; i >= 0; i--) {
+            CompoundTag one = bl.getCompound(i);
+            l.setBlockAndUpdate(BlockPos.of(one.getLong("pos")), NbtUtils.readBlockState(blocks, one.getCompound("state")));
+        }
+    }
+
+    /** Every statue entity of the slot at b (the banner reaches 8 blocks up). */
+    static AABB box(BlockPos b) { return new AABB(b).inflate(3).expandTowards(0, 7, 0); }
 
     static CompoundTag transform(float scale) {
         CompoundTag t = new CompoundTag();
@@ -444,11 +502,8 @@ public final class Hall extends SavedData {
         for (Map.Entry<UUID, Integer> e : h.slots.entrySet()) {
             BlockPos b = h.base(e.getValue());
             l.getChunkAt(b);
-            for (Entity en : l.getEntitiesOfClass(Entity.class, new AABB(b).inflate(3), en -> en.getTags().contains(TAG))) en.discard();
-            CompoundTag w = h.under.remove(e.getKey());
-            l.setBlockAndUpdate(b, w != null && w.getLong("pos") == b.asLong()
-                    ? NbtUtils.readBlockState(l.holderLookup(net.minecraft.core.registries.Registries.BLOCK), w.getCompound("state"))
-                    : Blocks.AIR.defaultBlockState());
+            for (Entity en : l.getEntitiesOfClass(Entity.class, box(b), en -> en.getTags().contains(TAG))) en.discard();
+            restore(l, h.under.remove(e.getKey()));
             h.gens.merge(e.getKey(), 1, Integer::sum);   // anything of the old row that loads later is stale
         }
     }
