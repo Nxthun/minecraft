@@ -312,7 +312,7 @@ public final class Identity {
         MinecraftServer srv = p.getServer();
         if (s.close()) {
             if (house(srv, p.getUUID()) == null && CLOSED.add(p.getUUID())) {
-                Chat.info(p, "No house yet. ", Chat.suggest("[make one]", "/nxile look", "Open the house card", false), Chat.dim(" any time, or next login."));
+                Chat.info(p, "No house yet. ", Chat.suggest("make one", "/nxile look", "Open the house card", false), Chat.dim(" any time, or next login."));
                 Nxile.LOG.info("[identity] {} closed the card without a house", p.getGameProfile().getName());
                 afterCard(p, false);
             }
