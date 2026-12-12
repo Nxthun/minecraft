@@ -27,8 +27,8 @@ import java.util.function.Predicate;
 /**
  * Q1: the Domain questionnaire (design realms-loop-v1.md "Domain questionnaire", Foolproof Day 1 item 1). A player with no
  * Domain and no answers answers four questions in chat before their Domain is made; the answers steer only where its spawn
- * is (start spot, climate, the view, danger). The owner can set answers sent on Discord before a first join. The chat
- * look is a PLACEHOLDER until the owner approves a screen.
+ * is (start spot, climate, the view, danger). The owner can set answers sent on Discord before a first join. Asked in a
+ * menu (MenuNet); in chat only for a client without our mod.
  */
 @EventBusSubscriber(modid = Nxile.MODID)
 public final class Questionnaire {
@@ -93,6 +93,28 @@ public final class Questionnaire {
 
     private static final Map<UUID, long[]> LAST_ASKED = new HashMap<>();   // question, wall clock: no repeats within 5 s
 
+    /** One icon per answer, for the menu. */
+    private static final net.minecraft.world.item.Item[][] ICONS = {
+            {net.minecraft.world.item.Items.STONE, net.minecraft.world.item.Items.POPPY, net.minecraft.world.item.Items.DARK_OAK_SAPLING, net.minecraft.world.item.Items.SHORT_GRASS},
+            {net.minecraft.world.item.Items.SUNFLOWER, net.minecraft.world.item.Items.WATER_BUCKET, net.minecraft.world.item.Items.SNOWBALL},
+            {net.minecraft.world.item.Items.POINTED_DRIPSTONE, net.minecraft.world.item.Items.NAUTILUS_SHELL, net.minecraft.world.item.Items.OAK_SAPLING, net.minecraft.world.item.Items.CACTUS},
+            {net.minecraft.world.item.Items.OAK_DOOR, net.minecraft.world.item.Items.GLASS_PANE, net.minecraft.world.item.Items.IRON_SWORD},
+    };
+
+    private static void menu(ServerPlayer p, int q) {
+        List<dev.nxile.menu.MenuNet.Row> rows = new ArrayList<>();
+        Q qq = QS[q];
+        for (int i = 0; i < qq.options().length; i++)
+            rows.add(dev.nxile.menu.Menus.row(ICONS[q][i], cap(qq.options()[i]), "", "ask:" + (q + 1) + ":" + (i + 1)));
+        rows.add(dev.nxile.menu.Menus.row(net.minecraft.world.item.Items.ENDER_PEARL, "Surprise me", "", "ask:" + (q + 1) + ":0"));
+        List<dev.nxile.menu.MenuNet.Line> lines = new ArrayList<>();
+        if (q == 0) lines.add(dev.nxile.menu.Menus.line(Chat.dim("Four questions pick where in your Domain you wake up.")));
+        lines.add(dev.nxile.menu.Menus.line(Chat.col(0xF2C14E, (q + 1) + "/" + QS.length + "  "), qq.title()));
+        dev.nxile.menu.MenuNet.open(p, "ask" + (q + 1), "Your Domain", lines, rows);
+    }
+
+    private static String cap(String s) { return s.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + s.substring(1); }
+
     /** Ask the next open question (first call: the greeting too). */
     public static void ask(ServerPlayer p) {
         Data d = Data.get(p.getServer());
@@ -102,8 +124,14 @@ public final class Questionnaire {
         if (q < 0) return;
         long now = System.currentTimeMillis();
         long[] last = LAST_ASKED.get(p.getUUID());
-        if (last != null && last[0] == q && now - last[1] < 5_000) return;
+        boolean menu = dev.nxile.menu.MenuNet.has(p);
+        if (last != null && last[0] == q && now - last[1] < (menu ? 500 : 5_000)) return;
         LAST_ASKED.put(p.getUUID(), new long[]{q, now});
+        if (menu) {
+            menu(p, q);
+            Nxile.LOG.info("[questionnaire] asked {} question {}", p.getGameProfile().getName(), q + 1);
+            return;
+        }
         if (q == 0) Chat.info(p, Chat.hi(Chat.Ch.SYSTEM, "Before your Domain is made: "),
                 "four questions pick where in it you wake up. ", Chat.dim("Every Domain is the same world; only your start spot changes."));
         MutableComponent opts = Component.empty();
@@ -116,7 +144,7 @@ public final class Questionnaire {
         Nxile.LOG.info("[questionnaire] asked {} question {}", p.getGameProfile().getName(), q + 1);
     }
 
-    static int answer(ServerPlayer p, int q, int opt) {
+    public static int answer(ServerPlayer p, int q, int opt) {
         MinecraftServer s = p.getServer();
         Data d = Data.get(s);
         int[] a = d.answers.get(p.getUUID());
@@ -127,6 +155,7 @@ public final class Questionnaire {
         d.setDirty();
         Nxile.LOG.info("[questionnaire] {} answered {}: {}", p.getGameProfile().getName(), q, opt == 0 ? "surprise me" : QS[q - 1].options()[opt - 1]);
         if (next(a) >= 0) { ask(p); return 1; }
+        if (dev.nxile.menu.MenuNet.has(p)) dev.nxile.menu.MenuNet.close(p);
         Chat.info(p, Chat.hi(Chat.Ch.SYSTEM, "Thank you. "), "Your Domain is being shaped around your answers; it takes a moment. ",
                 Chat.suggest("name your kingdom", "/nxile kingdom ", "Optional: one word for your kingdom", false));
         DomainAccess.ensure(p);

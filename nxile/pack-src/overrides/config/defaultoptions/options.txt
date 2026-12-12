@@ -8,3 +8,12 @@ textBackgroundOpacity:0.45
 chatOpacity:1.0
 chatHeightFocused:0.85
 chatHeightUnfocused:0.42
+guiScale:4
+fullscreen:true
+tutorialStep:none
+onboardAccessibility:false
+narrator:0
+maxFps:260
+enableVsync:false
+autoJump:false
+realmsNotifications:false

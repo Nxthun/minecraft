@@ -38,8 +38,10 @@ import java.nio.file.Path;
 public final class Haven extends SavedData {
     public static final ResourceKey<Level> DIM = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(Nxile.MODID, "haven"));
     static final int BASE_Y = 40;
+    /** The sea around the town (dimension/haven.json makes it: the town's own sea ends in a straight wall without it). */
+    static final int SEA_Y = 52;
 
-    boolean built;
+    boolean built, sea;
     BlockPos spawn = new BlockPos(0, BASE_Y + 2, 0);
     /** Station types already placed in this Haven (newer types get placed once on the next start). */
     final java.util.Set<String> stations = new java.util.HashSet<>();
@@ -53,6 +55,7 @@ public final class Haven extends SavedData {
     private static Haven load(CompoundTag tag, HolderLookup.Provider provider) {
         Haven h = new Haven();
         h.built = tag.getBoolean("built");
+        h.sea = tag.getBoolean("sea");
         if (tag.contains("spawn")) h.spawn = BlockPos.of(tag.getLong("spawn"));
         if (tag.contains("stations")) {
             for (net.minecraft.nbt.Tag t : tag.getList("stations", net.minecraft.nbt.Tag.TAG_STRING)) h.stations.add(t.getAsString());
@@ -66,6 +69,7 @@ public final class Haven extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
         tag.putBoolean("built", built);
+        tag.putBoolean("sea", sea);
         tag.putLong("spawn", spawn.asLong());
         net.minecraft.nbt.ListTag st = new net.minecraft.nbt.ListTag();
         for (String id : stations) st.add(net.minecraft.nbt.StringTag.valueOf(id));
@@ -83,9 +87,47 @@ public final class Haven extends SavedData {
 
     // ------------------------------------------------------------------ building
 
+    /**
+     * Havens built before the sea existed (Dec 12) have saved empty chunks around the town. Those are dropped once, before
+     * anyone is near, so they are made again with the sea in them. Nothing was ever built there: players can't build here.
+     */
+    private void openSea(MinecraftServer server, ServerLevel lvl) {
+        if (sea) return;
+        Path file = server.getWorldPath(LevelResource.ROOT).resolve("nxile").resolve("haven.schem");
+        if (!Files.isRegularFile(file)) return;   // the plaza: there was no town to surround
+        int w, l;
+        try {
+            CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+            CompoundTag s = root.contains("Schematic") ? root.getCompound("Schematic") : root;
+            w = s.getShort("Width") & 0xFFFF;
+            l = s.getShort("Length") & 0xFFFF;
+        } catch (Exception ex) {
+            Nxile.LOG.warn("[nxile-haven] no sea around the town: {}", ex.toString());
+            return;
+        }
+        int x0 = -w / 2 >> 4, x1 = -w / 2 + w - 1 >> 4, z0 = -l / 2 >> 4, z1 = -l / 2 + l - 1 >> 4, ring = 48, n = 0;
+        var map = lvl.getChunkSource().chunkMap;
+        for (int x = x0 - ring; x <= x1 + ring; x++)
+            for (int z = z0 - ring; z <= z1 + ring; z++) {
+                if (x >= x0 && x <= x1 && z >= z0 && z <= z1 || lvl.getChunkSource().getChunkNow(x, z) != null) continue;
+                ChunkPos at = new ChunkPos(x, z);
+                try {
+                    if (map.read(at).join().isEmpty()) continue;   // never saved
+                } catch (RuntimeException ex) {
+                    continue;
+                }
+                map.write(at, null);
+                n++;
+            }
+        sea = true;
+        setDirty();
+        Nxile.LOG.info("[nxile-haven] opened the sea around the town: {} empty chunks dropped", n);
+    }
+
     public void startBuild(MinecraftServer server) {
         if (built) {
             ServerLevel l = server.getLevel(DIM);
+            if (l != null) openSea(server, l);
             if (l != null && Stations.placeMissing(l, spawn, stations) > 0) {
                 setDirty();
                 server.overworld().getDataStorage().save();   // saved now, so a crash can't place them twice
@@ -111,7 +153,7 @@ public final class Haven extends SavedData {
             Nxile.LOG.info("[nxile-haven] no {}; building the fallback plaza", file);
         }
         buildPlaza(lvl);
-        finish(lvl, new BlockPos(0, BASE_Y + 1, 0), new CompoundTag());
+        finish(lvl, new BlockPos(0, SEA_Y + 2, 0), new CompoundTag());
     }
 
     /** Called every server tick while a paste runs. */
@@ -126,7 +168,7 @@ public final class Haven extends SavedData {
             job.release();
             job = null;
             buildPlaza(lvl);
-            finish(lvl, new BlockPos(0, BASE_Y + 1, 0), new CompoundTag());
+            finish(lvl, new BlockPos(0, SEA_Y + 2, 0), new CompoundTag());
             return;
         }
         if (done) {
@@ -150,6 +192,7 @@ public final class Haven extends SavedData {
     private void finish(ServerLevel lvl, BlockPos sp, CompoundTag layout) {
         spawn = sp;
         built = true;
+        sea = true;
         setDirty();
         Stations.placeDefaults(lvl, spawn, layout.getCompound("stations"));
         for (Stations.Type t : Stations.Type.values()) stations.add(t.id());
@@ -164,8 +207,8 @@ public final class Haven extends SavedData {
         for (int x = -20; x <= 20; x++)
             for (int z = -20; z <= 20; z++) {
                 boolean e = Math.abs(x) == 20 || Math.abs(z) == 20;
-                lvl.setBlock(new BlockPos(x, BASE_Y, z), e ? edge : floor, Block.UPDATE_CLIENTS);
-                if ((x % 8 == 0) && (z % 8 == 0)) lvl.setBlock(new BlockPos(x, BASE_Y, z), Blocks.SEA_LANTERN.defaultBlockState(), Block.UPDATE_CLIENTS);
+                for (int y = SEA_Y - 1; y <= SEA_Y + 1; y++) lvl.setBlock(new BlockPos(x, y, z), e ? edge : floor, Block.UPDATE_CLIENTS);
+                if ((x % 8 == 0) && (z % 8 == 0)) lvl.setBlock(new BlockPos(x, SEA_Y + 1, z), Blocks.SEA_LANTERN.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
     }
 
@@ -292,6 +335,9 @@ public final class Haven extends SavedData {
                             m.set(ox + x, BASE_Y + y, oz + z);
                             lvl.setBlock(m, st, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                             placed++;
+                        } else if (BASE_Y + y <= SEA_Y) {   // a cellar or a canal's air: the sea this world starts with goes
+                            m.set(ox + x, BASE_Y + y, oz + z);
+                            if (!lvl.getBlockState(m).isAir()) lvl.setBlock(m, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                         }
                     }
                 y++;

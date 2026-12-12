@@ -162,6 +162,7 @@ public final class Shop {
     }
 
     static Entry entryFor(ItemStack s) {
+        if (Mounts.isMountSaddle(s)) return null;   // every call brings a new one
         if (s.isEmpty() || Banners.boundTo(s) != null) return null;
         for (Entry e : ENTRIES) if (e.matches(s)) return e.price > 0 ? e : null;   // a price-0 entry is an exception to a later tag
         return null;
@@ -325,6 +326,37 @@ public final class Shop {
                 .append(Chat.button("Sell Held", "/nxile sell", "Sell the stack in your hand"))
                 .append("  ")
                 .append(Chat.button("Sell All Loot", "/nxile sell all", "Sell every boss part, rare find and fish in your inventory (bound items are never sold; hold materials and farm goods to sell them)")));
+    }
+
+    /** What one of s sells for right now, 0 if the treasury doesn't take it (or not today). */
+    static long worthNow(ServerPlayer p, ItemStack s) {
+        Entry e = s.isEmpty() ? null : entryFor(s);
+        if (e == null) return 0;
+        int had = soldToday(p).getInt(e.key());
+        return had >= e.cap ? 0 : unitPrice(p.getServer(), e, had);
+    }
+
+    /** {kind, "12 items, 3-40 Shards"} for the menu. */
+    static List<String[]> kinds(ServerPlayer p) {
+        CompoundTag sold = soldToday(p);
+        List<String[]> out = new ArrayList<>();
+        for (int k = 0; k < KINDS.length; k++) {
+            long lo = Long.MAX_VALUE, hi = 0;
+            int es = 0;
+            for (Entry e : ENTRIES) {
+                if (!e.kind.equals(KINDS[k]) || e.price <= 0) continue;
+                es++;
+                int had = sold.getInt(e.key());
+                if (had >= e.cap) continue;
+                long price = unitPrice(p.getServer(), e, had);
+                lo = Math.min(lo, price);
+                hi = Math.max(hi, price);
+            }
+            if (es == 0) continue;
+            int n = KIND_ITEMS.getOrDefault(KINDS[k], es);
+            out.add(new String[]{KIND_NAMES[k], n + (n == 1 ? " item, " : " items, ") + (hi == 0 ? "enough sold today" : (lo == hi ? lo + "" : lo + "-" + hi) + " Shards each")});
+        }
+        return out;
     }
 
     private static String name(Entry e) {

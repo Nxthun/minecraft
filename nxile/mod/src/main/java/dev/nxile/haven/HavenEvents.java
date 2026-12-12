@@ -72,7 +72,21 @@ public final class HavenEvents {
 
     @SubscribeEvent
     public static void onJoinLevel(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
-        if (!e.getLevel().isClientSide && Mounts.stale(e.getEntity())) e.setCanceled(true);
+        if (e.getLevel().isClientSide || !Mounts.stale(e.getEntity())) return;
+        Mounts.giveBackArmor(e.getEntity());
+        e.setCanceled(true);
+    }
+
+    /** A mount drops what its owner put on it, never the saddle it came with. */
+    @SubscribeEvent
+    public static void onMountDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent e) {
+        if (e.getEntity().getTags().contains("nxile_mount"))
+            e.getDrops().removeIf(d -> Mounts.isMountSaddle(d.getItem()) || d.getItem().is(net.minecraft.world.item.Items.LEATHER) || d.getItem().is(net.minecraft.world.item.Items.BONE));
+    }
+
+    @SubscribeEvent
+    public static void onMountOwner(PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) Mounts.sweep(p);
     }
 
     /** No block damage in the Haven (beds, modded blasts); farm plots belong to their owners. */

@@ -41,7 +41,7 @@ import java.util.zip.GZIPOutputStream;
 @EventBusSubscriber(modid = Nxile.MODID, value = Dist.CLIENT)
 public final class Sight {
     /** Rays per tick, how far they go, and how near a hit must be to count as more than a glimpse (blocks). */
-    static final int RAYS = 96, RANGE = 160, NEAR = 64;
+    static final int RAYS = 224, RANGE = 288, NEAR = 144;
     public static final int UNSEEN = 0, SKETCH = 1, INK = 2, SMUDGE = 3;
 
     /** 512x512 columns, 2 bits each (a state), one plane for the surface and one for caves. */
@@ -186,7 +186,7 @@ public final class Sight {
             if (s.isAir()) continue;
             if (!s.canOcclude() && s.getFluidState().isEmpty() && !s.is(BlockTags.LEAVES)) continue;   // glass, grass, torches
             int light = sky ? mc.level.getBrightness(LightLayer.SKY, new BlockPos(px, py, pz)) : 15;
-            int st = t > NEAR ? SKETCH : INK, rad = (int) (t / 24);
+            int st = t > NEAR ? SKETCH : INK, rad = Math.min(9, (int) (t / 18));
             if (!sky || openLand(c, x, y, z, light)) disc(x, z, rad, 0, st);
             if (light > 0) Landmarks.hit(x, y, z);
             if (light < 15 || !sky) disc(x, z, Math.min(rad, 1), 1, st);

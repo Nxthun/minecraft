@@ -75,6 +75,8 @@ public final class DomainAccess {
 
     /** Players whose Domain is being made (worker-thread land search), and the grid points they hold meanwhile. */
     static final Map<UUID, long[]> PENDING = new HashMap<>();
+    /** Walked into their Domain's portal before there was a Domain: once it is made, the portal finishes the trip. */
+    private static final java.util.Set<UUID> AT_PORTAL = new java.util.HashSet<>();
     /** A sanctioned crossing into a Domain that is not the player's own (visit, op tp): consumed by the travel event. */
     static final Map<UUID, ResourceKey<Level>> PASS = new HashMap<>();
     /** Moves deferred to the end of the tick (never teleport from inside another dimension change). */
@@ -101,6 +103,13 @@ public final class DomainAccess {
     public static boolean mayEnter(ServerPlayer p, Domains.Entry e) { return access(p, e) >= 0; }
 
     // ---- making a player's Domain -----------------------------------------------------------------------------
+
+    /** Their Domain's portal in the hub: home, or home as soon as the Domain is made. */
+    public static boolean portalHome(ServerPlayer p) {
+        if (goHome(p)) return true;
+        if (Domains.enabled(p.getServer()) && Domains.ownedBy(p.getServer(), p.getUUID()) == null) AT_PORTAL.add(p.getUUID());
+        return false;
+    }
 
     /** The player's Domain entry, starting its creation if there is none yet (null until it is ready). */
     public static Domains.Entry ensure(ServerPlayer p) {
@@ -137,6 +146,7 @@ public final class DomainAccess {
             return b.hit();
         }, Util.backgroundExecutor()).whenComplete((hit, err) -> s.execute(() -> {
             PENDING.remove(id);
+            boolean asked = AT_PORTAL.remove(id);
             if (d.forOwner(id) != null) return;
             int x = hit != null && hit.biome() != null ? hit.x() : (int) slot[0];
             int z = hit != null && hit.biome() != null ? hit.z() : (int) slot[1];
@@ -147,7 +157,7 @@ public final class DomainAccess {
                     java.util.Arrays.toString(ans), hit == null || hit.biome() == null ? "nothing" : matched[0]);
             ServerPlayer on = s.getPlayerList().getPlayer(id);
             if (on == null) return;
-            boolean chose = dev.nxile.haven.Identity.prefersDomain(on) && on.level().dimension() == dev.nxile.haven.Haven.DIM;   // J1: "start in my Domain"
+            boolean chose = (asked || dev.nxile.haven.Identity.prefersDomain(on)) && on.level().dimension() == dev.nxile.haven.Haven.DIM;   // J1: "start in my Domain"
             if ((on.level().dimension() == Level.OVERWORLD || chose) && !exempt(on))
                 LATER.add(() -> { if (!on.hasDisconnected() && (on.level().dimension() == Level.OVERWORLD || chose && on.level().dimension() == dev.nxile.haven.Haven.DIM)) sendHome(on, Domains.open(s, made)); });
             else Chat.info(on, "Your ", Chat.hi(Chat.Ch.SYSTEM, "Domain"), " is ready. ",
@@ -236,8 +246,10 @@ public final class DomainAccess {
         Domains.Entry e = ensure(p);
         if (e == null) {
             if (!Domains.enabled(p.getServer())) Chat.warn(p, "Domains are not open yet.");
-            else if (!Questionnaire.done(p.getServer(), p.getUUID()))
-                Chat.warn(p, "Answer the questions in chat first: ", Chat.dim("your Domain is made from them."));
+            else if (!Questionnaire.done(p.getServer(), p.getUUID())) {
+                if (!dev.nxile.menu.MenuNet.has(p)) Chat.warn(p, "Answer the questions in chat first: ", Chat.dim("your Domain is made from them."));
+                else if (dev.nxile.haven.Identity.holdsQuestions(p)) dev.nxile.haven.Identity.reopen(p);   // the house card is still due
+            }
             else Chat.warn(p, "Your Domain is still being made. ", Chat.dim("Try again in a moment."));
             return false;
         }
@@ -305,7 +317,7 @@ public final class DomainAccess {
     }
 
     @SubscribeEvent
-    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent ev) { PASS.remove(ev.getEntity().getUUID()); }
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent ev) { PASS.remove(ev.getEntity().getUUID()); AT_PORTAL.remove(ev.getEntity().getUUID()); }
 
     /** Respawn (no bed, or a bed in the overworld or in a Domain no longer open to them): the player's own Domain spawn. */
     @SubscribeEvent
@@ -386,6 +398,7 @@ public final class DomainAccess {
     @SubscribeEvent
     public static void onStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent ev) {
         PENDING.clear();
+        AT_PORTAL.clear();
         PASS.clear();
         LATER.clear();
         WAITS.clear();

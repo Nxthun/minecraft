@@ -5,16 +5,32 @@ file = "config/DistantHorizons.toml"
 hash = "d9f984a469f04f60abf07d213ac1f6e661ba5b0a5e3fc2fbb1de254ab3372676"
 
 [[files]]
+file = "config/amc.json"
+hash = "dc5737c8299e4aaec6c3fd76310e9a40b809a297ab1212eef54e6b658760db26"
+
+[[files]]
+file = "config/block_factorys_bosses-client.toml"
+hash = "a9aed9c05d7ad2be6d6155769bb633cb1a4f5097e2f6bb03a53bdde3b9b57fdf"
+
+[[files]]
 file = "config/carryon-common.toml"
 hash = "85fc5d3da0d50d0106dc6e6e44eca0e83dc1106e962e12518e75339929c2e185"
 
 [[files]]
+file = "config/combat_roll/client.json5"
+hash = "a9061b6a73fc9434181b183b9f7fa846a6a17ec9279201e039c72da7091b77a6"
+
+[[files]]
+file = "config/cwb.json"
+hash = "1cb37ba6999e772bb7561b59b2d53a09f6d078898f220157bf256c0863878fc6"
+
+[[files]]
 file = "config/defaultoptions/keybindings.txt"
-hash = "e1f0d14d23f4c59babf75e37650ed7e10fa998934222ad279dba9bfd4d001fd8"
+hash = "de2f85fa383cf65d21e50e60e8c2140c3af7bcf6b083bdb9e30bf585f61ff899"
 
 [[files]]
 file = "config/defaultoptions/options.txt"
-hash = "501fad3424f410cd6e58b569f5247113e7fa6e1448805bd2efd95d13f6fc7ef6"
+hash = "087d7628b080bfdbee29f23623541ce8aa45709135c12e860d5e6a0eab75ec4b"
 
 [[files]]
 file = "config/enhancedai/server.toml"
@@ -65,6 +81,10 @@ file = "config/ftbessentials.snbt"
 hash = "db875dcb916c30d9a3c8007219a91a0ee0d4cf28727b669b76680f409c036300"
 
 [[files]]
+file = "config/ftblibrary-client.snbt"
+hash = "4689c5322422704eb0bf530316a80486584046bd2dd5d2ea357b47c411a4208c"
+
+[[files]]
 file = "config/ftbquests/quests/chapters/story_d.snbt"
 hash = "a3b5eb055cc2f45b16687ad4c666ba5382e56b59d2570077ec3b78a47bf39d24"
 
@@ -98,11 +118,15 @@ hash = "1ea9d53ad4085acafd26e2506a548a3d3dedb1d890b9e95fc3200d58f38662c9"
 
 [[files]]
 file = "config/inventoryprofilesnext/inventoryprofiles.json"
-hash = "b07a7d659026de564aca82cf021ca8bd6c11ef463ae48f87f3ab9b4007c7aadf"
+hash = "33be0a556b6beebcbf121160ebcc3975cc39c2a7b9dde17a413e5db2cf89bc2c"
 
 [[files]]
 file = "config/jade/jade.json"
-hash = "f3d9ed2a5d6ee2e502e4870e5073c3001dbbf784546f464037d0a3cb537597d0"
+hash = "9880bdcb10562086dacdc8258787ca13592cf58d09d28c6496a418ae6a7c57d8"
+
+[[files]]
+file = "config/jade/plugins.json"
+hash = "9ad4e56e701a634425da72419d6a1538a1e7855c1776697360706a253240c73d"
 
 [[files]]
 file = "config/openpartiesandclaims-server.toml"
@@ -141,8 +165,16 @@ file = "config/rpg_series/loot_equipment_v2.json"
 hash = "8fd5b9ff2e2c237eb341e9ef7d883b42837a9289d8e9bd937e6fc5c7fa7703bd"
 
 [[files]]
+file = "config/shouldersurfing-client.toml"
+hash = "b4b971c06c108ac5af1298d7c0a183ca1858afd33c106afb97cbb51b5cd345fa"
+
+[[files]]
 file = "config/simplebackups-common.toml"
 hash = "d04fb7fcfe434244f66f2b9b1331ab2ea2e5eea30893cc3e40f0c76db878a268"
+
+[[files]]
+file = "config/starcatcher-server.toml"
+hash = "acdf35e2cd26f8aa82b32f64126618213f916b21a77a4542e2ac2927da99377d"
 
 [[files]]
 file = "config/tectonic.json"
@@ -492,6 +524,11 @@ metafile = true
 [[files]]
 file = "mods/cristel-lib.pw.toml"
 hash = "08a334ae5565e122d26b819cba16ce784776a10fe100ab2b22de72a5a2bac653"
+metafile = true
+
+[[files]]
+file = "mods/cubes-without-borders.pw.toml"
+hash = "2484b38bf65c7eceef1902fa2a1c3de97333a18d220dab213390da887c4141ee"
 metafile = true
 
 [[files]]
@@ -1016,7 +1053,7 @@ metafile = true
 
 [[files]]
 file = "mods/nxile-0.1.0.jar"
-hash = "870813ebc8f978700a2ce7956c31003989b8dea94f1f627c96e2770fe9820703"
+hash = "7ba08699a2a937fa7944eefc84764ad9596090baa8ce1bc8403165c5a2c84695"
 
 [[files]]
 file = "mods/nxile_looks-0.2.0.jar"
@@ -1501,6 +1538,10 @@ metafile = true
 file = "resourcepacks/fluid-foolish.pw.toml"
 hash = "3ca50f1340ebb25a7c123c8313fdde4c2b7eabe20042da429000f3c5cdcec42f"
 metafile = true
+
+[[files]]
+file = "resourcepacks/nxile-dark/assets/aquamirae/textures/gui/title/logo.png"
+hash = "f7384f4a77fcb038a8e41d555cb28cdb5170d0427a11932d3e8c5c7e66df71f3"
 
 [[files]]
 file = "resourcepacks/nxile-dark/assets/minecraft/textures/gui/footer_separator.png"

@@ -537,7 +537,7 @@ public final class Portals extends SavedData {
             if (now % 3 == 0) swirl(lvl, t, cx, b.getY() + CY, cz, r, now);
             if (now % 4 == 0) animate(lvl, t, b, f, now);
             if (now % 60 == 0) burst(lvl, t, cx, b.getY() + CY, cz, r);
-            if (now % 70 == 0) lvl.playSound(null, cx, b.getY() + CY, cz, SoundEvents.BEACON_AMBIENT, SoundSource.AMBIENT, 0.7f, 0.55f);
+            if (now % 70 == 0) lvl.playSound(null, cx, b.getY() + CY, cz, SoundEvents.BEACON_AMBIENT, SoundSource.AMBIENT, 0.25f, 0.55f);
             if (now % 40 == 0) checkDisplays(lvl, t, b, f);
             AABB box = opening(b, f, r);
             List<ServerPlayer> enter = new ArrayList<>();
@@ -559,7 +559,7 @@ public final class Portals extends SavedData {
                 lvl.playSound(null, p.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.6f, 1.3f);
                 Nxile.LOG.info("[nxile-portal] {} walked into {}", p.getGameProfile().getName(), t.id());
                 switch (t) {
-                    case FARM -> { if (dev.nxile.domain.DomainAccess.goHome(p)) Stations.farmHint(p); }
+                    case FARM -> { if (dev.nxile.domain.DomainAccess.portalHome(p)) Stations.farmHint(p); }
                     case WILDS -> Stations.wilds(p, false);
                 }
             }
@@ -613,7 +613,6 @@ public final class Portals extends SavedData {
                     x, y, z, 0, r.getStepX() * u, v * 1.2, r.getStepZ() * u, 0.18);
             lvl.sendParticles(dust, x, y, z, 1, 0.1, 0.1, 0.1, 0);
         }
-        lvl.playSound(null, cx, cy, cz, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.AMBIENT, 0.6f, 0.7f);
     }
 
     /** Display entities left behind by a move (their chunk was not loaded then) are removed when they load. */

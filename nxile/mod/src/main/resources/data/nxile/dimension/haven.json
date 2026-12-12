@@ -4,7 +4,24 @@
     "type": "minecraft:flat",
     "settings": {
       "biome": "minecraft:the_void",
-      "layers": [],
+      "layers": [
+        {
+          "block": "minecraft:air",
+          "height": 40
+        },
+        {
+          "block": "minecraft:stone",
+          "height": 4
+        },
+        {
+          "block": "minecraft:sand",
+          "height": 1
+        },
+        {
+          "block": "minecraft:water",
+          "height": 8
+        }
+      ],
       "lakes": false,
       "features": false,
       "structure_overrides": []

@@ -456,19 +456,19 @@ public final class IdentityScreen extends Screen {
         g.fill(PX + 1, y0 + 48, PX + PWd - 1, y0 + 50, 0x73000000);
         g.fill(PX + 1, y0 + 48, PX + 3, y0 + 188, 0x4D000000);
         int bx = PX + (PWd - 44) / 2, by = y0 + 66;
-        int sway = (System.currentTimeMillis() / 800) % 2 == 0 ? 0 : 1;   // spec "Life": the banner sways 1 px
         g.fill(bx - 8, by - 2, bx + 52, by + 1, BRASS);
         g.fill(bx - 8, by - 2, bx + 52, by - 1, BRASS_HI);
         g.fill(bx - 8, by, bx + 52, by + 1, BRASS_LO);
         g.fill(bx - 10, by - 3, bx - 7, by + 2, BRASS_DEEP);
         g.fill(bx + 51, by - 3, bx + 54, by + 2, BRASS_DEEP);
-        g.fill(bx + 3, by + 64, bx + 43, by + 66, 0x59000000);
-        tinted(g, BANNER, bx + sway, by, 44, 64, rgb, 1f);
-        RenderSystem.enableBlend();
-        g.blit(BANNER_TRIM, bx + sway, by, 0, 0, 44, 64, 44, 64);
-        crestAt(g, crest, bx + 6 + sway, by + 12, 32);
+        Cloth.flag(g, bx, by, rgb, hasCrest(crest) ? ClientHouses.live(crest) : null);
         String hn = "House " + (house.getValue().isBlank() ? "..." : house.getValue().trim());
-        g.drawString(font, hn, PX + (PWd - font.width(hn)) / 2, by + 72, 0xFF000000 | rgb, true);
+        float hs = Math.min(1f, (PWd - 4) / (float) font.width(hn));   // 20 wide letters don't fit the preview at full size
+        g.pose().pushPose();
+        g.pose().translate(PX + (PWd - font.width(hn) * hs) / 2, by + 72 + (1 - hs) * 4, 0);
+        g.pose().scale(hs, hs, 1);
+        g.drawString(font, hn, 0, 0, 0xFF000000 | rgb, true);
+        g.pose().popPose();
         String t1 = "[" + (tag.getValue().isEmpty() ? "TAG" : tag.getValue().toUpperCase(Locale.ROOT)) + "]", t2 = " " + minecraft.getUser().getName();
         int nw = font.width(t1 + t2), nx = PX + (PWd - nw) / 2, ny = by + 88;
         g.fill(nx - 2, ny - 1, nx + nw + 2, ny + 9, 0x80000000);
@@ -604,10 +604,7 @@ public final class IdentityScreen extends Screen {
         int bnx = RX + 52, bny = PY + 5;
         g.fill(bnx - 4, bny - 2, bnx + 48, bny, BRASS);
         g.fill(bnx - 4, bny - 2, bnx + 48, bny - 1, BRASS_HI);
-        tinted(g, BANNER, bnx, bny, 44, 64, rgb, 1f);
-        RenderSystem.enableBlend();
-        g.blit(BANNER_TRIM, bnx, bny, 0, 0, 44, 64, 44, 64);
-        ClientHouses.drawLive(g, edit, bnx + 6, bny + 12);
+        Cloth.flag(g, bnx, bny, rgb, ClientHouses.live(edit));
 
         int fy = y0 + H - 29;
         g.drawString(font, "Right-click erases", x0 + 16, fy + 1, HINT, true);

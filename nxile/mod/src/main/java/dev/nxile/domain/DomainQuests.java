@@ -40,7 +40,28 @@ public final class DomainQuests {
             return;
         }
         Domains.Entry e = Domains.entry(p.getServer(), p.level().dimension());
-        if (e != null && p.getUUID().equals(e.owner)) dev.nxile.Progress.grant(p, "domain/arrived");
+        if (e == null || !p.getUUID().equals(e.owner)) return;
+        firstMorning(p);
+        dev.nxile.Progress.grant(p, "domain/arrived");
+    }
+
+    /**
+     * The first time in their own Domain it is morning (owner Dec 12). Every Domain shares the server's clock, so nothing
+     * changes while someone else is out in a world with day and night.
+     */
+    private static void firstMorning(ServerPlayer p) {
+        CompoundTag f = p.getData(NxAttachments.FLAGS);
+        if (f.getBoolean("first_morning")) return;
+        var ow = p.getServer().overworld();
+        long t = ow.getDayTime(), hour = Math.floorMod(t, 24000L);
+        if (hour >= 6000) for (ServerPlayer o : p.getServer().getPlayerList().getPlayers())
+            if (o != p && !o.level().dimensionType().hasFixedTime()) return;
+        // only once it really was morning for them: with someone else out in the dark, the next visit is tried again
+        f.putBoolean("first_morning", true);
+        p.setData(NxAttachments.FLAGS, f);
+        if (hour < 6000) return;
+        ow.setDayTime(t - hour + 24000 + 500);
+        dev.nxile.Nxile.LOG.info("[domain] morning for the first visit of {}", p.getGameProfile().getName());
     }
 
     @SubscribeEvent

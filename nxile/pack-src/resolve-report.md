@@ -1,6 +1,6 @@
-# Resolve report (2026-12-12 01:03), NeoForge 1.21.1
+# Resolve report (2026-12-12 16:58), NeoForge 1.21.1
 
-Listed: 195, added libraries: 58
+Listed: 196, added libraries: 58
 
 ## not-found (0)
 
@@ -32,7 +32,7 @@ Listed: 195, added libraries: 58
 - terrablender | TerraBlender | 4.1.0.8 2025-01-05 (library, needed by deep-aether)
 - the-undergarden | The Undergarden | 0.9.6 2026-04-02
 
-## ok (235)
+## ok (236)
 
 - accessories-compat-layer | Accessories Curios compatibility layer | 0.1.13 2026-10-16
 - aether | The Aether | 1.21.1-1.5.10-neoforge 2025-09-28
@@ -92,6 +92,7 @@ Listed: 195, added libraries: 58
 - crate-delight | Crate Delight | 26.07.01-1.21-neoforge 2026-07-01
 - creativecore | CreativeCore | 2.13.57 2026-12-01 (library, needed by ambientsounds)
 - cristel-lib | Cristel Lib | neoforge-1.21.1-3.1.7 2026-06-13 (library, needed by towns-and-towers)
+- cubes-without-borders | Cubes Without Borders | 5.0.0+1.21.0.neoforge 2026-10-24
 - cuisine-delight | Cuisine Delight | 1.2.10 2026-06-08
 - cult-of-azazel | Cult of Azazel | 1.1.4.12 2026-08-15
 - curios | Curios API | 9.6.1+1.21.1 2026-11-25 (library, needed by accessories-compat-layer, jewelry, spell-engine)

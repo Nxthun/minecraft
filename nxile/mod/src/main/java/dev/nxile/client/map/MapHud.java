@@ -60,7 +60,7 @@ public final class MapHud {
             double[] p = place(i == 1 ? 1 : i == 3 ? -1 : 0, i == 0 ? -1 : i == 2 ? 1 : 0, yaw, 43.6);
             pic(g, BADGE[i], p, 13, 13, 6, 6);
         }
-        plate(g, mc);
+        plate(g, mc, x + w / 2f, k);
         RenderSystem.disableBlend();
         g.pose().popPose();
     }
@@ -108,11 +108,14 @@ public final class MapHud {
         g.blit(t, (int) Math.round(p[0]) - ox, (int) Math.round(p[1]) - oy, 0, 0, w, h, w, h);
     }
 
-    private static void plate(GuiGraphics g, Minecraft mc) {
+    /** cx: the map's middle on the screen, k: how big it is drawn. Long coordinates make the plate wider: it then slides back onto the screen. */
+    private static void plate(GuiGraphics g, Minecraft mc, float cx, float k) {
         Font f = mc.font;
         String at = mc.player.getBlockX() + ", " + mc.player.getBlockY() + ", " + mc.player.getBlockZ();
         String way = WAY[Math.floorMod(Math.round(mc.player.getYRot() / 45f), 8)];
         int tw = f.width(at) + 5 + f.width(way), w = Math.max(84, tw + 14), x = -w / 2, y = 47, h = 15;
+        int lo = (int) Math.ceil((2 - cx) / k), hi = (int) Math.floor((g.guiWidth() - 3 - cx) / k) - w;
+        x = Math.max(lo, Math.min(hi, x));
         g.fill(x + 1, y + 2, x + w + 1, y + h + 2, 0x6B000000);
         g.fill(x + 1, y, x + w - 1, y + h, 0xFF120A05);
         g.fill(x, y + 1, x + w, y + h - 1, 0xFF120A05);
@@ -126,7 +129,8 @@ public final class MapHud {
             g.fill(ex, y + 1, ex + 2, y + 2, 0xFFF6DC9A);
             g.fill(ex, y + h - 2, ex + 2, y + h - 1, 0xFF7A5520);
         }
-        g.drawString(f, at, -tw / 2, y + 4, 0xFFD6DAE3, true);
-        g.drawString(f, way, -tw / 2 + f.width(at) + 5, y + 4, 0xFFF2C14E, true);
+        int tx = x + (w - tw) / 2;
+        g.drawString(f, at, tx, y + 4, 0xFFD6DAE3, true);
+        g.drawString(f, way, tx + f.width(at) + 5, y + 4, 0xFFF2C14E, true);
     }
 }
