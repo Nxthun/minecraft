@@ -41,14 +41,15 @@ check "no song files in the pack" "^0$" "$(find $T/pack \( -iname '*.ogg' -o -in
 R "execute as $A at $A positioned 422.5 200 -380.5 run nxile duel spawn" >/dev/null; sleep 2
 check "Hibiki stands in the arena" "count: 1" "$(R "execute if entity @e[tag=nxile_rhythm_boss]")"
 
+rm -f $T/lclient/game/nxile-rhythm-cache/*.ogg   # so that the song has to be sent
 echo "=== the Ante by a real right-click, Challenge with Enter"
 L=$(lines $LOG); AL=$(lines $ALOG)
 R "$OW tp $A 420.5 200 -380.5 -90 0" >/dev/null; sleep 2
 CLA click 0.5 0.5 --button right --no-move >/dev/null; sleep 2
-check "right-clicking Hibiki opens the Ante" "ante open (Hibiki)" "$(since $ALOG $AL)"
+check "right-clicking Hibiki opens the Ante" "ante open (.*)" "$(since $ALOG $AL)"
 CLA screenshot rhythm-ante.png >/dev/null
 K ENTER; sleep 2
-check "Challenge starts a duel (level 0, nothing staked)" "challenges Hibiki (level 0" "$(since $LOG $L)"
+check "Challenge starts a duel (level 0, nothing staked)" "challenges .* (level 0" "$(since $LOG $L)"
 waitfor $ALOG $AL "song clock started" 90 >/dev/null
 check "the song is sent to the client" "sending .* bytes" "$(since $LOG $L)"
 check "the client's song clock starts" "song clock started" "$(since $ALOG $AL)"

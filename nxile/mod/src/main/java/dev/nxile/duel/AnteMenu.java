@@ -113,7 +113,11 @@ public final class AnteMenu extends AbstractContainerMenu {
             java.util.List<ItemStack> l = new java.util.ArrayList<>();
             for (int i = 0; i < STAKE; i++) l.add(stake.removeItemNoUpdate(i));
             owner.closeContainer();
-            if (game.equals(ChessDuels.GAME)) ChessDuels.challenge(owner, l, null); else RhythmDuels.challenge(owner, l, null);
+            switch (game) {
+                case ChessDuels.GAME -> ChessDuels.challenge(owner, l, null);
+                case RotDuels.GAME -> RotDuels.challenge(owner, l);
+                default -> RhythmDuels.challenge(owner, l, null);
+            }
         } else if (id == LEAVE) {
             owner.closeContainer();
         }

@@ -43,7 +43,7 @@ import java.util.UUID;
 /**
  * Minigame boss portals (design/realms-loop-v1.md rounds 19, 35, 36; Foolproof 17): about every 3-4 hours of play, one of
  * the minigame bosses opens a portal at a random spot in its player's own Domain, and it stays 30 minutes. The game
- * is the rhythm duel or chess, at random. Each player's bosses have their own random names.
+ * is the rhythm duel, chess or The Rot, at random. Each player's bosses have their own random names.
  * Quiet rule: never during a Breach of that Domain, a raid, a Rift (or 10 minutes after one), combat, a duel or a hunt,
  * or within 10 minutes of another event; opening one counts as an event (Divergent hunts wait 10 minutes after it).
  * Right-click (the owner only) opens the Ante; the portal closes when a duel starts or its time is up.
@@ -55,7 +55,7 @@ public final class Minigames {
 
     public static final long MIN_TICKS = 3 * 72_000L, MAX_TICKS = 4 * 72_000L, OPEN_MS = 30 * 60_000L;
     static final String TAG = "nxile_mgportal";
-    static final String[] GAMES = {"rhythm", "chess"};   // The Rot, Twenty and the slot-machine boss come later
+    static final String[] GAMES = {"rhythm", "chess", "rot"};   // Twenty and the slot-machine boss come later
     static final Random RAND = new Random();
 
     static final class Portal {
@@ -112,7 +112,7 @@ public final class Minigames {
     }
 
     static String gameName(String game) {
-        return switch (game) { case "rhythm" -> "Rhythm duel"; case "chess" -> "Chess duel"; default -> game; };
+        return switch (game) { case "rhythm" -> "Rhythm duel"; case "chess" -> "Chess duel"; case "rot" -> "The Rot"; default -> game; };
     }
 
     // ---- the clock ---------------------------------------------------------------------------------------------------
@@ -147,7 +147,7 @@ public final class Minigames {
         for (ServerPlayer p : s.getPlayerList().getPlayers()) {
             Portal o = d.open.get(p.getUUID());
             if (o != null) {
-                if (RhythmDuels.inDuel(p) || dev.nxile.duel.ChessDuels.inDuel(p)) { d.open.remove(p.getUUID()); d.setDirty(); clear(s, o); Nxile.LOG.info("[minigame] portal {} for {} closed: the duel started", o.id, p.getGameProfile().getName()); }
+                if (RhythmDuels.inMinigame(p)) { d.open.remove(p.getUUID()); d.setDirty(); clear(s, o); Nxile.LOG.info("[minigame] portal {} for {} closed: the duel started", o.id, p.getGameProfile().getName()); }
                 continue;
             }
             long play = play(p);
@@ -214,7 +214,7 @@ public final class Minigames {
     static void spawnSet(ServerLevel l, BlockPos at, UUID owner, long id, String game, String name) {
         String tags = "Tags:[\"" + TAG + "\",\"nxmg_" + owner + "\",\"nxmgat_" + id + "\"]";
         double x = at.getX() + 0.5, y = at.getY(), z = at.getZ() + 0.5;
-        String glass = switch (game) { case "rhythm" -> "magenta_stained_glass"; case "chess" -> "brown_stained_glass"; default -> "purple_stained_glass"; };
+        String glass = switch (game) { case "rhythm" -> "magenta_stained_glass"; case "chess" -> "brown_stained_glass"; case "rot" -> "green_stained_glass"; default -> "purple_stained_glass"; };
         Rifts.spawnNbt(l, "{id:\"minecraft:block_display\"," + tags + ",block_state:{Name:\"minecraft:" + glass + "\"},"
                 + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-1f,0f,-0.1f],scale:[2f,3f,0.2f]},"
                 + "brightness:{sky:15,block:15}}", x, y, z);
@@ -290,7 +290,7 @@ public final class Minigames {
             return;
         }
         Nxile.LOG.info("[minigame] {} uses portal {} ({})", p.getGameProfile().getName(), o.id, o.game);
-        if (o.game.equals("chess")) dev.nxile.duel.ChessDuels.openAnte(p); else RhythmDuels.openAnte(p);
+        RhythmDuels.openAnteFor(p, o.game);
     }
 
     // ---- commands -----------------------------------------------------------------------------------------------------
@@ -307,7 +307,7 @@ public final class Minigames {
                     String msg = p.getGameProfile().getName() + ": " + (o != null ? "portal open (" + o.game + ") at " + o.x + " " + o.y + " " + o.z
                             + ", " + Math.max(0, (o.until - System.currentTimeMillis()) / 60_000) + " min left" : "no portal")
                             + "; next due in " + (due == null ? "?" : Math.max(0, (due - play(p)) / 1200) + " min of play")
-                            + "; quiet: " + (q == null ? "yes" : "no (" + q + ")") + "; rhythm boss: " + bossName(p.getUUID(), "rhythm") + "; chess boss: " + bossName(p.getUUID(), "chess");
+                            + "; quiet: " + (q == null ? "yes" : "no (" + q + ")") + "; rhythm boss: " + bossName(p.getUUID(), "rhythm") + "; chess boss: " + bossName(p.getUUID(), "chess") + "; Rot boss: " + bossName(p.getUUID(), "rot");
                     c.getSource().sendSuccess(() -> Component.literal(msg), false);
                     return 1;
                 })))
